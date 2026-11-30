@@ -5,6 +5,7 @@
 * **Creation**: Documented concept `decisions/local-console-stack-in-compose.md` (docker/docker-compose.yml runs the console and everything it needs, as a stopgap until the Helm chart).
 * **Update**: Linked `decisions/console-knowledge-graph-in-browser.md` to `decisions/console-react-front-end.md` (Drawn on a canvas because the front end's policy allows no inline styles).
 * **Creation**: Documented concept `decisions/console-knowledge-graph-in-browser.md` (The console's knowledge graph is laid out in the browser with d3-force on a canvas).
+* **Update**: Updated concept `facts/request-log-sources-differ.md`.
 
 ## 2026-11-18
 * **Update**: Updated concept `decisions/knowledge-hub-on-azure.md`.
