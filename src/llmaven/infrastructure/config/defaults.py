@@ -13,7 +13,6 @@ from .schema import (
     DatabaseConfig,
     KeyVaultConfig,
     LiteLLMConfig,
-    LLMavenAPIConfig,
     LLMavenConfig,
     MLflowConfig,
     MonitoringConfig,
@@ -63,7 +62,7 @@ def generate_default_config(environment: str = "dev") -> LLMavenConfig:
         ),
         "container_registry": ContainerRegistryConfig(
             type="ghcr",
-            repository="ghcr.io/uw-ssec/llmaven",
+            repository="ghcr.io/uw-ssec/llmoxie",
         ),
         "storage": StorageConfig(
             account_tier="Standard",
@@ -73,7 +72,7 @@ def generate_default_config(environment: str = "dev") -> LLMavenConfig:
         ),
         "mlflow": MLflowConfig(
             enabled=True,
-            image="ghcr.io/uw-ssec/llmaven-mlflow:latest",
+            image="ghcr.io/uw-ssec/llmoxie-mlflow:latest",
             port=8080,
             cpu=0.5,
             memory="1Gi",
@@ -83,7 +82,7 @@ def generate_default_config(environment: str = "dev") -> LLMavenConfig:
         ),
         "litellm": LiteLLMConfig(
             enabled=True,
-            image="ghcr.io/uw-ssec/llmaven-litellm:latest",
+            image="ghcr.io/uw-ssec/llmoxie-litellm:latest",
             port=4000,
             cpu=2,
             memory="4Gi",  # litellm fails to start with only 1Gi of memory, defaulting to 4Gi
@@ -91,16 +90,6 @@ def generate_default_config(environment: str = "dev") -> LLMavenConfig:
             max_replicas=2,
             config_file="docker/config.yaml",
             env_vars={"LITELLM_HOST": "0.0.0.0"},
-        ),
-        "llmaven_api": LLMavenAPIConfig(
-            enabled=False,
-            image="ghcr.io/uw-ssec/llmaven-api:latest",
-            port=8000,
-            cpu=1.0,
-            memory="2Gi",
-            min_replicas=1,
-            max_replicas=3,
-            env_vars={},
         ),
         "tags": {
             "Environment": environment,
@@ -318,7 +307,7 @@ redis:
 # No Azure Container Registry needed - saves cost!
 container_registry:
   type: ghcr  # Use GitHub Container Registry
-  repository: ghcr.io/uw-ssec/llmaven  # GitHub org/repo (base path)
+  repository: ghcr.io/uw-ssec/llmoxie  # GitHub org/repo (base path)
 
 # Monitoring Configuration
 monitoring:
@@ -385,16 +374,6 @@ litellm:
   #   enabled: true
   #   admin_allowed_ips:
   #     - 203.0.113.0/24
-
-# LLMaven API Container App (optional)
-llmaven_api:
-  enabled: false
-  image: ghcr.io/uw-ssec/llmaven-api:latest  # Hosted on GHCR (if built)
-  port: 8000
-  cpu: 1.0
-  memory: 2Gi
-  min_replicas: 1
-  max_replicas: 3
 
 # Azure AI Foundry (optional)
 # enabled: false -> bring your own endpoint via LLMAVEN_SECRETS_AZURE_API_BASE/KEY/VERSION.

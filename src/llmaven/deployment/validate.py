@@ -480,11 +480,6 @@ def estimate_monthly_cost(config: LLMavenConfig) -> tuple[float, float]:
         min_cost += cpu * 15.0
         max_cost += cpu * 30.0
 
-    if config.llmaven_api and config.llmaven_api.enabled:
-        cpu = float(config.llmaven_api.cpu)
-        min_cost += cpu * 15.0
-        max_cost += cpu * 30.0
-
     # Azure Managed Redis and its private endpoint
     if config.redis.enabled:
         min_cost += PRIVATE_ENDPOINT_MIN_COST

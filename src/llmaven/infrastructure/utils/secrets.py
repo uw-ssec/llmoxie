@@ -395,13 +395,6 @@ def get_required_secrets_for_config(config_dict: dict) -> set[str]:
             if secret not in auto_generated_secrets:
                 required_secrets.add(secret)
 
-    # Extract secrets from llmaven_api config
-    if "llmaven_api" in config_dict and config_dict["llmaven_api"].get("enabled"):
-        api_secrets = config_dict["llmaven_api"].get("secrets", [])
-        for secret in api_secrets:
-            if secret not in auto_generated_secrets:
-                required_secrets.add(secret)
-
     return required_secrets
 
 

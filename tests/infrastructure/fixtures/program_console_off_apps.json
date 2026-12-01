@@ -61,7 +61,7 @@
    "--config",
    "/app/config/config.yaml"
   ],
-  "container_image": "ghcr.io/uw-ssec/llmaven-litellm:latest",
+  "container_image": "ghcr.io/uw-ssec/llmoxie-litellm:latest",
   "container_port": 4000,
   "cpu": 0.5,
   "custom_domains": [],
@@ -337,7 +337,7 @@
  },
  "llmaven-dev-mlflow": {
   "app_name": "llmaven-dev-mlflow",
-  "container_image": "ghcr.io/uw-ssec/llmaven-mlflow:latest",
+  "container_image": "ghcr.io/uw-ssec/llmoxie-mlflow:latest",
   "container_port": 8080,
   "cpu": 0.5,
   "custom_domains": [],

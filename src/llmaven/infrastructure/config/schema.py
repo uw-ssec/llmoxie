@@ -325,7 +325,7 @@ class ContainerRegistryConfig(BaseModel):
 
     type: str = Field(default="ghcr", description="Registry type (ghcr or acr)")
     repository: str = Field(
-        default="ghcr.io/uw-ssec/llmaven",
+        default="ghcr.io/uw-ssec/llmoxie",
         description="Container repository base path",
     )
 
@@ -668,7 +668,7 @@ class MLflowConfig(ContainerAppConfig):
     """MLflow-specific configuration."""
 
     image: str = Field(
-        default="ghcr.io/uw-ssec/llmaven-mlflow:latest",
+        default="ghcr.io/uw-ssec/llmoxie-mlflow:latest",
         description="MLflow container image",
     )
     port: int = Field(default=8080, description="MLflow port")
@@ -819,7 +819,7 @@ class LiteLLMConfig(ContainerAppConfig):
     """LiteLLM-specific configuration."""
 
     image: str = Field(
-        default="ghcr.io/uw-ssec/llmaven-litellm:latest",
+        default="ghcr.io/uw-ssec/llmoxie-litellm:latest",
         description="LiteLLM container image",
     )
     port: int = Field(default=4000, description="LiteLLM port")
@@ -1189,20 +1189,6 @@ class KnowledgeHubConfig(BaseModel):
     )
 
 
-class LLMavenAPIConfig(ContainerAppConfig):
-    """LLMaven API-specific configuration."""
-
-    enabled: bool = Field(default=False, description="Enable LLMaven API")
-    image: str = Field(
-        default="ghcr.io/uw-ssec/llmaven-api:latest",
-        description="LLMaven API container image",
-    )
-    port: int = Field(default=8000, description="LLMaven API port")
-    cpu: float = Field(default=1.0, description="CPU cores")
-    memory: str = Field(default="2Gi", description="Memory allocation")
-    max_replicas: int = Field(default=3, description="Maximum replicas")
-
-
 class KeyVaultConfig(BaseModel):
     """Key Vault configuration."""
 
@@ -1245,7 +1231,7 @@ class BackupJobConfig(BaseModel):
 
     enabled: bool = Field(default=False, description="Enable the backup job")
     image: str = Field(
-        default="ghcr.io/uw-ssec/llmaven-backup:latest",
+        default="ghcr.io/uw-ssec/llmoxie-backup:latest",
         description="Backup container image",
     )
     # Daily at 10:00 AM UTC — every day of the week, every month
@@ -1446,9 +1432,6 @@ class LLMavenConfig(BaseModel):
     knowledge_hub: KnowledgeHubConfig = Field(
         default_factory=KnowledgeHubConfig,
         description="okf-hub knowledge hub behind the console",
-    )
-    llmaven_api: LLMavenAPIConfig = Field(
-        default_factory=LLMavenAPIConfig, description="LLMaven API container app"
     )
     security: SecurityConfig = Field(
         default_factory=SecurityConfig, description="Security configuration"
