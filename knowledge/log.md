@@ -14,6 +14,8 @@
 * **Creation**: Documented concept `facts/litellm-skill-sandbox.md` (Running LiteLLM skill code in a Docker-in-Docker sandbox).
 * **Creation**: Documented concept `facts/litellm-stored-skills.md` (How LiteLLM stores skills and decides who can use them).
 * **Creation**: Documented concept `bugs/litellm-skills-hook-gaps.md` (LiteLLM's built-in skills hook doesn't run skills on self-hosted models).
+* **Update**: Linked `bugs/backup-config-not-gitignored.md` to `facts/rebrand-compat-and-safe-names.md` (A config-file rename must keep ignore patterns for both names).
+* **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.
 
 ## 2026-11-19
 * **Update**: Updated concept `decisions/local-console-stack-in-compose.md`.
