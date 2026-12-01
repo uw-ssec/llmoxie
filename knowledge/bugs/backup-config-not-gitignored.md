@@ -1,9 +1,9 @@
 ---
 type: Bug
-title: "llmaven-backup-config.yaml isn't covered by .gitignore"
-description: "The Pixi backup task reads llmaven-backup-config.yaml, which the llmaven-config*.yaml glob doesn't match, so the gitignored-configs rule doesn't protect it."
+title: "llmaven-backup-config.yaml wasn't covered by .gitignore (fixed)"
+description: "The llmaven-config*.yaml glob didn't match the backup task's llmaven-backup-config.yaml; a separate llmaven-backup-config*.yaml pattern now covers it."
 tags: [secrets, backup, gitignore]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-01T22:36:04Z" }
 status: stable
 code_refs: [.gitignore, pixi.toml]
 sources:
@@ -12,11 +12,14 @@ sources:
   - resource: pixi.toml
 ---
 
-**Status at e248584:** open.
+**Status:** fixed. `.gitignore` now has `llmaven-backup-config*.yaml` next to `llmaven-config*.yaml`.
 
-The `backup` task in `pixi.toml` reads `llmaven-backup-config.yaml`, and `.gitignore` has only `llmaven-config*.yaml`. The "never commit deployment config" non-negotiable in `AGENTS.md` therefore has no enforcement for this file. #182 flagged it as out of scope and nothing has fixed it. Whether the file holds secrets depends on use, because `scripts/backup_postgres.py` also accepts environment configuration.
+The `backup` task in `pixi.toml` reads `llmaven-backup-config.yaml`, but `.gitignore` had only `llmaven-config*.yaml`, which doesn't match it (the name starts `llmaven-backup-`). So the "never commit deployment config" non-negotiable in `AGENTS.md` had no enforcement for this file. #182 flagged it as out of scope, and the #187 re-audit at `31e7c10` confirmed it with `git check-ignore`. Whether the file holds secrets depends on use, because `scripts/backup_postgres.py` also accepts environment configuration.
 
-**Sources:** PR #182; .gitignore; pixi.toml
+**When the rebrand renames config files:** keep both the `llmaven-` and the new `llmoxie-` patterns for the main and backup configs, or a renamed config can be committed.
+
+**Sources:** PR #182; issue #187 (re-audit comment); .gitignore; pixi.toml
 
 # Related Concepts
 - [Backup storage is a separate Pulumi stack; the backup job stays in the main stack](../architecture/backup-storage-isolated-stack.md): Config file for the same backup path
+- [Rebrand compatibility plan, and llmaven names that look like deployed state but aren't](../facts/rebrand-compat-and-safe-names.md): A config-file rename must keep ignore patterns for both names
