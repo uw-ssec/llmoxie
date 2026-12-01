@@ -1,3 +1,7 @@
+## 2026-12-01
+* **Update**: Linked `bugs/backup-config-not-gitignored.md` to `facts/rebrand-compat-and-safe-names.md` (A config-file rename must keep ignore patterns for both names).
+* **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.
+
 ## 2026-11-19
 * **Update**: Updated concept `decisions/local-console-stack-in-compose.md`.
 * **Update**: Linked `decisions/local-console-stack-in-compose.md` to `decisions/platform-only-scope.md` (The guard that names the stack's services, and the owner's choice of one compose file).
