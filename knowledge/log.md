@@ -1,4 +1,19 @@
 ## 2026-12-01
+* **Update**: Linked `facts/single-host-compose-deployment.md` to `facts/litellm-mcp-stdio-servers.md` (MCP served on the same single-host deployment).
+* **Update**: Linked `facts/single-host-compose-deployment.md` to `decisions/local-console-stack-in-compose.md` (The upstream compose file the core services were copied from).
+* **Update**: Linked `facts/litellm-mcp-stdio-servers.md` to `decisions/knowledge-hub-on-azure.md` (A lighter alternative to the hub, without per-path permissions).
+* **Update**: Linked `facts/litellm-skill-sandbox.md` to `facts/single-host-compose-deployment.md` (Why the host's Docker socket isn't mounted).
+* **Update**: Linked `facts/litellm-skill-sandbox.md` to `facts/litellm-image-install-quirks.md` (Another package the fork image lacks, added the same ensurepip way).
+* **Update**: Linked `bugs/litellm-skills-hook-gaps.md` to `decisions/litellm-image-digest-pin-and-one-way-upgrade.md` (Found in the pinned fork image).
+* **Update**: Linked `bugs/litellm-skills-hook-gaps.md` to `facts/anthropic-messages-to-openai-models.md` (The other fix needed for skills on /v1/messages with self-hosted models).
+* **Update**: Linked `bugs/litellm-skills-hook-gaps.md` to `facts/litellm-skill-sandbox.md` (Where the hook's code execution runs).
+* **Update**: Linked `bugs/litellm-skills-hook-gaps.md` to `facts/litellm-stored-skills.md` (The storage and access model the hook reads skills from).
+* **Creation**: Documented concept `facts/single-host-compose-deployment.md` (Running the core gateway on one shared host with Compose).
+* **Creation**: Documented concept `facts/anthropic-messages-to-openai-models.md` (/v1/messages goes to /v1/responses on OpenAI-type models).
+* **Creation**: Documented concept `facts/litellm-mcp-stdio-servers.md` (Serving an OKF bundle through LiteLLM as a stdio MCP server).
+* **Creation**: Documented concept `facts/litellm-skill-sandbox.md` (Running LiteLLM skill code in a Docker-in-Docker sandbox).
+* **Creation**: Documented concept `facts/litellm-stored-skills.md` (How LiteLLM stores skills and decides who can use them).
+* **Creation**: Documented concept `bugs/litellm-skills-hook-gaps.md` (LiteLLM's built-in skills hook doesn't run skills on self-hosted models).
 * **Update**: Linked `bugs/backup-config-not-gitignored.md` to `facts/rebrand-compat-and-safe-names.md` (A config-file rename must keep ignore patterns for both names).
 * **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.
 
