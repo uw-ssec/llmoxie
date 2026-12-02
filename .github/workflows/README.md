@@ -24,7 +24,7 @@ request.
 - **Tests**: The full suite in a single step:
   `pixi run -e llmoxie pytest tests/ --verbose --tb=short --color=yes`. Any test
   failure fails the job.
-- **Environment**: pixi-managed Python 3.12 with llmaven environment
+- **Environment**: pixi-managed Python 3.12 with llmoxie environment
 
 #### 2. `pre-commit` - Code Quality Checks
 

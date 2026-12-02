@@ -1,11 +1,11 @@
 name: Feature Request
-description: Suggest a new feature or improvement for LLMaven
+description: Suggest a new feature or improvement for LLMoxie
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping make LLMaven better! Please describe the feature you have in mind.
+        Thanks for helping make LLMoxie better! Please describe the feature you have in mind.
 
   - type: textarea
     id: problem
