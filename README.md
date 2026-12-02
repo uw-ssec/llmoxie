@@ -1,9 +1,9 @@
-# LLMaven
+# LLMoxie
 
 [![ssec](https://img.shields.io/badge/SSEC-Project-purple?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAAOCAQAAABedl5ZAAAACXBIWXMAAAHKAAABygHMtnUxAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAMNJREFUGBltwcEqwwEcAOAfc1F2sNsOTqSlNUopSv5jW1YzHHYY/6YtLa1Jy4mbl3Bz8QIeyKM4fMaUxr4vZnEpjWnmLMSYCysxTcddhF25+EvJia5hhCudULAePyRalvUteXIfBgYxJufRuaKuprKsbDjVUrUj40FNQ11PTzEmrCmrevPhRcVQai8m1PRVvOPZgX2JttWYsGhD3atbHWcyUqX4oqDtJkJiJHUYv+R1JbaNHJmP/+Q1HLu2GbNoSm3Ft0+Y1YMdPSTSwQAAAABJRU5ErkJggg==&style=plastic)](https://escience.washington.edu/software-engineering/ssec/)
 [![BSD License](https://badgen.net/badge/license/BSD-3-Clause/blue)](LICENSE)
-[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/uw-ssec/llmaven/main.svg)](https://results.pre-commit.ci/latest/github/uw-ssec/llmaven/main)
-[![CI](https://github.com/uw-ssec/llmaven/actions/workflows/ci.yml/badge.svg)](https://github.com/uw-ssec/llmaven/actions/workflows/ci.yml)
+[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/uw-ssec/llmoxie/main.svg)](https://results.pre-commit.ci/latest/github/uw-ssec/llmoxie/main)
+[![CI](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml/badge.svg)](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml)
 
 An open-source AI control plane developed under NSF NAIRR award
 [#240292](https://nairrpilot.org/projects/awarded?_requestNumber=NAIRR240292) by
@@ -12,7 +12,7 @@ Schmidt Sciences
 [Virtual Institutes for Scientific Software](https://www.schmidtsciences.org/viss/)
 program.
 
-LLMaven provides open, transparent, and useful AI-based software for scientific
+LLMoxie provides open, transparent, and useful AI-based software for scientific
 discovery by providing AI infrastructure that can be installed on cloud and HPC
 systems to access large language models, observability features, and an
 [agentic framework](https://github.com/uw-ssec/rse-plugins) for AI assisted
@@ -20,7 +20,7 @@ coding for Research Software Engineering.
 
 ## Overview
 
-LLMaven leverages CLI and Pulumi-based Infrastructure as Code configurations
+LLMoxie leverages CLI and Pulumi-based Infrastructure as Code configurations
 into a single workflow. A local stack utilizing docker mirrors the cloud
 architecture: the same databases, object storage, AI gateway, and experiment
 tracking services run locally. AI harness that defines coding subagents and
@@ -42,7 +42,7 @@ single OpenAI-compatible endpoint for all researchers, handling authentication,
 rate limiting (RPM/TPM), per-user and per-team budgets, spend tracking, PII
 masking via Microsoft Presidio, and request logging to PostgreSQL as well as
 MLFlow. The MLFlow application allows for evaluations of AI Agents and
-observability. This is the main control plane layer that llmaven provides.
+observability. This is the main control plane layer that llmoxie provides.
 
 Layer 3 — [RSE-Plugins](https://github.com/uw-ssec/rse-plugins): Claude Code
 plugins for domain-specific research workflows. This is the application
@@ -75,7 +75,7 @@ decision-making phases while following community best practices.
 └─────────────────────────────────────────────────────────────────┘
 
          CLI (Typer)                    Docker Compose
-    llmaven infra [init|               (local dev stack)
+    llmoxie infra [init|               (local dev stack)
      validate|deploy]        mirrors
                             ←──────→   PostgreSQL:5432
     deployment/                        MLflow:8080
@@ -94,8 +94,8 @@ decision-making phases while following community best practices.
 ### Installation
 
 ```bash
-git clone https://github.com/uw-ssec/llmaven.git
-cd llmaven
+git clone https://github.com/uw-ssec/llmoxie.git
+cd llmoxie
 pixi install
 ```
 
@@ -170,23 +170,23 @@ for PostgreSQL, MLflow, and Azurite.
 
 ## CLI Reference
 
-LLMaven provides a CLI built with Typer:
+LLMoxie provides a CLI built with Typer:
 
 ```bash
-llmaven version                           # Show version
+llmoxie version                           # Show version
 
 # Infrastructure commands
-llmaven infra init --environment dev      # Generate llmaven-config.yaml
-llmaven infra validate --config llmaven-config.yaml  # Validate config + cost estimate
-llmaven infra deploy --preview            # Dry run (may still create the resource group and state storage)
-llmaven infra deploy --yes                # Deploy to Azure
-llmaven infra status                      # View deployment status
-llmaven infra extract --from 2026-01-01 --to 2026-01-31  # Logs/traces to a JSONL zip
-llmaven infra destroy --yes               # Tear down resources
+llmoxie infra init --environment dev      # Generate llmoxie-config.yaml
+llmoxie infra validate --config llmoxie-config.yaml  # Validate config + cost estimate
+llmoxie infra deploy --preview            # Dry run (may still create the resource group and state storage)
+llmoxie infra deploy --yes                # Deploy to Azure
+llmoxie infra status                      # View deployment status
+llmoxie infra extract --from 2026-01-01 --to 2026-01-31  # Logs/traces to a JSONL zip
+llmoxie infra destroy --yes               # Tear down resources
 
 # Backup storage commands
-llmaven backup-infra deploy --yes         # Deploy the backup storage infrastructure
-llmaven backup-infra output --name <key>  # Print a backup stack output value
+llmoxie backup-infra deploy --yes         # Deploy the backup storage infrastructure
+llmoxie backup-infra output --name <key>  # Print a backup stack output value
 ```
 
 ## Azure Infrastructure Deployment
@@ -207,10 +207,10 @@ via Pulumi Automation API:
 
    ```bash
    pixi shell -e llmaven
-   llmaven infra init --environment dev
+   llmoxie infra init --environment dev
    ```
 
-2. **Configure** the generated `llmaven-config.yaml`:
+2. **Configure** the generated `llmoxie-config.yaml`:
 
    ```yaml
    project:
@@ -235,14 +235,14 @@ via Pulumi Automation API:
    secrets, cost estimate, production readiness):
 
    ```bash
-   llmaven infra validate --strict
+   llmoxie infra validate --strict
    ```
 
 5. **Deploy** (or preview first):
 
    ```bash
-   llmaven infra deploy --preview   # Dry run (may create the resource group and state storage)
-   llmaven infra deploy --yes       # Actual deployment
+   llmoxie infra deploy --preview   # Dry run (may create the resource group and state storage)
+   llmoxie infra deploy --yes       # Actual deployment
    ```
 
 ### Azure Resources Created
@@ -308,7 +308,7 @@ you want per-environment budgets.
 
 Per-environment defaults: dev enables no alerts (`[]`); staging and prod enable
 all eight. The generated `email_receivers` entry is the placeholder
-`ops@example.org`; replace it before deploying. `llmaven infra validate` warns
+`ops@example.org`; replace it before deploying. `llmoxie infra validate` warns
 (and fails under `--strict`) if a receiver still uses a placeholder domain.
 
 `monitoring.daily_data_cap_gb` is applied to the Log Analytics workspace. Once
@@ -329,7 +329,7 @@ and `alert-llm-spend-daily`), evaluated hourly over a one-hour or one-day
 window. The alert needs the LiteLLM app and is skipped with a warning when
 LiteLLM is disabled. It reads a `LLMOXIE_SPEND` line that the LiteLLM callback
 `spend_logger.proxy_handler_instance` prints for each successful request.
-`llmaven infra validate` and the deploy warn, but don't fail, when `llm_spend`
+`llmoxie infra validate` and the deploy warn, but don't fail, when `llm_spend`
 is enabled and the LiteLLM config has no `spend_logger.` callback.
 
 Rolling out the spend logger: running gateways only pick it up on a new
@@ -410,7 +410,7 @@ MLflow accepts its internal hostname (if not, set `MLFLOW_SERVER_ALLOWED_HOSTS`
 in `mlflow.env_vars`, keeping `MLFLOW_HOST: "0.0.0.0"` there), and pin
 `edge.refresh_trigger`. Don't enable the edge in prod until the staging
 client-IP checks there pass. With the edge on, run
-`llmaven infra extract --source mlflow` with the public MLflow hostname set in
+`llmoxie infra extract --source mlflow` with the public MLflow hostname set in
 your env file. To pass the MLflow login, also set
 `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
 `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (the `llmaven-cli` client secret)
@@ -474,7 +474,7 @@ limits are counted per replica.
 prod until both pass.
 
 1. Enable the proxy in the staging config with `log_forwarded_for: true`, then
-   run `llmaven infra deploy --preview`. Expect only the LiteLLM app to change:
+   run `llmoxie infra deploy --preview`. Expect only the LiteLLM app to change:
    a second container, a new secret and volume, ingress `targetPort` 8080 and
    HTTP probes.
 2. Deploy staging. From an allowlisted network, check that the admin UI works.
@@ -553,5 +553,5 @@ BSD License - see [LICENSE](LICENSE) for details.
 - [RSE-Plugins](https://github.com/uw-ssec/rse-plugins) - Claude Code plugins
   for research software engineering workflows
 - [AGENTS.md](AGENTS.md) - Technical reference for developers and AI assistants
-- [GitHub Issues](https://github.com/uw-ssec/llmaven/issues)
+- [GitHub Issues](https://github.com/uw-ssec/llmoxie/issues)
 - [SSEC Tutorials](https://github.com/uw-ssec/tutorials)

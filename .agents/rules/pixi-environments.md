@@ -6,7 +6,7 @@ dependency, or editing `pixi.toml`.
 ## Pixi Overview
 
 This project uses **Pixi** exclusively for dependency and environment
-management. Pixi handles both Conda and PyPI dependencies; the `llmaven` package
+management. Pixi handles both Conda and PyPI dependencies; the `llmoxie` package
 itself is installed editable from `pyproject.toml` through the `llmaven`
 feature. See https://pixi.sh/latest/llms-full.txt for more details.
 
@@ -60,7 +60,7 @@ pixi add --feature <feature-name> --pypi <package-name>
 pixi install -e llmaven
 ```
 
-Runtime dependencies of the `llmaven` package belong in `pyproject.toml`
+Runtime dependencies of the `llmoxie` package belong in `pyproject.toml`
 (`dependencies` or an extra), not in `pixi.toml`. Adding a dependency needs
 justification — see [contribution-discipline.md](contribution-discipline.md).
 

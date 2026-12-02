@@ -1,6 +1,6 @@
-# LLMaven Docker Infrastructure
+# LLMoxie Docker Infrastructure
 
-LLMaven provides a complete containerized infrastructure for AI-powered
+LLMoxie provides a complete containerized infrastructure for AI-powered
 scientific discovery, featuring LLM proxy services, experiment tracking,
 observability, and storage solutions.
 
@@ -22,7 +22,7 @@ observability, and storage solutions.
 
 ## Overview
 
-This Docker setup provides a production-ready infrastructure for LLMaven that
+This Docker setup provides a production-ready infrastructure for LLMoxie that
 includes:
 
 - **LiteLLM Proxy**: Unified interface for 100+ LLMs with load balancing,
@@ -59,7 +59,7 @@ before starting services.
 
 ```mermaid
 graph TB
-    subgraph "LLMaven Docker Stack"
+    subgraph "LLMoxie Docker Stack"
         subgraph "Application Layer"
             LiteLLM["🤖 LiteLLM Proxy<br/>Port 4000<br/><br/>OpenAI-compatible API<br/>Multi-provider support<br/>Request logging"]
             MLflow["📊 MLflow Tracking<br/>Port 8080<br/><br/>Experiment tracking<br/>Model registry<br/>Metrics visualization"]
@@ -692,7 +692,7 @@ the source of truth for spend; the lines exist only to feed the alert.
 
 ### Custom Docker Images
 
-LLMaven uses custom Docker images for LiteLLM and MLflow to pre-install required
+LLMoxie uses custom Docker images for LiteLLM and MLflow to pre-install required
 dependencies, improving startup time and reliability.
 
 #### MLflow Dockerfile
@@ -999,7 +999,7 @@ dependent services start.
 
 ## Pixi Integration
 
-LLMaven integrates with [Pixi](https://pixi.sh), a modern package manager for
+LLMoxie integrates with [Pixi](https://pixi.sh), a modern package manager for
 reproducible development environments. The docker infrastructure is managed
 through the `llmaven` Pixi environment.
 
@@ -1062,7 +1062,7 @@ After installation, initialize the environment:
 
 ```bash
 # Navigate to the project root
-cd path/to/llmaven
+cd path/to/llmoxie
 pixi install
 ```
 
@@ -1527,11 +1527,11 @@ redis:
     - llmaven-network
 ```
 
-### Integration with LLMaven Applications
+### Integration with LLMoxie Applications
 
 #### Environment Variables for Applications
 
-When running LLMaven applications that need to connect to these services (with
+When running LLMoxie applications that need to connect to these services (with
 `LITELLM_MASTER_KEY` exported as in
 [LiteLLM Configuration](#litellm-configuration)):
 
@@ -1597,11 +1597,11 @@ with mlflow.start_run():
   - [Docker Official Images](https://hub.docker.com/_/postgres)
   - [Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization)
 
-### LLMaven Project
+### LLMoxie Project
 
-- **Main Repository**: https://github.com/uw-ssec/llmaven
+- **Main Repository**: https://github.com/uw-ssec/llmoxie
 - **Pixi Documentation**: https://pixi.sh/latest/
-- **Issue Tracker**: https://github.com/uw-ssec/llmaven/issues
+- **Issue Tracker**: https://github.com/uw-ssec/llmoxie/issues
 
 ### Community and Support
 
@@ -1610,6 +1610,6 @@ with mlflow.start_run():
 
 ---
 
-**Note**: This documentation is for the LLMaven Docker infrastructure. For
-information about the main LLMaven application and features, see the
+**Note**: This documentation is for the LLMoxie Docker infrastructure. For
+information about the main LLMoxie application and features, see the
 [root README](../README.md).

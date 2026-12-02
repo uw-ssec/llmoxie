@@ -1,4 +1,4 @@
-# LLMaven PostgreSQL Backup
+# LLMoxie PostgreSQL Backup
 
 Secondary backup safety net for the Azure PostgreSQL Flexible Server. It runs
 independently of the Azure-native point-in-time backups so that an accidental
@@ -93,7 +93,7 @@ completion, the stack prints its outputs including
 **Step 2 — Retrieve the connection string**
 
 ```bash
-# Using the llmaven CLI (requires the stack to be deployed):
+# Using the llmoxie CLI (requires the stack to be deployed):
 llmoxie backup-infra output \
   --config llmoxie-backup-config.yaml \
   --secret backup_storage_connection_string

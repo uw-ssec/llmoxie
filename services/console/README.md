@@ -184,7 +184,7 @@ sets them all; see "The knowledge hub" in `.agents/rules/infrastructure.md`.
 
 ## On Azure
 
-`llmaven infra deploy` runs the console from this image when `console.enabled`
+`llmoxie infra deploy` runs the console from this image when `console.enabled`
 is set; see "The console" in `.agents/rules/infrastructure.md`. There:
 
 - `MAIL_BACKEND=acs`, with `ACS_CONNECTION_STRING` from a Key Vault secret. If

@@ -5,8 +5,8 @@ how it is built and deployed.
 
 ## Repository Overview
 
-**LLMaven** (being renamed **llmoxie**; the GitHub repository is
-`uw-ssec/llmoxie`, while the package, CLI, and Pixi environment are still named
+**LLMoxie** (formerly **LLMaven**; the GitHub repository is `uw-ssec/llmoxie`
+and the package and CLI are `llmoxie`, while the Pixi environment is still named
 `llmaven`) is an open-source AI control plane from UW SSEC. It packages AI
 infrastructure that can be installed on cloud and HPC systems:
 
@@ -22,7 +22,7 @@ infrastructure that can be installed on cloud and HPC systems:
 
 - **Type:** Python package (`src/` layout, hatchling) plus deployment code
 - **Language:** Python 3.12 (`requires-python = ">=3.12"`)
-- **CLI:** `llmaven` (Typer, `src/llmoxie/cli.py`)
+- **CLI:** `llmoxie` (Typer, `src/llmoxie/cli.py`)
 - **Infrastructure:** Pulumi Automation API targeting Azure
 - **Package manager:** Pixi (see [pixi-environments.md](pixi-environments.md))
 
@@ -50,7 +50,7 @@ infrastructure that can be installed on cloud and HPC systems:
 ├── src/llmoxie/
 │   ├── cli.py                   # Typer CLI: infra, backup-infra
 │   ├── data/                    # Request-log download and session grouping
-│   ├── deployment/              # `llmaven infra init|validate|deploy` logic
+│   ├── deployment/              # `llmoxie infra init|validate|deploy` logic
 │   ├── infrastructure/          # Pulumi resources for Azure
 │   └── infrastructure_backup/   # Pulumi program for the backup stack
 ├── tests/                       # pytest suite (data/, infrastructure/, platform-scope guards)
@@ -72,8 +72,8 @@ stack's data** — ask first.
 
 ## Deployment
 
-- `llmaven infra init|validate|deploy|status|destroy` drives Pulumi against
-  Azure. Configuration lives in `llmaven-config*.yaml`, which is gitignored and
+- `llmoxie infra init|validate|deploy|status|destroy` drives Pulumi against
+  Azure. Configuration lives in `llmoxie-config*.yaml`, which is gitignored and
   holds secrets. See [infrastructure.md](infrastructure.md).
 - `.github/workflows/build-services.yml` builds the mlflow, litellm and backup
   images and pushes them to GHCR on pushes to `main` that touch `docker/**` or

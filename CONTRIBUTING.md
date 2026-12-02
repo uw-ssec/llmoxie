@@ -1,6 +1,6 @@
-# Contributing to LLMaven
+# Contributing to LLMoxie
 
-Thank you for your interest in contributing to LLMaven! This project is
+Thank you for your interest in contributing to LLMoxie! This project is
 developed by
 [UW SSEC](https://escience.washington.edu/software-engineering/ssec/) and
 welcomes contributions from the community.
@@ -29,7 +29,7 @@ welcomes contributions from the community.
 
 ## Development Setup
 
-LLMaven uses [pixi](https://pixi.sh) to manage dependencies and environments.
+LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
 
 1. **Install pixi** if you haven't already:
 

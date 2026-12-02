@@ -13,7 +13,7 @@ pixi install -e llmaven
 pixi run -e llmaven pre-commit-install
 
 # Confirm the CLI is on the path
-pixi run -e llmaven llmaven version
+pixi run -e llmaven llmoxie version
 ```
 
 ## Local Services
@@ -34,4 +34,4 @@ Service URLs: LiteLLM <http://localhost:4000>, MLflow <http://localhost:8080>.
 - [`CONTRIBUTING.md`](../../CONTRIBUTING.md) — the human contributor workflow
 - [repository-map.md](repository-map.md) — what lives where
 - [infrastructure.md](infrastructure.md) — Azure deployment (needs `az login`
-  and a `llmaven-config.yaml`)
+  and a `llmoxie-config.yaml`)

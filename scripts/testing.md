@@ -68,7 +68,7 @@ az storage container create \
 
 ### 4. Confirm destination in config
 
-`llmaven-backup-config.yaml` already has:
+`llmoxie-backup-config.yaml` already has:
 
 ```yaml
 pg_backup:
@@ -82,7 +82,7 @@ No changes needed — this matches the container created above.
 ```bash
 pixi run -e backup backup
 # or directly:
-pixi run -e backup python scripts/backup_postgres.py --config llmaven-backup-config.yaml
+pixi run -e backup python scripts/backup_postgres.py --config llmoxie-backup-config.yaml
 ```
 
 Expected output:

@@ -13,7 +13,7 @@ resource before deploying.
 
 ### Symptoms
 
-- `llmaven infra deploy --preview` shows 30+ resources to create
+- `llmoxie infra deploy --preview` shows 30+ resources to create
 - The state blob exists at `.pulumi/stacks/llmaven/<stack-name>.json` but has 0
   resources
 - Azure portal shows all resources already exist
