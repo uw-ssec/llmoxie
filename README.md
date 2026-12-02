@@ -227,8 +227,8 @@ via Pulumi Automation API:
 3. **Set secrets** via environment variables:
 
    ```bash
-   export LLMAVEN_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"
-   export LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY="your-key"
+   export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"
+   export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-key"
    ```
 
 4. **Validate** configuration (runs 6 checks: syntax, security, Azure prereqs,
@@ -342,7 +342,7 @@ forces a new revision.
 With `foundry.enabled: true` the stack creates an `AIServices` account and one
 deployment per `foundry.deployments` entry, then writes `azure-api-base`,
 `azure-api-key` and `azure-api-version` to Key Vault. Don't set the matching
-`LLMAVEN_SECRETS_AZURE_API_*` variables; validate and deploy fail if you do.
+`LLMOXIE_SECRETS_AZURE_API_*` variables; validate and deploy fail if you do.
 Every `azure/<name>` model in the LiteLLM config must name a deployment.
 
 The account's network ACL denies everything except the Container Apps
@@ -412,8 +412,8 @@ in `mlflow.env_vars`, keeping `MLFLOW_HOST: "0.0.0.0"` there), and pin
 client-IP checks there pass. With the edge on, run
 `llmaven infra extract --source mlflow` with the public MLflow hostname set in
 your env file. To pass the MLflow login, also set
-`LLMAVEN_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
-`LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (the `llmaven-cli` client secret)
+`LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
+`LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (the `llmaven-cli` client secret)
 there; set both or neither.
 
 Keycloak sign-in (stage 2, off by default) goes further: `keycloak.enabled` adds

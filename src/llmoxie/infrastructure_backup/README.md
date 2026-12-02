@@ -35,8 +35,8 @@ are written to local disk.
 
 | Stack              | Config file                  | What it owns                            |
 | ------------------ | ---------------------------- | --------------------------------------- |
-| **Main**           | `llmaven-config.yaml`        | Container Apps Job, everything else     |
-| **Backup storage** | `llmaven-backup-config.yaml` | Storage account, `pg-backups` container |
+| **Main**           | `llmoxie-config.yaml`        | Container Apps Job, everything else     |
+| **Backup storage** | `llmoxie-backup-config.yaml` | Storage account, `pg-backups` container |
 
 The backup storage stack creates its own resource group and provisions the
 storage account and container within it. Keeping everything in a separate stack
@@ -55,7 +55,7 @@ masks it in diffs and encrypts it in state.
 
 ## Configuration
 
-Backup job settings live in the main config (`llmaven-config.yaml`) under
+Backup job settings live in the main config (`llmoxie-config.yaml`) under
 `backup_job`:
 
 ```yaml
@@ -82,7 +82,7 @@ All fields have defaults; set `enabled: true` to activate.
 **Step 1 — Deploy the backup storage stack**
 
 ```bash
-llmaven backup-infra deploy --config llmaven-backup-config.yaml
+llmoxie backup-infra deploy --config llmoxie-backup-config.yaml
 ```
 
 This provisions the storage account and `pg-backups` container in the isolated
@@ -94,8 +94,8 @@ completion, the stack prints its outputs including
 
 ```bash
 # Using the llmaven CLI (requires the stack to be deployed):
-llmaven backup-infra output \
-  --config llmaven-backup-config.yaml \
+llmoxie backup-infra output \
+  --config llmoxie-backup-config.yaml \
   --secret backup_storage_connection_string
 
 # Or directly with the Azure CLI:
@@ -113,7 +113,7 @@ export BACKUP_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountN
 
 **Step 4 — Enable the backup job in the main config**
 
-Add or update `backup_job` in `llmaven-config.yaml`:
+Add or update `backup_job` in `llmoxie-config.yaml`:
 
 ```yaml
 backup_job:
@@ -123,7 +123,7 @@ backup_job:
 **Step 5 — Deploy the main stack**
 
 ```bash
-llmaven deploy --config llmaven-config.yaml
+llmoxie deploy --config llmoxie-config.yaml
 ```
 
 The job is created in the existing Container Apps Environment and will run on
@@ -222,7 +222,7 @@ until the last step:
 3. Re-deploy the main stack, which updates the Key Vault secret:
 
    ```bash
-   llmaven infra deploy --config llmaven-config.yaml
+   llmoxie infra deploy --config llmoxie-config.yaml
    ```
 
 4. Start the job and confirm a new dump appears. Container Apps can take up to

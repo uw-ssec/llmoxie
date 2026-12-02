@@ -16,7 +16,7 @@ from llmoxie.infrastructure.main import create_pulumi_program
 from llmoxie.infrastructure.resources import helpers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_ENV = "LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING"
+DEFAULT_ENV = "LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING"
 CUSTOM_ENV = "BACKUP_STORAGE_CONNECTION_STRING"
 KV_NAME = "backup-storage-connection-string"
 KV_URN_NAME = f"kv-secret-{KV_NAME}-dev"

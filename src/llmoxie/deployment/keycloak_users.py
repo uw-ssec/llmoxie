@@ -1,4 +1,4 @@
-"""Create invitee Keycloak accounts from a CSV (``llmaven infra keycloak-users``).
+"""Create invitee Keycloak accounts from a CSV (``llmoxie infra keycloak-users``).
 
 The realm has no self sign-up and no mail, and a console invitation needs a
 verified email, so an operator creates each invitee's account first. Passwords

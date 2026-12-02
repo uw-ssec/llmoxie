@@ -1,7 +1,7 @@
 """Pulumi program entry point for LLMaven infrastructure.
 
 This module provides the main entry point for deploying LLMaven infrastructure
-using Pulumi. It reads configuration from the llmaven-config.yaml file and
+using Pulumi. It reads configuration from the llmoxie-config.yaml file and
 orchestrates the creation of Azure resources including:
 - Resource groups and virtual networks
 - Key Vault for secrets management
@@ -124,16 +124,16 @@ def create_pulumi_program(config_path: Path):
             )
             from llmoxie.infrastructure.config.schema import foundry_secret_collisions
             from llmoxie.infrastructure.resources.key_vault import (
-                get_llmaven_secrets_from_env,
+                get_llmoxie_secrets_from_env,
             )
 
             collisions = foundry_secret_collisions(
-                True, list(get_llmaven_secrets_from_env())
+                True, list(get_llmoxie_secrets_from_env())
             )
             if collisions:
                 raise ValueError(
                     f"foundry.enabled=true manages {collisions} in Key Vault; "
-                    "unset the matching LLMAVEN_SECRETS_* variables"
+                    "unset the matching LLMOXIE_SECRETS_* variables"
                 )
             model_errors = missing_foundry_deployments(config, config_path)
             if model_errors:

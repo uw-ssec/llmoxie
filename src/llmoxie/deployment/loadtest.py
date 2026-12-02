@@ -375,7 +375,7 @@ def run_load_test(
     Args:
         requests_file: Path to the JSONL file of proxy log entries.
         base_url: LiteLLM proxy base URL (e.g. ``http://proxy:4000``).
-        api_key: Proxy API key (``LLMAVEN_SECRETS_LITELLM_MASTER_KEY``).
+        api_key: Proxy API key (``LLMOXIE_SECRETS_LITELLM_MASTER_KEY``).
         model: Model to use for replay.
         workers: Number of concurrent virtual users.
         error_log: Optional path to log errors to.

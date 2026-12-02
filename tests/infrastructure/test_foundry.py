@@ -134,7 +134,7 @@ def test_check_secrets_flags_collision_and_skips_managed(monkeypatch, tmp_path):
     config = load_config(_write_configs(tmp_path, foundry_enabled=True))
     monkeypatch.setattr(
         validate_mod,
-        "get_llmaven_secrets",
+        "get_llmoxie_secrets",
         lambda _p=None: {
             "litellm-master-key": "x" * 32,
             "anthropic-api-key": "y" * 32,
@@ -155,7 +155,7 @@ def test_check_secrets_byo_path_still_requires_azure_secrets(monkeypatch, tmp_pa
     config = load_config(_write_configs(tmp_path, foundry_enabled=False))
     monkeypatch.setattr(
         validate_mod,
-        "get_llmaven_secrets",
+        "get_llmoxie_secrets",
         lambda _p=None: {"litellm-master-key": "x" * 32},
     )
     ok, messages = validate_mod.check_secrets(config)
@@ -332,9 +332,9 @@ def _run_program(config_path: Path, monkeypatch) -> list:
     from llmoxie.infrastructure.main import create_pulumi_program
 
     for key in list(os.environ):
-        if key.startswith("LLMAVEN_SECRETS_"):
+        if key.startswith("LLMOXIE_SECRETS_"):
             monkeypatch.delenv(key)
-    monkeypatch.setenv("LLMAVEN_SECRETS_LITELLM_MASTER_KEY", "master")
+    monkeypatch.setenv("LLMOXIE_SECRETS_LITELLM_MASTER_KEY", "master")
     mocks = _Mocks()
     pulumi.runtime.set_mocks(mocks, preview=False)
     program = create_pulumi_program(config_path)
@@ -505,7 +505,7 @@ def test_program_with_foundry_redis_and_proxy_keeps_all_three(tmp_path, monkeypa
 
 
 def test_program_without_foundry_adds_nothing(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_AZURE_API_BASE", "https://byo/")
+    monkeypatch.setenv("LLMOXIE_SECRETS_AZURE_API_BASE", "https://byo/")
     resources = _run_program(_write_configs(tmp_path, False), monkeypatch)
     assert _by_type(resources, "cognitiveservices:Account") == []
     assert _by_type(resources, "cognitiveservices:Deployment") == []
@@ -515,7 +515,7 @@ def test_program_without_foundry_adds_nothing(tmp_path, monkeypatch):
 
 def test_program_rejects_user_secret_that_foundry_manages(tmp_path, monkeypatch):
     path = _write_configs(tmp_path, True)
-    monkeypatch.setenv("LLMAVEN_SECRETS_AZURE_API_KEY", "user-key")
+    monkeypatch.setenv("LLMOXIE_SECRETS_AZURE_API_KEY", "user-key")
     from llmoxie.infrastructure.main import create_pulumi_program
 
     pulumi.runtime.set_mocks(_Mocks(), preview=False)
@@ -530,7 +530,7 @@ def test_program_rejects_model_without_deployment(tmp_path, monkeypatch):
         model_list_yaml="  - model_name: big\n    litellm_params:\n      model: azure/gpt-5\n",
     )
     for key in list(os.environ):
-        if key.startswith("LLMAVEN_SECRETS_"):
+        if key.startswith("LLMOXIE_SECRETS_"):
             monkeypatch.delenv(key)
     from llmoxie.infrastructure.main import create_pulumi_program
 

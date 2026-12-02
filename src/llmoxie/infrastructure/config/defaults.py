@@ -247,7 +247,7 @@ def get_config_template_yaml(environment: str = "dev") -> str:
     enabled_block = f"\n{enabled_alerts_yaml}" if enabled_alerts_yaml else " []"
 
     # Create YAML with comments
-    yaml_template = f"""# llmaven-config.yaml
+    yaml_template = f"""# llmoxie-config.yaml
 # LLMaven Azure Deployment Configuration
 # Environment: {environment}
 
@@ -376,10 +376,10 @@ litellm:
   #     - 203.0.113.0/24
 
 # Azure AI Foundry (optional)
-# enabled: false -> bring your own endpoint via LLMAVEN_SECRETS_AZURE_API_BASE/KEY/VERSION.
+# enabled: false -> bring your own endpoint via LLMOXIE_SECRETS_AZURE_API_BASE/KEY/VERSION.
 # enabled: true  -> the stack creates the account and deployments and writes
 #   azure-api-base, azure-api-key and azure-api-version to Key Vault itself
-#   (do not set those LLMAVEN_SECRETS_* variables). The account only accepts
+#   (do not set those LLMOXIE_SECRETS_* variables). The account only accepts
 #   traffic from the Container Apps subnet. Every azure/<name> model in the
 #   LiteLLM config must match a deployment name below.
 foundry:

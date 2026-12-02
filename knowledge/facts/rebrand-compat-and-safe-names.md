@@ -3,7 +3,7 @@ type: Fact
 title: "Rebrand compatibility plan, and llmaven names that look like deployed state but aren't"
 description: "The #187 audits recommend one release of overlap for the CLI, env prefix and config filenames, and show several llmaven names are safe to rename."
 tags: [rebrand, compatibility]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:25Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T22:12:38Z" }
 status: draft
 code_refs: [.gitignore, src/llmoxie/infrastructure/utils/secrets.py]
 sources:
@@ -13,7 +13,7 @@ sources:
   - resource: src/llmoxie/infrastructure/utils/secrets.py
 ---
 
-**Status since the #187 package rename (2026-12-02):** the import package is now `llmoxie` (`src/llmoxie/`), the distribution is `llmoxie`, and `LLMavenConfig` is `LLMoxieConfig`, with no import-path shim. Unchanged on purpose: the `llmaven` command (its entry point is `llmoxie.cli:main`), `LLMAVEN_SECRETS_*` and the `*_llmaven_secrets` helpers, config filenames, the pixi environment name `llmaven`, and every deployed identifier. The overlap below is still a recommendation; main has no `LLMOXIE_SECRETS_*` handling.
+**Status since the #187 alias change (2026-12-02):** the import package and distribution are `llmoxie` and the class is `LLMoxieConfig`, with no import-path shim. The current names are the `llmoxie` command, `LLMOXIE_SECRETS_*` and `llmoxie-config.yaml` / `llmoxie-backup-config.yaml`. The old ones still work for one release with a one-line deprecation warning: the `llmaven` command (`legacy_main`), `LLMAVEN_SECRETS_*` (`adopt_legacy_secret_env` in `src/llmoxie/infrastructure/utils/secrets.py` copies them to the new prefix and fails if both prefixes hold different values), and the old default config filenames, used only when the new file is absent. `.gitignore` covers both filename patterns. Unchanged on purpose: the pixi environment name `llmaven`, the `llmaven-cli` Keycloak client, and every deployed identifier. Dropping the aliases means deleting `LEGACY_SECRETS_PREFIX`, `adopt_legacy_secret_env`, `legacy_main` and the `LEGACY_*CONFIG_FILE` fallbacks.
 
 Recommended: one release of overlap for the `llmaven` CLI command, `LLMAVEN_SECRETS_*` and config filenames, and no import-path shim. Nothing is published to PyPI or conda-forge under either name. `llmoxie-analysis` documents `llmaven infra extract`, which is why the CLI alias stays.
 

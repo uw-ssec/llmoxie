@@ -1,6 +1,6 @@
 """Configuration schema for LLMaven Azure deployment.
 
-This module defines the Pydantic models for validating llmaven-config.yaml.
+This module defines the Pydantic models for validating llmoxie-config.yaml.
 """
 
 import ipaddress
@@ -25,7 +25,7 @@ CONSOLE_DB = "console_db"
 KNOWLEDGE_HUB_APP_SUFFIX = "okf-hub"
 KNOWLEDGE_HUB_DB = "okf_hub"
 KNOWLEDGE_HUB_PORT = 7878
-KNOWLEDGE_HUB_MASTER_KEY_ENV = "LLMAVEN_SECRETS_OKF_HUB_MASTER_KEY"
+KNOWLEDGE_HUB_MASTER_KEY_ENV = "LLMOXIE_SECRETS_OKF_HUB_MASTER_KEY"
 # Azure caps a Key Vault name at 24 characters.
 KEY_VAULT_NAME_MAX = 24
 # Azure caps a Container App or Job name at 32 characters.
@@ -1251,7 +1251,7 @@ class BackupJobConfig(BaseModel):
         description="Name of the PostgreSQL database to back up (must match one of database.databases)",
     )
     connection_string_env: str = Field(
-        default="LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING",
+        default="LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING",
         description="Env var holding the backup storage account connection string",
     )
 
@@ -1285,7 +1285,7 @@ def foundry_secret_collisions(
 
     Args:
         foundry_enabled: Whether the stack manages the Foundry account
-        user_secret_names: Final Key Vault names of LLMAVEN_SECRETS_* values
+        user_secret_names: Final Key Vault names of LLMOXIE_SECRETS_* values
 
     Returns:
         Sorted colliding secret names (empty when Foundry is disabled)
