@@ -24,6 +24,7 @@ services:
     build:
       context: .
       dockerfile: dockerfiles/mlflow.dockerfile
+    image: llmoxie-mlflow:dev
     container_name: llmaven_mlflow
     env_file:
       - .env
@@ -89,6 +90,7 @@ services:
     build:
       context: .
       dockerfile: dockerfiles/litellm.dockerfile
+    image: llmoxie-litellm:dev
     container_name: llmaven_litellm
     ports:
       - "4000:4000" # Map the container port to the host, change the host port if necessary
