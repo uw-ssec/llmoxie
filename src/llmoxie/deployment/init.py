@@ -1,6 +1,6 @@
-"""Initialize LLMaven deployment configuration.
+"""Initialize LLMoxie deployment configuration.
 
-This module provides the implementation for the 'llmaven init' command.
+This module provides the implementation for the 'llmoxie init' command.
 """
 
 import subprocess
@@ -78,7 +78,7 @@ def initialize_config(
     output_path: Path | None = None,
     interactive: bool = True,
 ) -> None:
-    """Initialize LLMaven deployment configuration.
+    """Initialize LLMoxie deployment configuration.
 
     Generates llmoxie-config.yaml with sensible defaults for the specified environment.
 
@@ -107,7 +107,7 @@ def initialize_config(
             print("Use --force to overwrite or specify a different output path.")
             return
 
-    print(f"🚀 Initializing LLMaven configuration for environment: {environment}")
+    print(f"🚀 Initializing LLMoxie configuration for environment: {environment}")
     print()
 
     # Get Azure subscription info

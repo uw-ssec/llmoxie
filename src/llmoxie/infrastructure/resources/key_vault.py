@@ -19,7 +19,7 @@ To check your current roles:
         --scope /subscriptions/{SUBSCRIPTION_ID}
 
 To request access from your Azure administrator:
-    "I need Key Vault Contributor role to deploy LLMaven infrastructure"
+    "I need Key Vault Contributor role to deploy LLMoxie infrastructure"
 
 Access Control:
 ---------------
@@ -102,7 +102,7 @@ def create_key_vault(
         resource_group_name: Name of the resource group
         location: Azure region
         tenant_id: Azure AD tenant ID
-        config: LLMaven configuration
+        config: LLMoxie configuration
         tags: Resource tags
         deployer_object_id: Object ID of the deploying user (for access policy)
 

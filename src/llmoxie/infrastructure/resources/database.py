@@ -28,7 +28,7 @@ def create_postgres_server(
         location: Azure region
         vnet_id: Virtual network ID
         postgres_subnet_id: PostgreSQL subnet ID
-        config: LLMaven configuration
+        config: LLMoxie configuration
         admin_password: Admin password from Key Vault
         tags: Resource tags
 

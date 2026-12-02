@@ -1,4 +1,4 @@
-"""Deployment scripts and utilities for LLMaven infrastructure."""
+"""Deployment scripts and utilities for LLMoxie infrastructure."""
 
 from .init import initialize_config
 

@@ -1,6 +1,6 @@
-"""Validate LLMaven deployment configuration.
+"""Validate LLMoxie deployment configuration.
 
-This module provides the implementation for the 'llmaven validate' command.
+This module provides the implementation for the 'llmoxie validate' command.
 """
 
 import os
@@ -503,7 +503,7 @@ def validate_config(
     skip_secrets: bool = False,
     env_file_path: Path | None = None,
 ) -> None:
-    """Validate LLMaven deployment configuration.
+    """Validate LLMoxie deployment configuration.
 
     Args:
         config_path: Path to configuration file

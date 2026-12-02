@@ -1,4 +1,4 @@
-"""Configuration management for LLMaven infrastructure deployment."""
+"""Configuration management for LLMoxie infrastructure deployment."""
 
 from .defaults import generate_default_config
 from .loader import load_config

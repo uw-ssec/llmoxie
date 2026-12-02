@@ -1,4 +1,4 @@
-"""Configuration loader for LLMaven deployment.
+"""Configuration loader for LLMoxie deployment.
 
 This module handles loading and parsing llmoxie-config.yaml files.
 """
@@ -35,7 +35,7 @@ def load_config(config_path: str | Path) -> LLMoxieConfig:
     if not config_path.exists():
         raise ConfigLoadError(
             f"Configuration file not found: {config_path}\n"
-            f"Run 'llmaven init' to generate a default configuration."
+            f"Run 'llmoxie init' to generate a default configuration."
         )
 
     # Read YAML file

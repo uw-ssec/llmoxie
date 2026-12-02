@@ -1,4 +1,4 @@
-"""Helper functions for creating Azure resources with LLMaven configuration."""
+"""Helper functions for creating Azure resources with LLMoxie configuration."""
 
 import io
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Configuration schema for LLMaven Azure deployment.
+"""Configuration schema for LLMoxie Azure deployment.
 
 This module defines the Pydantic models for validating llmoxie-config.yaml.
 """
@@ -536,7 +536,7 @@ class MonitoringConfig(BaseModel):
     )
     enable_application_insights: bool = Field(
         default=False,
-        description="Deprecated: Application Insights is not used by LLMaven",
+        description="Deprecated: Application Insights is not used by LLMoxie",
     )
     enable_log_analytics: bool = Field(default=True, description="Enable Log Analytics")
     daily_data_cap_gb: float | None = Field(
@@ -1384,7 +1384,7 @@ class FoundryConfig(BaseModel):
 
 
 class LLMoxieConfig(BaseModel):
-    """Root configuration model for LLMaven deployment."""
+    """Root configuration model for LLMoxie deployment."""
 
     project: ProjectConfig = Field(
         default_factory=ProjectConfig, description="Project information"

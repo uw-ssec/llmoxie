@@ -1,3 +1,3 @@
-"""Infrastructure as Code for LLMaven Azure deployment."""
+"""Infrastructure as Code for LLMoxie Azure deployment."""
 
 __all__ = ["config", "resources", "utils"]

@@ -34,7 +34,7 @@ def create_container_apps_environment(
         location: Azure region
         container_apps_subnet_id: Subnet ID for Container Apps
         log_analytics_workspace: Log Analytics workspace resource for monitoring
-        config: LLMaven configuration
+        config: LLMoxie configuration
         tags: Resource tags
 
     Returns:
@@ -485,7 +485,7 @@ def create_backup_job(
         managed_environment_id: Existing Container Apps Environment ID
         key_vault_uri: Key Vault URI for secret references
         key_vault_secret_refs: Map of env var name to Key Vault secret name
-        config: LLMaven configuration
+        config: LLMoxie configuration
         tags: Resource tags
         managed_identity_id: Resource ID of user-assigned managed identity with Key Vault access
         opts: Pulumi resource options

@@ -1,4 +1,4 @@
-"""Deploy LLMaven backup storage infrastructure to Azure.
+"""Deploy LLMoxie backup storage infrastructure to Azure.
 
 Provisions the isolated backup storage stack (resource group, storage account,
 and pg-backups container). Intended to be deployed once, independently of the
@@ -96,7 +96,7 @@ def deploy_backup_storage(
     Raises:
         DeploymentError: If deployment fails
     """
-    print("🗄️  LLMaven Backup Storage Deployment")
+    print("🗄️  LLMoxie Backup Storage Deployment")
     print()
 
     cfg = _load_backup_config(config_path)

@@ -3,7 +3,7 @@ services:
   db:
     image: postgres:16
     restart: always
-    container_name: llmaven_db
+    container_name: llmoxie_db
     env_file:
       - .env
     ports:
@@ -17,7 +17,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # MLFlow observability service
   mlflow:
@@ -25,7 +25,7 @@ services:
       context: .
       dockerfile: dockerfiles/mlflow.dockerfile
     image: llmoxie-mlflow:dev
-    container_name: llmaven_mlflow
+    container_name: llmoxie_mlflow
     env_file:
       - .env
     ports:
@@ -35,10 +35,10 @@ services:
     entrypoint:
       - sh
       - -c
-      - python /opt/llmaven/ensure_blob_container.py && exec mlflow server "$$@"
+      - python /opt/llmoxie/ensure_blob_container.py && exec mlflow server "$$@"
       - mlflow-entrypoint
     volumes:
-      - ./ensure_blob_container.py:/opt/llmaven/ensure_blob_container.py:ro
+      - ./ensure_blob_container.py:/opt/llmoxie/ensure_blob_container.py:ro
     command:
       - --allowed-hosts
       - "*"
@@ -63,12 +63,12 @@ services:
       retries: 30
     restart: always
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # Azurite — Azure Blob Storage emulator (local dev only, replaces ADLS Gen2)
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite
-    container_name: llmaven_azurite
+    container_name: llmoxie_azurite
     command:
       "azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data
       --skipApiVersionCheck"
@@ -83,7 +83,7 @@ services:
       retries: 10
       start_period: 5s
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # LiteLLM AI Gateway service
   litellm:
@@ -91,7 +91,7 @@ services:
       context: .
       dockerfile: dockerfiles/litellm.dockerfile
     image: llmoxie-litellm:dev
-    container_name: llmaven_litellm
+    container_name: llmoxie_litellm
     ports:
       - "4000:4000" # Map the container port to the host, change the host port if necessary
     env_file:
@@ -107,7 +107,7 @@ services:
       - ./config.yaml:/app/config.yaml
       - ../src/llmoxie/infrastructure/resources/adl_logger.py:/app/adl_logger.py
       - ../src/llmoxie/infrastructure/resources/spend_logger.py:/app/spend_logger.py
-      - ./local_litellm_config.py:/opt/llmaven/local_litellm_config.py:ro
+      - ./local_litellm_config.py:/opt/llmoxie/local_litellm_config.py:ro
     environment:
       # LiteLLM's own UI signs in through Keycloak, as on Azure
       # (src/llmoxie/infrastructure/main.py): the browser goes to
@@ -135,7 +135,7 @@ services:
       - sh
       - -c
       - >-
-        python /opt/llmaven/local_litellm_config.py /app/config.yaml
+        python /opt/llmoxie/local_litellm_config.py /app/config.yaml
         /app/local-config.yaml && exec docker/prod_entrypoint.sh "$$@"
       - litellm-entrypoint
     command:
@@ -159,7 +159,7 @@ services:
       retries: 3 # Retry up to 3 times if health check fails
       start_period: 40s # Wait 40 seconds after container start before beginning health checks
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # ── The console and what it needs ──────────────────────────────────────────
   # Keycloak, the knowledge hub, the console, a local inbox and Traefik in
@@ -172,7 +172,7 @@ services:
   # every start, so a database volume made before they existed gets them too.
   db-init:
     image: postgres:16
-    container_name: llmaven_db_init
+    container_name: llmoxie_db_init
     env_file:
       - .env
     command:
@@ -188,7 +188,7 @@ services:
       db:
         condition: service_healthy
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # The console's roles and schema, and the hub's role, by the same script the
   # Azure deploy runs as a job (services/console/db_setup.py).
@@ -197,7 +197,7 @@ services:
       context: ../services/console
       target: app
     image: llmoxie-console:dev
-    container_name: llmaven_console_db
+    container_name: llmoxie_console_db
     command: python db_setup.py
     restart: "no"
     environment:
@@ -214,7 +214,7 @@ services:
       db-init:
         condition: service_completed_successfully
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # Sign-in for the console, LiteLLM's UI and MLflow. The realm is imported
   # from keycloak/realm-litellm.json each time the container is created; there
@@ -224,7 +224,7 @@ services:
   keycloak:
     # The version docker/dockerfiles/keycloak.dockerfile builds on, in dev mode.
     image: quay.io/keycloak/keycloak:26.5.5@sha256:a7b0cb7a43a1235a61872883414d3f1d9a3ceac9df6e5907bd12202778a6265c
-    container_name: llmaven_keycloak
+    container_name: llmoxie_keycloak
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -252,12 +252,12 @@ services:
       retries: 40
       start_period: 15s
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # One entrypoint for every web app, told apart by hostname (traefik/dynamic.yml).
   traefik:
     image: docker.io/library/traefik:v3.7.17@sha256:321153f6f732f912cf5c6f0597fe38743fc7895d482d7d8804a479ae0403e151
-    container_name: llmaven_traefik
+    container_name: llmoxie_traefik
     command:
       - --entrypoints.web.address=:8000
       - --entrypoints.ping.address=:8082
@@ -283,7 +283,7 @@ services:
       timeout: 3s
       retries: 10
     networks:
-      llmaven-network:
+      llmoxie-network:
         # Containers (the test suite, the hub) use the same addresses as a browser.
         aliases:
           - console.localhost
@@ -297,7 +297,7 @@ services:
   # MLflow (mlflow-user), as on Azure. Traefik asks them about every request.
   litellm-auth:
     image: &oauth2-proxy quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
-    container_name: llmaven_litellm_auth
+    container_name: llmoxie_litellm_auth
     environment:
       <<: &keycloak-login
         OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
@@ -328,11 +328,11 @@ services:
       keycloak:
         condition: service_healthy
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   mlflow-auth:
     image: *oauth2-proxy
-    container_name: llmaven_mlflow_auth
+    container_name: llmoxie_mlflow_auth
     environment:
       <<: *keycloak-login
       OAUTH2_PROXY_CLIENT_ID: mlflow-gate
@@ -344,12 +344,12 @@ services:
       keycloak:
         condition: service_healthy
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # Local inbox for Keycloak's and the console's mail: mail.localhost:8000.
   mailpit:
     image: axllent/mailpit:v1.33.1
-    container_name: llmaven_mailpit
+    container_name: llmoxie_mailpit
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
@@ -359,7 +359,7 @@ services:
       timeout: 3s
       retries: 10
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # The organizations' knowledge (uw-ssec/okf-hub), the image dev runs. Internal:
   # people reach it as MCP tools through LiteLLM (gateway.localhost/mcp). Its
@@ -367,7 +367,7 @@ services:
   hub:
     image: ghcr.io/uw-ssec/okf-hub:container-e3476d6@sha256:bd65dac5a200fb3c6dc5ffd32f67ca8e1915466ef2e1c9c0efe222374806ae4c
     platform: linux/amd64 # the only platform the image is built for
-    container_name: llmaven_hub
+    container_name: llmoxie_hub
     environment:
       PORT: "7878"
       DATABASE_URL: postgres://okf_hub:${POSTGRES_PASSWORD}@db:5432/okf_hub
@@ -411,7 +411,7 @@ services:
       timeout: 5s
       retries: 30
     networks:
-      llmaven-network:
+      llmoxie-network:
         aliases:
           - okf.localhost
 
@@ -421,7 +421,7 @@ services:
   console-init:
     build: *console-build
     image: llmoxie-console:dev
-    container_name: llmaven_console_init
+    container_name: llmoxie_console_init
     command: python init_admin_key.py
     restart: "no"
     environment:
@@ -434,12 +434,12 @@ services:
       litellm:
         condition: service_healthy
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   console-broker:
     build: *console-build
     image: llmoxie-console:dev
-    container_name: llmaven_console_broker
+    container_name: llmoxie_console_broker
     command: uvicorn console_app.broker.app:app --host 0.0.0.0 --port 8100
     environment:
       CONSOLE_BROKER_DATABASE_URL: postgresql://console_broker:${POSTGRES_PASSWORD}@db:5432/console_db
@@ -489,12 +489,12 @@ services:
       timeout: 5s
       retries: 20
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   console-web:
     build: *console-build
     image: llmoxie-console:dev
-    container_name: llmaven_console_web
+    container_name: llmoxie_console_web
     command: uvicorn console_app.web.app:app --host 0.0.0.0 --port 8200
     environment:
       CONSOLE_WEB_DATABASE_URL: postgresql://console_web:${POSTGRES_PASSWORD}@db:5432/console_db
@@ -524,7 +524,7 @@ services:
           urllib.request.urlopen('http://localhost:8200/healthz')",
         ]
     networks:
-      - llmaven-network
+      - llmoxie-network
 
   # The console's end-to-end suite, against this stack:
   #   docker-compose --profile test run --rm --build console-tests
@@ -567,7 +567,7 @@ services:
       console-web:
         condition: service_healthy
     networks:
-      - llmaven-network
+      - llmoxie-network
 
 volumes:
   postgres_data:
@@ -578,5 +578,5 @@ volumes:
     name: llmaven_console_secrets # The broker's LiteLLM admin key, written by console-init
 
 networks:
-  llmaven-network:
+  llmoxie-network:
     driver: bridge

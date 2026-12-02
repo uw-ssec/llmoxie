@@ -148,7 +148,7 @@ created before the switch, including `Default`, keep their old `s3://` location.
 
 ## Docker Services
 
-The local stack runs 4 services on a shared bridge network (`llmaven-network`):
+The local stack runs 4 services on a shared bridge network (`llmoxie-network`):
 
 | Service        | Image            | Port(s) | Role                                           |
 | -------------- | ---------------- | ------- | ---------------------------------------------- |

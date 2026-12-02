@@ -1,4 +1,4 @@
-"""Pulumi program for the LLMaven backup storage stack.
+"""Pulumi program for the LLMoxie backup storage stack.
 
 Uses an existing resource group and provisions a storage account for PostgreSQL
 backup dumps. Intentionally minimal — isolated from the main stack so that a

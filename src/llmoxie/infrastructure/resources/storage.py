@@ -23,7 +23,7 @@ def create_storage_account(
     Args:
         resource_group_name: Name of the resource group
         location: Azure region
-        config: LLMaven configuration
+        config: LLMoxie configuration
         tags: Resource tags
 
     Returns:

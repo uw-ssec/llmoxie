@@ -1,4 +1,4 @@
-"""CLI for the LLMaven AI platform (LiteLLM gateway + MLflow observability)."""
+"""CLI for the LLMoxie AI platform (LiteLLM gateway + MLflow observability)."""
 
 from __future__ import annotations
 

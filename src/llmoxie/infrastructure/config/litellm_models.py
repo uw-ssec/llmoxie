@@ -23,7 +23,7 @@ def missing_foundry_deployments(config: LLMoxieConfig, config_path: Path) -> lis
     disabled.
 
     Args:
-        config: LLMaven configuration
+        config: LLMoxie configuration
         config_path: Path of the infra YAML (litellm.config_file is relative to it)
 
     Returns:
@@ -89,7 +89,7 @@ def missing_spend_logger(config: LLMoxieConfig, config_path: Path) -> list[str]:
     Returns an empty list unless ``llm_spend`` is enabled and LiteLLM is enabled.
 
     Args:
-        config: LLMaven configuration
+        config: LLMoxie configuration
         config_path: Path of the infra YAML (litellm.config_file is relative to it)
 
     Returns:
@@ -144,7 +144,7 @@ def missing_salt_key(config: LLMoxieConfig, config_path: Path) -> list[str]:
     ``litellm.key_vault_secret_refs``.
 
     Args:
-        config: LLMaven configuration
+        config: LLMoxie configuration
         config_path: Path of the infra YAML (litellm.config_file is relative to it)
 
     Returns:
