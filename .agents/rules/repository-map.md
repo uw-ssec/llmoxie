@@ -6,9 +6,9 @@ how it is built and deployed.
 ## Repository Overview
 
 **LLMoxie** (formerly **LLMaven**; the GitHub repository is `uw-ssec/llmoxie`
-and the package and CLI are `llmoxie`, while the Pixi environment is still named
-`llmaven`) is an open-source AI control plane from UW SSEC. It packages AI
-infrastructure that can be installed on cloud and HPC systems:
+and the package, CLI, and Pixi environment are `llmoxie`) is an open-source AI
+control plane from UW SSEC. It packages AI infrastructure that can be installed
+on cloud and HPC systems:
 
 - **Layer 1 — Inference engine:** provided by the cloud or HPC (Azure Foundry
   Models, AWS Bedrock, GCP Vertex AI, vLLM).
@@ -64,10 +64,10 @@ infrastructure that can be installed on cloud and HPC systems:
 
 ## Local Stack
 
-`pixi run -e llmaven up` starts `docker/docker-compose.yml`: PostgreSQL (5432),
+`pixi run -e llmoxie up` starts `docker/docker-compose.yml`: PostgreSQL (5432),
 MLflow (8080), Azurite blob storage (10000, which also holds MLflow artifacts)
 and LiteLLM (4000). It reads `docker/.env`, created from `docker/.env.example`.
-`pixi run -e llmaven clean` runs `docker-compose down -v` and **deletes the
+`pixi run -e llmoxie clean` runs `docker-compose down -v` and **deletes the
 stack's data** — ask first.
 
 ## Deployment
@@ -87,7 +87,7 @@ stack's data** — ask first.
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `main` and `feature/**` and on PRs
-to `main`, in the `llmaven` environment on Ubuntu:
+to `main`, in the `llmoxie` environment on Ubuntu:
 
 - `pytest tests/`, the full suite.
 - `pre-commit-all`.

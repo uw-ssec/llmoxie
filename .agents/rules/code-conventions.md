@@ -19,7 +19,7 @@ Ruff lints and formats Python through pre-commit (`ruff-check --fix` and
 `ruff-format`), with its default settings. `pyproject.toml` only sets excludes.
 The `.flake8` file in the repo root isn't used by any hook or CI job. Don't
 follow its 120-character limit; `ruff-format` wraps at 88. Run
-`pixi run -e llmaven pre-commit-all`; see
+`pixi run -e llmoxie pre-commit-all`; see
 [pre-commit-and-quality.md](pre-commit-and-quality.md).
 
 ## Follow Existing Patterns

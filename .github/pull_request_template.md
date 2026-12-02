@@ -15,7 +15,7 @@ Closes #<!-- issue number -->
 
 <!-- How did you verify this works? Paste relevant test output or describe manual steps. -->
 
-- [ ] `pixi run -e llmaven verify` passes (pre-commit, `okf validate`, and the
+- [ ] `pixi run -e llmoxie verify` passes (pre-commit, `okf validate`, and the
       full `pytest tests/` suite)
 - [ ] New tests added (if applicable)
 

@@ -4,8 +4,8 @@
 
 ## Issue: "pre-commit not found" or command fails
 
-**Solution:** Run `pixi install -e llmaven` first, and pass `-e llmaven` to
-`pixi run`. pre-commit is only in the `llmaven` environment.
+**Solution:** Run `pixi install -e llmoxie` first, and pass `-e llmoxie` to
+`pixi run`. pre-commit is only in the `llmoxie` environment.
 
 ## Issue: Pre-commit check fails after making fixes
 
@@ -14,7 +14,7 @@ this happens:
 
 - The hook shows "Failed" with "files were modified by this hook"
 - You must re-stage the fixed files: `git add <files>`
-- Re-run `pixi run -e llmaven pre-commit` to verify
+- Re-run `pixi run -e llmoxie pre-commit` to verify
 
 **This is expected behavior, not an error.**
 
@@ -24,7 +24,7 @@ this happens:
 
 ```bash
 # Validate syntax, reinstall environment
-pixi install -e llmaven
+pixi install -e llmoxie
 
 # If still broken, ask the user before removing .pixi and reinstalling
 ```
@@ -42,7 +42,7 @@ adding it in an unrelated PR.
 lock-file `version:`. **Solution:** discard the lock change and re-lock with
 Pixi 0.85.0.
 
-## Issue: `okf validate` fails in `pixi run -e llmaven verify`
+## Issue: `okf validate` fails in `pixi run -e llmoxie verify`
 
 **Solution:** Follow the "Repo-specific traps" in the `okf-memory` skill — the
 usual causes are an orphaned concept (no `relate` link), a `description:` that
@@ -61,8 +61,8 @@ any unset variables.
 **Solution:** reinstall the environment and check that the package imports:
 
 ```bash
-pixi install -e llmaven
-pixi run -e llmaven llmoxie version
+pixi install -e llmoxie
+pixi run -e llmoxie llmoxie version
 ```
 
 If that doesn't fix it, ask the user before running `pixi clean`, which deletes

@@ -24,14 +24,24 @@ pulumi = ">=3.203.0, <4"
 pulumi-azure-native = ">=3.29.0, <4"  # redisenterprise API 2025-07-01 (public_network_access)
 
 [environments]
-llmaven = { features = [
+llmoxie = { features = [
     "docker",
-    "llmaven",
+    "llmoxie",
     "pulumi",
     "pre-commit",
     "gh-cli",
     "okf",
-], no-default-feature = true }
+], solve-group = "llmoxie", no-default-feature = true }
+# Deprecated: the pre-rebrand name, kept for one release so `-e llmaven` keeps
+# working. Same features and solve-group as llmoxie, so it resolves identically.
+llmaven = { features = [
+    "docker",
+    "llmoxie",
+    "pulumi",
+    "pre-commit",
+    "gh-cli",
+    "okf",
+], solve-group = "llmoxie", no-default-feature = true }
 infra = { features = [
     "infra",
 ], solve-group = "infra", no-default-feature = true }
@@ -41,7 +51,7 @@ backup = { features = [
 
 # === LLMaven API dependencies and tasks ===
 
-[feature.llmaven.pypi-dependencies]
+[feature.llmoxie.pypi-dependencies]
 llmoxie = { path = ".", editable = true, extras = [
     "test",
     "deploy",
@@ -52,7 +62,7 @@ jsonlines = ">=3.1.0,<4.0.0"
 # typer 0.25+ drops CliRunner.isolated_filesystem, which tests/infrastructure uses.
 typer = ">=0.21.0,<0.25"
 
-[feature.llmaven.dependencies]
+[feature.llmoxie.dependencies]
 python = "3.12.*"
 azure-core = ">=1.36.0,<2"
 python-dotenv = ">=1.1.1,<2"
@@ -62,7 +72,7 @@ tqdm = ">=4.66.5,<5"
 # mlflow-skinny 3.10.0 requires importlib-metadata <9 (conda-forge now ships 10.x).
 importlib-metadata = "<9"
 
-[feature.llmaven.tasks]
+[feature.llmoxie.tasks]
 test = { cmd = "pytest tests/", description = "Run the full test suite" }
 verify = { description = "Run every check that gates a commit or PR", depends-on = [
     "pre-commit-all",

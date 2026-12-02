@@ -30,7 +30,7 @@ jobs:
           cache: true
           cache-write:
             ${{ github.event_name == 'push' && github.ref_name == 'main' }}
-          environments: llmaven
+          environments: llmoxie
 
       - name: Verify pixi installation
         run: |
@@ -38,7 +38,7 @@ jobs:
           pixi info
 
       - name: Install dependencies
-        run: pixi install -e llmaven
+        run: pixi install -e llmoxie
 
       - name: Check Docker status
         run: |
@@ -47,7 +47,7 @@ jobs:
 
       - name: Run tests
         run: |
-          pixi run -e llmaven pytest tests/ \
+          pixi run -e llmoxie pytest tests/ \
             --verbose \
             --tb=short \
             --color=yes
@@ -60,7 +60,7 @@ jobs:
           echo "### Environment" >> $GITHUB_STEP_SUMMARY
           echo "- OS: ubuntu-latest" >> $GITHUB_STEP_SUMMARY
           echo "- Pixi version: ${{ env.PIXI_VERSION }}" >> $GITHUB_STEP_SUMMARY
-          echo "- Python: $(pixi run -e llmaven python --version)" >> $GITHUB_STEP_SUMMARY
+          echo "- Python: $(pixi run -e llmoxie python --version)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
 
   pre-commit:
@@ -77,14 +77,14 @@ jobs:
         with:
           pixi-version: ${{ env.PIXI_VERSION }}
           cache: true
-          environments: llmaven
+          environments: llmoxie
 
       - name: Install dependencies
-        run: pixi install -e llmaven
+        run: pixi install -e llmoxie
 
       - name: Run pre-commit hooks
         run: |
-          pixi run -e llmaven pre-commit-all --show-diff-on-failure
+          pixi run -e llmoxie pre-commit-all --show-diff-on-failure
 
   console-e2e:
     name: Console end-to-end

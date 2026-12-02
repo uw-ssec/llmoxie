@@ -397,7 +397,7 @@ admin-only LiteLLM UI. So it needs a complete running stack, and it runs in a
 container on that stack's Docker network.
 
 The repository's own stack, `docker/docker-compose.yml`, is one: from the
-repository root, `pixi run -e llmaven up`, then `pixi run -e llmaven console-test`.
+repository root, `pixi run -e llmoxie up`, then `pixi run -e llmoxie console-test`.
 CI runs it the same way. That stack has no ceil-dlp, so `test_dlp.py` is left
 out there; see "The Console Stack" in `docker/README.md`. Against any other
 stack:

@@ -22,7 +22,7 @@ request.
 
 - **Platform**: Ubuntu Latest
 - **Tests**: The full suite in a single step:
-  `pixi run -e llmaven pytest tests/ --verbose --tb=short --color=yes`. Any test
+  `pixi run -e llmoxie pytest tests/ --verbose --tb=short --color=yes`. Any test
   failure fails the job.
 - **Environment**: pixi-managed Python 3.12 with llmaven environment
 
@@ -90,13 +90,13 @@ services.
 
 ```bash
 # Install dependencies
-pixi install -e llmaven
+pixi install -e llmoxie
 
 # Run the full test suite (the same command CI runs)
-pixi run -e llmaven pytest tests/ -v
+pixi run -e llmoxie pytest tests/ -v
 
 # Run pre-commit hooks
-pixi run -e llmaven pre-commit run --all-files
+pixi run -e llmoxie pre-commit run --all-files
 ```
 
 ---
@@ -112,9 +112,9 @@ pixi run -e llmaven pre-commit run --all-files
 
 **2. Pre-commit hooks fail**
 
-- Run `pixi run -e llmaven pre-commit run --all-files` locally
+- Run `pixi run -e llmoxie pre-commit run --all-files` locally
 - Check `.pre-commit-config.yaml` for hook configuration
-- Update hooks: `pixi run -e llmaven pre-commit autoupdate`
+- Update hooks: `pixi run -e llmoxie pre-commit autoupdate`
 
 **3. Cache issues**
 
@@ -141,7 +141,7 @@ pixi run -e llmaven pre-commit run --all-files
 ### Modifying Pre-commit Hooks
 
 1. Edit `.pre-commit-config.yaml`
-2. Test locally: `pixi run -e llmaven pre-commit run --all-files`
+2. Test locally: `pixi run -e llmoxie pre-commit run --all-files`
 3. Commit changes (pre-commit will auto-update on next run)
 
 ---

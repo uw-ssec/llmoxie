@@ -7,7 +7,7 @@ dependency, or editing `pixi.toml`.
 
 This project uses **Pixi** exclusively for dependency and environment
 management. Pixi handles both Conda and PyPI dependencies; the `llmoxie` package
-itself is installed editable from `pyproject.toml` through the `llmaven`
+itself is installed editable from `pyproject.toml` through the `llmoxie`
 feature. See https://pixi.sh/latest/llms-full.txt for more details.
 
 **ALWAYS use Pixi commands — never use conda, pip, or venv directly.**
@@ -30,19 +30,20 @@ committing a re-solved lock.
 
 ```bash
 # Install the development environment (required before any other commands)
-pixi install -e llmaven
+pixi install -e llmoxie
 ```
 
-The `llmaven` environment sets `no-default-feature = true`, so the top-level
+The `llmoxie` environment sets `no-default-feature = true`, so the top-level
 `[dependencies]` are **not** in it, and a bare `pixi run <task>` resolves
-against a different environment. Always pass `-e llmaven` for development work,
+against a different environment. Always pass `-e llmoxie` for development work,
 testing, and verification.
 
 ## Available Environments
 
 | Environment | Features                                                      | Use for                                       |
 | ----------- | ------------------------------------------------------------- | --------------------------------------------- |
-| `llmaven`   | `docker`, `llmaven`, `pulumi`, `pre-commit`, `gh-cli`, `okf`  | Development, tests, pre-commit, `verify`, CI  |
+| `llmoxie`   | `docker`, `llmoxie`, `pulumi`, `pre-commit`, `gh-cli`, `okf`  | Development, tests, pre-commit, `verify`, CI  |
+| `llmaven`   | same as `llmoxie`, same solve-group                           | Deprecated alias, kept for one release        |
 | `infra`     | `infra`                                                       | Pulumi/Azure tooling                          |
 | `backup`    | `backup`                                                      | `pixi run -e backup backup` (Postgres backup) |
 | `default`   | top-level `[dependencies]` only (legacy notebook/panel stack) | Not for development work                      |
@@ -57,7 +58,7 @@ pixi add --feature <feature-name> <package-name>
 pixi add --feature <feature-name> --pypi <package-name>
 
 # Always run after manual pixi.toml edits
-pixi install -e llmaven
+pixi install -e llmoxie
 ```
 
 Runtime dependencies of the `llmoxie` package belong in `pyproject.toml`
@@ -74,9 +75,9 @@ justification — see [contribution-discipline.md](contribution-discipline.md).
 - **`[feature.<name>.pypi-dependencies]`**: Feature-specific PyPI packages
 - **`[feature.<name>.tasks]`**: Feature-specific Pixi tasks
 
-## Available Pixi Tasks (`-e llmaven`)
+## Available Pixi Tasks (`-e llmoxie`)
 
-Run `pixi task list -e llmaven` to see them all:
+Run `pixi task list -e llmoxie` to see them all:
 
 - `verify`: `pre-commit-all` + `okf-validate` + `test` — the gate before any
   commit or PR
@@ -91,8 +92,8 @@ Run `pixi task list -e llmaven` to see them all:
 ## GitHub CLI Usage
 
 ```bash
-pixi run -e llmaven gh --version
-pixi run -e llmaven gh <command>   # e.g. gh issue list, gh pr create
+pixi run -e llmoxie gh --version
+pixi run -e llmoxie gh <command>   # e.g. gh issue list, gh pr create
 ```
 
 ## OKF Agent Memory Usage
@@ -101,8 +102,8 @@ pixi run -e llmaven gh <command>   # e.g. gh issue list, gh pr create
 environment includes. The package installs a binary named **`okf`**:
 
 ```bash
-pixi run -e llmaven okf version   # 0.7.1 (OKF v0.2 specification) or higher
-pixi run -e llmaven okf --help
+pixi run -e llmoxie okf version   # 0.7.1 (OKF v0.2 specification) or higher
+pixi run -e llmoxie okf --help
 ```
 
 It backs the project memory in `knowledge/`; see the `okf-memory` skill.

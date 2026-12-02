@@ -13,11 +13,11 @@ trigger matches your current task, not all of them.
 These apply to every task, in every session:
 
 1. **Pixi is the only package manager.** Never invoke `pip`, `conda`, or `venv`
-   directly. Development happens in the `llmaven` environment: run
-   `pixi install -e llmaven` first and `pixi run -e llmaven <task>` after.
+   directly. Development happens in the `llmoxie` environment: run
+   `pixi install -e llmoxie` first and `pixi run -e llmoxie <task>` after.
 2. **Verify before you claim.** Never report work as complete, fixed, or passing
    without having run the check and read its output. The minimum gate here is
-   `pixi run -e llmaven verify`.
+   `pixi run -e llmoxie verify`.
 3. **Change surgically.** Every changed line must trace directly to the request.
    Don't refactor, reformat, or "improve" adjacent code you weren't asked to
    touch.
@@ -27,7 +27,7 @@ These apply to every task, in every session:
    [`.agents/rules/contribution-discipline.md`](.agents/rules/contribution-discipline.md)
    in full, including human review of the complete diff.
 6. **Check project memory before the first edit to a file.** Run
-   `pixi run -e llmaven okf search --for-path <file>`. A `governance: hold` hit
+   `pixi run -e llmoxie okf search --for-path <file>`. A `governance: hold` hit
    means stop and confirm with the user; a `governance: constraint` hit lists
    invariants the change must keep. See the `okf-memory` skill.
 7. **Never commit secrets or deployment config.** `llmoxie-config*.yaml`, the
@@ -35,7 +35,7 @@ These apply to every task, in every session:
    `*.example` files are tracked.
 8. **Never touch live infrastructure without explicit approval.**
    `llmoxie infra deploy` (including `--preview`), `llmoxie infra destroy`, and
-   `pixi run -e llmaven clean` (`docker-compose down -v`) change or delete real
+   `pixi run -e llmoxie clean` (`docker-compose down -v`) change or delete real
    resources and data.
 
 ## Rule Index
@@ -69,7 +69,7 @@ skill instead of improvising the workflow.
 
 Decisions, constraints, and caveats the code cannot show live in the OKF bundle
 at [`knowledge/`](knowledge/). Read and write it only through the `okf` CLI
-(`pixi run -e llmaven okf ...`) as described in the `okf-memory` skill — never
+(`pixi run -e llmoxie okf ...`) as described in the `okf-memory` skill — never
 by hand, and never through prettier.
 
 ## Provenance

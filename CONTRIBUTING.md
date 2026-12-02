@@ -46,7 +46,7 @@ LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
 3. **Activate the development environment:**
 
    ```bash
-   pixi shell -e llmaven
+   pixi shell -e llmoxie
    ```
 
 4. **Install pre-commit hooks:**
@@ -60,7 +60,7 @@ LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
 ## Running Tests
 
 ```bash
-pixi run -e llmaven pytest tests/
+pixi run -e llmoxie pytest tests/
 ```
 
 ## Submitting a Pull Request

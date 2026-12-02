@@ -168,7 +168,7 @@ Choose one of the following methods:
 
 ```bash
 # From the project root directory
-pixi run -e llmaven up
+pixi run -e llmoxie up
 ```
 
 #### Option B: Using Docker Compose Directly
@@ -188,7 +188,7 @@ Check that all services are running:
 
 ```bash
 # Using Pixi
-pixi run -e llmaven status
+pixi run -e llmoxie status
 
 # Using Docker Compose
 docker-compose ps
@@ -476,12 +476,12 @@ no TLS, and LiteLLM has no ceil-dlp guardrail, so
 ### Running the console's suite
 
 ```bash
-pixi run -e llmaven up             # start the stack; the first build takes a while
-pixi run -e llmaven console-test   # build the suite's image and run it against the stack
+pixi run -e llmoxie up             # start the stack; the first build takes a while
+pixi run -e llmoxie console-test   # build the suite's image and run it against the stack
 ```
 
 The suite creates organizations, teams and accounts with a random suffix on
-every run and leaves them in place. `pixi run -e llmaven clean` removes them
+every run and leaves them in place. `pixi run -e llmoxie clean` removes them
 along with every other volume.
 
 A database volume made before the console was added gets its databases from
@@ -732,7 +732,7 @@ Pre-installs MLflow for logging integration and copies the LiteLLM configuration
 file into the image.
 
 **Building the Images**: The images are automatically built when you run
-`docker-compose up` or `pixi run -e llmaven up`. To rebuild after changes:
+`docker-compose up` or `pixi run -e llmoxie up`. To rebuild after changes:
 
 ```bash
 # Rebuild all custom images
@@ -918,7 +918,7 @@ Upgrade in this order:
    (`BlobEndpoint=http://azurite:10000/devstoreaccount1`). The old `MINIO_*`,
    `S3_ENDPOINT_URL`, `MLFLOW_S3_*` and `AWS_*` lines are unused and can be
    removed.
-2. Rebuild MLflow and recreate the stack. `pixi run -e llmaven up` runs
+2. Rebuild MLflow and recreate the stack. `pixi run -e llmoxie up` runs
    `docker-compose up -d` without `--build`, so build explicitly from `docker/`:
 
    ```bash
@@ -1000,7 +1000,7 @@ dependent services start.
 
 LLMoxie integrates with [Pixi](https://pixi.sh), a modern package manager for
 reproducible development environments. The docker infrastructure is managed
-through the `llmaven` Pixi environment.
+through the `llmoxie` Pixi environment.
 
 ### Available Pixi Tasks
 
@@ -1008,22 +1008,22 @@ From the `pixi.toml` configuration in the project root:
 
 ```bash
 # Start all services
-pixi run -e llmaven up
+pixi run -e llmoxie up
 
 # Stop all services
-pixi run -e llmaven down
+pixi run -e llmoxie down
 
 # View service logs (follow mode)
-pixi run -e llmaven logs
+pixi run -e llmoxie logs
 
 # Check service status
-pixi run -e llmaven status
+pixi run -e llmoxie status
 
 # Restart all services
-pixi run -e llmaven restart
+pixi run -e llmoxie restart
 
 # Clean up (stops services and removes volumes - WARNING: deletes data)
-pixi run -e llmaven clean
+pixi run -e llmoxie clean
 ```
 
 ### How Pixi Tasks Work
@@ -1117,7 +1117,7 @@ nc -z 127.0.0.1 10000
 
 ```bash
 # Using Pixi
-pixi run -e llmaven logs
+pixi run -e llmoxie logs
 
 # Using Docker Compose
 docker-compose logs -f
@@ -1318,7 +1318,7 @@ If all else fails, perform a complete reset:
 
 ```bash
 # Stop all services and remove volumes
-pixi run -e llmaven clean
+pixi run -e llmoxie clean
 
 # Or using Docker Compose
 docker-compose down -v
@@ -1327,7 +1327,7 @@ docker-compose down -v
 docker volume prune
 
 # Start fresh
-pixi run -e llmaven up
+pixi run -e llmoxie up
 ```
 
 **WARNING**: This deletes all data including:
