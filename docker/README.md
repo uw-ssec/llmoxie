@@ -236,9 +236,9 @@ Once all services are healthy:
 
 - Copied into the image at build time at `/app/config.yaml`
 
-**Container Name**: `llmaven_litellm`
+**Container Name**: `llmoxie_litellm`
 
-**Network**: `llmaven-network`
+**Network**: `llmoxie-network`
 
 **Dependencies**: Waits for PostgreSQL (healthy), MLflow (healthy), and Azurite
 (healthy)
@@ -296,14 +296,14 @@ automatically)
 
 **Artifact Storage**: Uses the Azurite blob container `mlflow` for artifacts
 
-**Container Name**: `llmaven_mlflow`
+**Container Name**: `llmoxie_mlflow`
 
-**Network**: `llmaven-network`
+**Network**: `llmoxie-network`
 
 **Dependencies**: Waits for PostgreSQL (healthy) and Azurite (healthy)
 
 **Startup Command**: The compose file overrides the entrypoint to run
-`ensure_blob_container.py` (mounted read-only at `/opt/llmaven/`), which creates
+`ensure_blob_container.py` (mounted read-only at `/opt/llmoxie/`), which creates
 the `mlflow` blob container if it is missing, then `exec mlflow server` with:
 
 - `--allowed-hosts '*'`: Accepts connections from any hostname
@@ -354,9 +354,9 @@ startup
 
 **Data Persistence**: Uses named volume `llmaven_postgres_data`
 
-**Container Name**: `llmaven_db`
+**Container Name**: `llmoxie_db`
 
-**Network**: `llmaven-network` (bridge driver)
+**Network**: `llmoxie-network` (bridge driver)
 
 **Restart Policy**: `always` - automatically restarts if the container stops
 
@@ -405,9 +405,9 @@ Storage.
 
 **Data Persistence**: Uses named volume `llmaven_azurite_data`
 
-**Container Name**: `llmaven_azurite`
+**Container Name**: `llmoxie_azurite`
 
-**Network**: `llmaven-network` (bridge driver)
+**Network**: `llmoxie-network` (bridge driver)
 
 **Restart Policy**: Not explicitly set (defaults to `no` - doesn't restart
 automatically)
@@ -969,11 +969,11 @@ All services communicate through a single bridge network:
 
 ```yaml
 networks:
-  llmaven-network:
+  llmoxie-network:
     driver: bridge # Bridge network for service communication
 ```
 
-- **llmaven-network**: Bridge network connecting all services
+- **llmoxie-network**: Bridge network connecting all services
   - Driver: `bridge` (default Docker network driver)
   - Enables container-to-container communication
   - Services can reference each other by service name (e.g., `db`, `azurite`,
@@ -1088,7 +1088,7 @@ docker-compose exec db psql -U llmaven-admin -d llmaven
 curl http://localhost:4000/health/liveliness
 
 # Inside the container (as used by Docker health check)
-docker exec llmaven_litellm python -c "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness', timeout=5)"
+docker exec llmoxie_litellm python -c "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness', timeout=5)"
 ```
 
 #### MLflow Health Check
@@ -1429,13 +1429,13 @@ pixi run -e llmoxie up
    ```yaml
    ollama:
      image: ollama/ollama:latest
-     container_name: llmaven_ollama
+     container_name: llmoxie_ollama
      ports:
        - "11434:11434"
      volumes:
        - ollama_data:/root/.ollama
      networks:
-       - llmaven-network
+       - llmoxie-network
    ```
 
 #### Adding HuggingFace Model
@@ -1517,13 +1517,13 @@ Add Redis service to `docker-compose.yml`:
 ```yaml
 redis:
   image: redis:7-alpine
-  container_name: llmaven_redis
+  container_name: llmoxie_redis
   ports:
     - "6379:6379"
   volumes:
     - redis_data:/data
   networks:
-    - llmaven-network
+    - llmoxie-network
 ```
 
 ### Integration with LLMoxie Applications
