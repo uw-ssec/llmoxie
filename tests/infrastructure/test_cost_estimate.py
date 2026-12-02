@@ -22,7 +22,6 @@ from llmaven.infrastructure.config.schema import (
     DatabaseConfig,
     LiteLLMConfig,
     LlmSpendAlert,
-    LLMavenAPIConfig,
     LLMavenConfig,
     MLflowConfig,
     MonitoringConfig,
@@ -40,7 +39,6 @@ def _minimal_config() -> LLMavenConfig:
         database=DatabaseConfig(sku_name="B_Standard_B1ms", storage_size_gb=32),
         mlflow=MLflowConfig(enabled=False),
         litellm=LiteLLMConfig(enabled=False),
-        llmaven_api=LLMavenAPIConfig(enabled=False),
         monitoring=MonitoringConfig(),
         # backup_job.database is required; enabled defaults False so the
         # cross-field validation against database.databases is skipped.

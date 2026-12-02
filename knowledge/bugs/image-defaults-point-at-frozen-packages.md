@@ -1,9 +1,9 @@
 ---
 type: Bug
-title: "infra init and schema defaults still point at frozen llmaven-* images"
-description: "CI publishes ghcr.io/uw-ssec/llmoxie-*, but defaults name ghcr.io/uw-ssec/llmaven-*:latest, so a freshly generated config gets images that no longer receive releases."
+title: "infra init and schema defaults pointed at frozen llmaven-* images (fixed)"
+description: "CI publishes ghcr.io/uw-ssec/llmoxie-*, but the defaults named the frozen llmaven-*:latest images until 2026-12-01; a test now pins them to llmoxie-*."
 tags: [rebrand, ghcr, config]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-01T23:02:56Z" }
 status: stable
 code_refs: [src/llmaven/infrastructure/config/schema.py, src/llmaven/infrastructure/config/defaults.py, .github/workflows/build-services.yml]
 sources:
@@ -14,15 +14,13 @@ sources:
   - resource: .github/workflows/build-services.yml
 ---
 
-**Status at e248584:** open.
+**Status:** fixed on 2026-12-01. The schema and `infra init` defaults for mlflow, litellm and the backup job are now `ghcr.io/uw-ssec/llmoxie-*:latest`, and the registry `repository` default is `ghcr.io/uw-ssec/llmoxie`. `LLMavenAPIConfig` and the `llmaven_api` block were removed rather than renamed, because `llmaven-api` was never published and #186 removed the API. `tests/infrastructure/test_schema_defaults.py` pins the image prefix and checks that the init template names no `ghcr.io/uw-ssec/llmaven-` image.
 
-`build-services.yml` names images `${{ github.repository }}-<service>`, which since the repo rename gives `llmoxie-{mlflow,litellm,backup}`. The schema and `infra init` defaults still say `ghcr.io/uw-ssec/llmaven-*:latest`, and per #187 the old packages are frozen. A config relying on defaults therefore gets an image from before the rename, such as one without the LiteLLM 1.106.6 upgrade. A deployment that pins `llmoxie-*` doesn't show the bug, which is why a working stack doesn't reveal it.
+`build-services.yml` names images `${{ github.repository }}-<service>`, which since the repo rename gives `llmoxie-{mlflow,litellm,backup,keycloak,console}`. The old `llmaven-*` packages are frozen (last builds `main-d3a7ca3`), so a config that relied on the defaults got an image from before the rename, such as one without the LiteLLM 1.106.6 upgrade. A deployment that pins `llmoxie-*` didn't show the bug, which is why a working stack didn't reveal it.
 
-The defaults also name `llmaven-api`, which isn't published and whose API #186 removed. The #187 audits say to drop `LLMavenAPIConfig` and `llmaven_api` rather than rename them.
+**Still affected after the fix:** a deployment config that names a `llmaven-*` image explicitly. Changing the defaults doesn't touch it. As of the #187 re-audit (2026-12-01) that was dev (mlflow and backup) and iss-workshop (mlflow) in llmaven-deploy; pin those to `llmoxie-*` release tags there.
 
-Until this is fixed, pin `llmoxie-*` release tags explicitly in deployment configs.
-
-**Sources:** issues #187, #193; PRs #173, #186; src/llmaven/infrastructure/config/schema.py; src/llmaven/infrastructure/config/defaults.py; .github/workflows/build-services.yml
+**Sources:** issues #187, #193; PRs #173, #186; src/llmaven/infrastructure/config/schema.py; src/llmaven/infrastructure/config/defaults.py; .github/workflows/build-services.yml; tests/infrastructure/test_schema_defaults.py
 
 # Related Concepts
 - [The llmoxie rebrand must not rename identifiers that carry live state](../decisions/rebrand-keeps-deployed-identifiers.md): Part of the unfinished rename

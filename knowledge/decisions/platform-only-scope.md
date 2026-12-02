@@ -3,7 +3,7 @@ type: Decision
 title: The repo is the LiteLLM and MLflow platform and its console; RAG lives in llmoxie-rag
 description: "Sunset RAG removed the REST API, Streamlit UI, agentic RAG and Qdrant; the console in services/console is in scope since 2026-11-12, outside what tests/test_platform_scope.py checks."
 tags: [scope, sunset-rag, architecture, console]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-19T05:05:36Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-01T23:02:56Z" }
 status: stable
 governance: constraint
 code_refs: [tests/test_platform_scope.py, src/llmaven/cli.py, docker/docker-compose.yml, pixi.toml, pyproject.toml]
@@ -42,7 +42,7 @@ The guard passes with the console present because it reads only the root `pyproj
 
 On 2026-11-18 the owner decided the console's stack goes into `docker/docker-compose.yml` itself, not a separate overlay file, and that the guard lists those services by name: `db-init`, `console-db`, `keycloak`, `traefik`, `litellm-auth`, `mlflow-auth`, `mailpit`, `hub`, `console-init`, `console-broker`, `console-web` and `console-tests`. Any other new compose service still fails it, so an API server, UI or RAG service cannot slip back in. See [the local console stack](local-console-stack-in-compose.md).
 
-What the guard doesn't cover: `LLMavenAPIConfig` and the `llmaven_api` block survive in the config schema and defaults, and #193 tracks them as leftovers.
+`LLMavenAPIConfig` and the `llmaven_api` block, the last leftovers of the removed REST API in the config schema and defaults, were removed on 2026-12-01 (#193, #187). A config that still has a `llmaven_api:` block keeps loading, because the schema ignores unknown keys.
 
 New RAG work belongs in llmoxie-rag. RAG-era PRs here were closed with a redirect because the code they touched left this repo, not because the ideas were judged bad (#128, #130, #143, #144, #145, #147). #137 (an e2e smoke workflow) would have failed on first run because `llmaven server serve` no longer exists. Unused surfaces are removed, not archived: the history is in git (#189, #202).
 
