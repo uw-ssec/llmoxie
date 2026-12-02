@@ -39,7 +39,7 @@ Run the checks that gate a commit or PR and report their real output.
    | `docker/dockerfiles/*`                       | `docker build -f docker/dockerfiles/<name> docker` (mlflow, litellm) — ask first; large pulls   |
    | `docker/dockerfiles/backup.dockerfile`       | `docker build -f docker/dockerfiles/backup.dockerfile .` — repo-root context, as in CI          |
    | `src/llmaven/infrastructure/`, `deployment/` | `pytest tests/infrastructure/`; `llmaven infra deploy --preview` only with human approval       |
-   | `pixi.toml` / `pixi.lock`                    | `head -1 pixi.lock` still reads `version: 6` (CI runs Pixi 0.63.2); review `git diff pixi.lock` |
+   | `pixi.toml` / `pixi.lock`                    | `head -1 pixi.lock` still reads `version: 7` (CI runs Pixi 0.85.0); review `git diff pixi.lock` |
    | `knowledge/`                                 | Covered by `okf-validate`; see the `okf-memory` skill for its traps                             |
 
    If Docker is not available, say the check was skipped and why.
