@@ -1,4 +1,5 @@
 ## 2026-12-01
+* **Update**: Updated concept `decisions/rebrand-keeps-deployed-identifiers.md`.
 * **Update**: Updated concept `bugs/image-defaults-point-at-frozen-packages.md`.
 * **Update**: Updated concept `decisions/platform-only-scope.md`.
 * **Update**: Linked `facts/single-host-compose-deployment.md` to `facts/litellm-mcp-stdio-servers.md` (MCP served on the same single-host deployment).

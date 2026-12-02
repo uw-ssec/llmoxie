@@ -19,7 +19,6 @@ from .deploy import DeploymentError, _get_storage_key
 
 CONTAINER_NAME = "pulumi-state"
 PULUMI_BACKEND_URL = "azblob://{container}?storage_account={storage_account}"
-BACKUP_PROJECT_NAME = "llmaven-backup"
 
 
 def _load_backup_config(config_path: Path) -> dict:

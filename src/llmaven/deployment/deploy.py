@@ -16,6 +16,12 @@ from ..infrastructure.config.loader import load_config, update_config_fields
 from ..infrastructure.main import create_pulumi_program
 from .validate import ValidationError, validate_config
 
+# The Pulumi project of the main stack. The state backend keys stacks by
+# project, so every live stack sits under this name. Changing it hides them
+# all: the next deploy would build fresh infrastructure beside the old. It is
+# deliberately not config.project.name and not renamed by the llmoxie rebrand
+# (#187). Migrating it is a separate, deliberate state move.
+PULUMI_PROJECT_NAME = "llmaven"
 CONTAINER_NAME = "pulumi-state"
 PULUMI_BACKEND_URL = f"azblob://{CONTAINER_NAME}?storage_account={{storage_account}}"
 # az error codes meaning the storage account (or its resource group) doesn't exist
@@ -662,7 +668,7 @@ def deploy_infrastructure(
             )
 
     stack_name = f"{config.project.name}-{config.project.environment}"
-    project_name = "llmaven"
+    project_name = PULUMI_PROJECT_NAME
 
     print(f"Step 3: {'Previewing' if preview else 'Deploying'} infrastructure...")
     print(f"Stack: {stack_name}")
@@ -864,7 +870,7 @@ def destroy_infrastructure(config_path: Path) -> None:
             )
 
     stack_name = f"{config.project.name}-{config.project.environment}"
-    project_name = "llmaven"
+    project_name = PULUMI_PROJECT_NAME
 
     print(f"Stack: {stack_name}")
     print()
@@ -940,7 +946,7 @@ def refresh_infrastructure(
             )
 
     stack_name = f"{config.project.name}-{config.project.environment}"
-    project_name = "llmaven"
+    project_name = PULUMI_PROJECT_NAME
 
     print(f"Stack: {stack_name}")
     print()
@@ -1050,7 +1056,7 @@ def cancel_stack_operation(config_path: Path) -> None:
             )
 
     stack_name = f"{config.project.name}-{config.project.environment}"
-    project_name = "llmaven"
+    project_name = PULUMI_PROJECT_NAME
 
     print(f"Stack: {stack_name}")
     print()
@@ -1136,7 +1142,7 @@ def show_deployment_status(config_path: Path) -> None:
             )
 
     stack_name = f"{config.project.name}-{config.project.environment}"
-    project_name = "llmaven"
+    project_name = PULUMI_PROJECT_NAME
 
     print(f"Stack: {stack_name}")
     print()
