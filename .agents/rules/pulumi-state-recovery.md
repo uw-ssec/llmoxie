@@ -98,7 +98,7 @@ intentional changes must continue to appear in previews and updates.
 
 Recover the existing `random.RandomPassword` state where available, or provide
 the existing PostgreSQL admin credential through
-`LLMAVEN_SECRETS_POSTGRESQL_ADMIN_PASSWORD` before the first deployment. The
+`LLMOXIE_SECRETS_POSTGRESQL_ADMIN_PASSWORD` before the first deployment. The
 SecretsManager supports this override and uses it for both the server and
 database connection strings. Obtain it through an approved secret source; do not
 print it or commit it to a config file.

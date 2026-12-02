@@ -2,7 +2,7 @@
 
 """CLI tests for LiteLLM log extraction (infra extract).
 
-These tests patch _get_llmaven_secrets() so we never import the real secrets module,
+These tests patch _get_llmoxie_secrets() so we never import the real secrets module,
 avoiding event-loop / async / grpc side effects during unit tests.
 """
 
@@ -148,7 +148,7 @@ class TestInfraExtract:
         assert "Extraction cancelled" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-base-url": "http://x"},
     )
     def test_missing_master_key(
@@ -168,10 +168,10 @@ class TestInfraExtract:
         )
 
         assert result.exit_code == 1
-        assert "Missing: LLMAVEN_SECRETS_LITELLM_MASTER_KEY" in result.output
+        assert "Missing: LLMOXIE_SECRETS_LITELLM_MASTER_KEY" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets", return_value={"litellm-master-key": "mk"}
+        "llmoxie.cli._get_llmoxie_secrets", return_value={"litellm-master-key": "mk"}
     )
     def test_missing_base_url(
         self,
@@ -190,10 +190,10 @@ class TestInfraExtract:
         )
 
         assert result.exit_code == 1
-        assert "Missing: LLMAVEN_SECRETS_LITELLM_BASE_URL" in result.output
+        assert "Missing: LLMOXIE_SECRETS_LITELLM_BASE_URL" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -257,7 +257,7 @@ class TestInfraExtract:
         assert "1 total records" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("httpx.Client")
@@ -306,7 +306,7 @@ class TestInfraExtract:
         assert '"request_id": "a"' in day1_text
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("httpx.Client")
@@ -376,7 +376,7 @@ class TestInfraExtract:
         assert mock_litellm.call_args.kwargs["use_zip"] is False
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("llmoxie.cli.sleep")
@@ -421,7 +421,7 @@ class TestInfraExtract:
         assert [c.args[0] for c in mock_sleep.call_args_list] == [1.0, 2.0, 4.0, 8.0]
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("llmoxie.cli.sleep")
@@ -457,7 +457,7 @@ class TestInfraExtract:
         assert http_client.get.call_count == 5
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -494,7 +494,7 @@ class TestInfraExtract:
         assert "skipping" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -559,7 +559,7 @@ class TestExtractLiteLLMRetry:
         return resp
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -589,7 +589,7 @@ class TestExtractLiteLLMRetry:
         assert http_client.get.call_count == 1
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -623,7 +623,7 @@ class TestExtractLiteLLMRetry:
         assert http_client.get.call_count == 3
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -656,7 +656,7 @@ class TestExtractLiteLLMRetry:
         assert http_client.get.call_count == 2
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -687,7 +687,7 @@ class TestExtractLiteLLMRetry:
         assert "LiteLLM /spend/logs failed" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"litellm-master-key": "mk", "litellm-base-url": "http://litellm"},
     )
     @patch("zipfile.ZipFile")
@@ -850,7 +850,7 @@ class TestInfraExtractSources:
 
 
 class TestInfraExtractMLflow:
-    @patch("llmoxie.cli._get_llmaven_secrets", return_value={})
+    @patch("llmoxie.cli._get_llmoxie_secrets", return_value={})
     def test_missing_mlflow_tracking_uri(
         self,
         _mock_secrets,
@@ -868,10 +868,10 @@ class TestInfraExtractMLflow:
         )
 
         assert result.exit_code == 1
-        assert "Missing: LLMAVEN_SECRETS_MLFLOW_TRACKING_URI" in result.output
+        assert "Missing: LLMOXIE_SECRETS_MLFLOW_TRACKING_URI" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -956,7 +956,7 @@ class TestInfraExtractMLflow:
         assert "2 total records" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -994,7 +994,7 @@ class TestInfraExtractMLflow:
         assert "0 total records" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -1036,7 +1036,7 @@ class TestInfraExtractMLflow:
         assert "0 total records" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch(
@@ -1078,7 +1078,7 @@ class TestInfraExtractMLflow:
         )
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch(
@@ -1110,7 +1110,7 @@ class TestInfraExtractMLflow:
         assert "MLflow experiment search failed: boom" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch(
@@ -1220,7 +1220,7 @@ class TestInfraExtractMLflow:
         assert kwargs1["page_token"] == "next"
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -1281,7 +1281,7 @@ class TestInfraExtractMLflow:
         assert "2 total records" in result.output
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -1384,7 +1384,7 @@ class TestInfraExtractMLflow:
         assert called_args[3] is None
 
     @patch(
-        "llmoxie.cli._get_llmaven_secrets",
+        "llmoxie.cli._get_llmoxie_secrets",
         return_value={"mlflow-tracking-uri": "http://mlflow"},
     )
     @patch("llmoxie.cli._fetch_mlflow_experiment_traces_in_date_range")
@@ -1519,7 +1519,7 @@ class TestInfraExtractMLflowKeycloak:
         mock_ids.side_effect = _ids
 
         with patch(
-            "llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()
+            "llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()
         ):
             result = _run_mlflow_extract(runner, tmp_path)
 
@@ -1558,7 +1558,7 @@ class TestInfraExtractMLflowKeycloak:
         mock_ids.side_effect = RuntimeError("boom")
 
         with patch(
-            "llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()
+            "llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()
         ):
             result = _run_mlflow_extract(runner, tmp_path)
 
@@ -1579,7 +1579,7 @@ class TestInfraExtractMLflowKeycloak:
         tmp_path: Path,
     ):
         secrets = {"mlflow-tracking-uri": "http://mlflow"}
-        with patch("llmoxie.cli._get_llmaven_secrets", return_value=secrets):
+        with patch("llmoxie.cli._get_llmoxie_secrets", return_value=secrets):
             result = _run_mlflow_extract(runner, tmp_path)
 
         assert result.exit_code == 0, result.output
@@ -1589,10 +1589,10 @@ class TestInfraExtractMLflowKeycloak:
     @pytest.mark.parametrize(
         ("missing", "env_name"),
         [
-            ("keycloak-token-url", "LLMAVEN_SECRETS_KEYCLOAK_TOKEN_URL"),
+            ("keycloak-token-url", "LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL"),
             (
                 "keycloak-cli-client-secret",
-                "LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET",
+                "LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET",
             ),
         ],
     )
@@ -1601,7 +1601,7 @@ class TestInfraExtractMLflowKeycloak:
         self, mock_post, missing, env_name, runner: CliRunner, tmp_path: Path
     ):
         secrets = _keycloak_secrets(**{missing: None})
-        with patch("llmoxie.cli._get_llmaven_secrets", return_value=secrets):
+        with patch("llmoxie.cli._get_llmoxie_secrets", return_value=secrets):
             result = _run_mlflow_extract(runner, tmp_path)
 
         assert result.exit_code == 1
@@ -1618,7 +1618,7 @@ class TestInfraExtractMLflowKeycloak:
             json=lambda: {"error": CLI_SECRET},
         )
         with patch(
-            "llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()
+            "llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()
         ):
             result = _run_mlflow_extract(runner, tmp_path)
 
@@ -1635,7 +1635,7 @@ class TestInfraExtractMLflowKeycloak:
 
         mock_post.side_effect = httpx.ConnectError(f"cannot reach {CLI_SECRET}")
         with patch(
-            "llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()
+            "llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()
         ):
             result = _run_mlflow_extract(runner, tmp_path)
 
@@ -1649,7 +1649,7 @@ class TestKeycloakTokenHardening:
         monkeypatch.delenv("MLFLOW_TRACKING_TOKEN", raising=False)
 
     def _run(self, runner, tmp_path, secrets):
-        with patch("llmoxie.cli._get_llmaven_secrets", return_value=secrets):
+        with patch("llmoxie.cli._get_llmoxie_secrets", return_value=secrets):
             return _run_mlflow_extract(runner, tmp_path)
 
     @pytest.mark.parametrize(
@@ -1752,7 +1752,7 @@ class TestKeycloakTokenHardening:
         result = self._run(runner, tmp_path, secrets)
 
         assert result.exit_code == 1
-        assert "Missing: LLMAVEN_SECRETS_MLFLOW_TRACKING_URI" in result.output
+        assert "Missing: LLMOXIE_SECRETS_MLFLOW_TRACKING_URI" in result.output
         mock_post.assert_not_called()
 
     def _source(self, tokens, clock):
@@ -1823,7 +1823,7 @@ class TestKeycloakTokenHardening:
                 side_effect=_fetch,
             ),
             patch("httpx.post", side_effect=responses),
-            patch("llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()),
+            patch("llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()),
         ):
             result = invoke_extract(
                 runner,
@@ -1845,13 +1845,13 @@ class TestTracebackLocalsAndExperimentRefresh:
         monkeypatch.delenv("MLFLOW_TRACKING_TOKEN", raising=False)
         env_file = tmp_path / "env"
         env_file.write_text(
-            f"LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET={CLI_SECRET}\n",
+            f"LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET={CLI_SECRET}\n",
             encoding="utf-8",
         )
         secret_holder = {"value": CLI_SECRET}  # a local that would show in a frame
 
         def _boom(path):
-            env_vars = {"LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET": CLI_SECRET}  # noqa: F841
+            env_vars = {"LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET": CLI_SECRET}  # noqa: F841
             raise ValueError("embedded null byte")
 
         with patch("llmoxie.infrastructure.utils.secrets.load_env_file", _boom):
@@ -1910,7 +1910,7 @@ class TestTracebackLocalsAndExperimentRefresh:
         ]
         with (
             patch("httpx.post", side_effect=responses),
-            patch("llmoxie.cli._get_llmaven_secrets", return_value=_keycloak_secrets()),
+            patch("llmoxie.cli._get_llmoxie_secrets", return_value=_keycloak_secrets()),
         ):
             result = invoke_extract(
                 runner,

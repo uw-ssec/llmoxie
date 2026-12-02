@@ -245,16 +245,16 @@ def create_secret(
     return secret
 
 
-def get_llmaven_secrets_from_env() -> dict[str, str]:
+def get_llmoxie_secrets_from_env() -> dict[str, str]:
     """
-    Read all environment variables with LLMAVEN_SECRETS_ prefix.
+    Read all environment variables with LLMOXIE_SECRETS_ prefix.
 
     This function implements the secrets management pattern where users set
-    environment variables with the LLMAVEN_SECRETS_ prefix, which are then
+    environment variables with the LLMOXIE_SECRETS_ prefix, which are then
     automatically stored in Azure Key Vault.
 
     Transformation rules:
-    1. Remove LLMAVEN_SECRETS_ prefix
+    1. Remove LLMOXIE_SECRETS_ prefix
     2. Convert to lowercase
     3. Replace underscores with hyphens
 
@@ -263,7 +263,7 @@ def get_llmaven_secrets_from_env() -> dict[str, str]:
         Example: {"litellm-master-key": "sk-123...", "azure-openai-api-key": "abc..."}
     """
     secrets = {}
-    prefix = "LLMAVEN_SECRETS_"
+    prefix = "LLMOXIE_SECRETS_"
 
     for key, value in os.environ.items():
         if key.startswith(prefix):
@@ -282,23 +282,23 @@ def transform_env_var_to_secret_name(env_var_name: str) -> str:
     Transform environment variable name to Key Vault secret name.
 
     Transformation rules:
-    1. Remove LLMAVEN_SECRETS_ prefix
+    1. Remove LLMOXIE_SECRETS_ prefix
     2. Convert to lowercase
     3. Replace underscores with hyphens
 
     Args:
-        env_var_name: Environment variable name (e.g., LLMAVEN_SECRETS_LITELLM_MASTER_KEY)
+        env_var_name: Environment variable name (e.g., LLMOXIE_SECRETS_LITELLM_MASTER_KEY)
 
     Returns:
         Key Vault secret name (e.g., litellm-master-key)
 
     Examples:
-        >>> transform_env_var_to_secret_name("LLMAVEN_SECRETS_LITELLM_MASTER_KEY")
+        >>> transform_env_var_to_secret_name("LLMOXIE_SECRETS_LITELLM_MASTER_KEY")
         "litellm-master-key"
-        >>> transform_env_var_to_secret_name("LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY")
+        >>> transform_env_var_to_secret_name("LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY")
         "azure-openai-api-key"
     """
-    prefix = "LLMAVEN_SECRETS_"
+    prefix = "LLMOXIE_SECRETS_"
 
     if not env_var_name.startswith(prefix):
         raise ValueError(f"Environment variable must start with {prefix}")
@@ -310,7 +310,7 @@ def transform_env_var_to_secret_name(env_var_name: str) -> str:
 
 
 def get_main_vault_secrets_from_env() -> dict[str, str]:
-    """The LLMAVEN_SECRETS_* values that go into the main vault.
+    """The LLMOXIE_SECRETS_* values that go into the main vault.
 
     That is all of them except the knowledge hub's master key, which only the
     hub's own vault may hold: the main vault is readable by the shared identity.
@@ -318,7 +318,7 @@ def get_main_vault_secrets_from_env() -> dict[str, str]:
     hub_key = transform_env_var_to_secret_name(KNOWLEDGE_HUB_MASTER_KEY_ENV)
     return {
         name: value
-        for name, value in get_llmaven_secrets_from_env().items()
+        for name, value in get_llmoxie_secrets_from_env().items()
         if name != hub_key
     }
 
@@ -329,9 +329,9 @@ def create_secrets_from_environment(
     environment: str,
 ) -> dict[str, azure_native.keyvault.Secret]:
     """
-    Create Key Vault secrets from LLMAVEN_SECRETS_* environment variables.
+    Create Key Vault secrets from LLMOXIE_SECRETS_* environment variables.
 
-    This function reads all environment variables with the LLMAVEN_SECRETS_ prefix
+    This function reads all environment variables with the LLMOXIE_SECRETS_ prefix
     and creates corresponding secrets in Azure Key Vault.
 
     Args:
@@ -347,7 +347,7 @@ def create_secrets_from_environment(
 
     if not env_secrets:
         pulumi.log.warn(
-            "⚠ No LLMAVEN_SECRETS_* environment variables found. "
+            "⚠ No LLMOXIE_SECRETS_* environment variables found. "
             "User-provided secrets will not be available in Key Vault."
         )
 

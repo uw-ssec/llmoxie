@@ -80,7 +80,7 @@ def initialize_config(
 ) -> None:
     """Initialize LLMaven deployment configuration.
 
-    Generates llmaven-config.yaml with sensible defaults for the specified environment.
+    Generates llmoxie-config.yaml with sensible defaults for the specified environment.
 
     Args:
         environment: Environment to configure (dev, staging, prod)
@@ -88,7 +88,7 @@ def initialize_config(
         interactive: Enable interactive mode with prompts
     """
     if output_path is None:
-        output_path = Path("llmaven-config.yaml")
+        output_path = Path("llmoxie-config.yaml")
     else:
         output_path = Path(output_path)
 
@@ -182,30 +182,30 @@ def initialize_config(
     print("2. Set required secrets (choose one method):")
     print()
     print("   Option A: Export as environment variables:")
-    print('   export LLMAVEN_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"')
-    print('   export LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"')
-    print('   export LLMAVEN_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"')
+    print('   export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"')
+    print('   export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"')
+    print('   export LLMOXIE_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"')
     print()
     print("   Option B: Create a .env file and use --env-file flag:")
     print("   Create .env.secrets with:")
-    print("     LLMAVEN_SECRETS_LITELLM_MASTER_KEY=your-key-here")
-    print("     LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY=your-azure-openai-key")
-    print("     LLMAVEN_SECRETS_ANTHROPIC_API_KEY=your-anthropic-key")
+    print("     LLMOXIE_SECRETS_LITELLM_MASTER_KEY=your-key-here")
+    print("     LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY=your-azure-openai-key")
+    print("     LLMOXIE_SECRETS_ANTHROPIC_API_KEY=your-anthropic-key")
     print()
     print("   To have the stack create the Azure AI Foundry model deployments,")
     print("   set foundry.enabled: true and list foundry.deployments; then skip the")
-    print("   LLMAVEN_SECRETS_AZURE_API_* secrets, which the stack writes itself.")
+    print("   LLMOXIE_SECRETS_AZURE_API_* secrets, which the stack writes itself.")
     print()
     print("3. Validate the configuration:")
-    print(f"   llmaven infra validate --config {output_path}")
+    print(f"   llmoxie infra validate --config {output_path}")
     print(
-        f"   # Or with .env file: llmaven infra validate --config {output_path} --env-file .env.secrets"
+        f"   # Or with .env file: llmoxie infra validate --config {output_path} --env-file .env.secrets"
     )
     print()
     print("4. Deploy infrastructure:")
-    print(f"   llmaven infra deploy --config {output_path} --preview")
+    print(f"   llmoxie infra deploy --config {output_path} --preview")
     print(
-        f"   # Or with .env file: llmaven infra deploy --config {output_path} --env-file .env.secrets --preview"
+        f"   # Or with .env file: llmoxie infra deploy --config {output_path} --env-file .env.secrets --preview"
     )
     print()
     print("📚 Documentation:")

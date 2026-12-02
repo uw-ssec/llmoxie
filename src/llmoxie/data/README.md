@@ -13,7 +13,7 @@ path described in the
 
   ```sh
   pixi shell -e llmaven
-  llmaven infra extract --from 2026-01-01 --to 2026-03-31 --out jan-feb-march-2026.zip -e .env
+  llmoxie infra extract --from 2026-01-01 --to 2026-03-31 --out jan-feb-march-2026.zip -e .env
   ```
 
 - **`reader.py`** — flattens raw request/response records (either format) into a
@@ -34,7 +34,7 @@ pixi run -e llmaven python -m llmoxie.data.group_sessions path/to/adls/logs/ --f
 The input path accepts:
 
 - a single `.jsonl` file (the `litellm_spend_logs_*.jsonl` format from
-  `llmaven infra extract`)
+  `llmoxie infra extract`)
 - a single `.json` file (one request per file, the ADLS format)
 - a directory containing either, searched recursively (so the ADLS
   `<yyyy>/<mm>/<dd>/` layout works)

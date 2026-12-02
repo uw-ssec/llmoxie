@@ -6,7 +6,7 @@ from .secrets import (
     check_for_placeholder_secrets,
     create_auto_generated_secrets,
     generate_secure_password,
-    get_llmaven_secrets,
+    get_llmoxie_secrets,
     get_required_secrets_for_config,
     redact_secret_in_logs,
     transform_secret_name_to_env_var,
@@ -26,7 +26,7 @@ __all__ = [
     "check_for_placeholder_secrets",
     "get_required_secrets_for_config",
     # Secret retrieval
-    "get_llmaven_secrets",
+    "get_llmoxie_secrets",
     # Secret transformations
     "transform_secret_name_to_env_var",
     "redact_secret_in_logs",

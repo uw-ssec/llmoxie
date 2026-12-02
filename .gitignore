@@ -186,7 +186,9 @@ models/
 # Proxy logs
 logs/*.jsonl
 
-# LLMaven Configs
+# Deploy configs, under the current and the deprecated name
+llmoxie-config*.yaml
+llmoxie-backup-config*.yaml
 llmaven-config*.yaml
 llmaven-backup-config*.yaml
 

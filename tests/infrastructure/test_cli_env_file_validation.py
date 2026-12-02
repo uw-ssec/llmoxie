@@ -56,7 +56,7 @@ class TestInfraValidateEnvFile:
         tmp_path: Path,
     ):
         env_file = tmp_path / ".env.secrets"
-        env_file.write_text("LLMAVEN_SECRETS_FOO=bar\n", encoding="utf-8")
+        env_file.write_text("LLMOXIE_SECRETS_FOO=bar\n", encoding="utf-8")
 
         result = runner.invoke(
             app,
@@ -120,7 +120,7 @@ class TestInfraDeployEnvFile:
         tmp_path: Path,
     ):
         env_file = tmp_path / ".env.secrets"
-        env_file.write_text("LLMAVEN_SECRETS_FOO=bar\n", encoding="utf-8")
+        env_file.write_text("LLMOXIE_SECRETS_FOO=bar\n", encoding="utf-8")
 
         result = runner.invoke(
             app,
@@ -148,12 +148,12 @@ class TestInfraDeployEnvFile:
 
 
 class TestSecretsDedup:
-    """Issue #89: `deployment.validate.get_llmaven_secrets` must be the same
-    callable as `infrastructure.utils.secrets.get_llmaven_secrets`, not a
+    """Issue #89: `deployment.validate.get_llmoxie_secrets` must be the same
+    callable as `infrastructure.utils.secrets.get_llmoxie_secrets`, not a
     re-implementation that can drift."""
 
     def test_validate_reexports_canonical_secrets_loader(self):
         from llmoxie.deployment import validate
         from llmoxie.infrastructure.utils import secrets as utils_secrets
 
-        assert validate.get_llmaven_secrets is utils_secrets.get_llmaven_secrets
+        assert validate.get_llmoxie_secrets is utils_secrets.get_llmoxie_secrets

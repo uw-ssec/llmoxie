@@ -34,7 +34,7 @@ def get_backup_stack(config_path: Path) -> auto.Stack:
     """Get or create the backup storage Pulumi stack.
 
     Args:
-        config_path: Path to llmaven-backup-config.yaml
+        config_path: Path to llmoxie-backup-config.yaml
 
     Returns:
         Stack object
@@ -89,7 +89,7 @@ def deploy_backup_storage(
     """Deploy the backup storage stack.
 
     Args:
-        config_path: Path to llmaven-backup-config.yaml
+        config_path: Path to llmoxie-backup-config.yaml
         preview: Preview changes without deploying
         auto_approve: Skip confirmation prompt
 
@@ -153,7 +153,7 @@ def deploy_backup_storage(
             print("Next step — set this before deploying the main stack:")
             print()
             print(
-                "  export BACKUP_STORAGE_CONNECTION_STRING=$(llmaven backup-infra output \\"
+                "  export BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\"
             )
             print(
                 f"    --config {config_path} --secret backup_storage_connection_string)"
@@ -172,7 +172,7 @@ def get_backup_stack_output(
     """Print a specific stack output value.
 
     Args:
-        config_path: Path to llmaven-backup-config.yaml
+        config_path: Path to llmoxie-backup-config.yaml
         output_name: Output key to retrieve
         reveal_secret: Whether to reveal secret values
 

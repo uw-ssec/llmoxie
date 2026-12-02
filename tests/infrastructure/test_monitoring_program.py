@@ -392,7 +392,7 @@ def _rules_named(resources, prefix):
 
 
 def test_backup_failure_rule_targets_workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     resources, _, _ = _run(tmp_path, monkeypatch, FULL)
     [rule] = _rules_named(resources, "alert-backup-job-failures")
     assert rule.name == "alert-backup-job-failures"
@@ -401,7 +401,7 @@ def test_backup_failure_rule_targets_workspace(tmp_path, monkeypatch):
 
 
 def test_backup_failure_rule_query_and_settings(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     resources, _, _ = _run(tmp_path, monkeypatch, FULL)
     [rule] = _rules_named(resources, "alert-backup-job-failures")
     assert rule.inputs["kind"] == "LogAlert"
@@ -440,7 +440,7 @@ def test_backup_disabled_skips_rule_with_warning(tmp_path, monkeypatch):
 
 
 def test_budget_notifies_action_group_and_ignores_time_period(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     resources, ignore, _ = _run(tmp_path, monkeypatch, FULL)
     [budget] = _by_type(resources, "azure-native:consumption:Budget")
     assert budget.inputs["amount"] == 300
@@ -493,7 +493,7 @@ def test_budget_scope_requires_subscription_and_resource_group(
 
 
 def test_llm_spend_daily_rule_from_default_threshold(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     resources, _, _ = _run(tmp_path, monkeypatch, FULL)
     [rule] = _rules_named(resources, "alert-llm-spend-")
     assert rule.name == "alert-llm-spend-daily"
@@ -516,7 +516,7 @@ def test_llm_spend_daily_rule_from_default_threshold(tmp_path, monkeypatch):
 
 
 def test_llm_spend_hourly_and_daily_rules(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     cfg = {
         **FULL,
         "monitoring": {
@@ -537,7 +537,7 @@ def test_llm_spend_hourly_and_daily_rules(tmp_path, monkeypatch):
 
 
 def test_llm_spend_litellm_disabled_skips_with_warning(tmp_path, monkeypatch):
-    monkeypatch.setenv("LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
+    monkeypatch.setenv("LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING", "x")
     resources, _, warnings = _run(
         tmp_path, monkeypatch, {**FULL, "litellm": {"enabled": False}}
     )

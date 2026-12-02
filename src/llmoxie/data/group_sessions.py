@@ -12,7 +12,7 @@ Usage
     python -m llmoxie.data.group_sessions path/to/adls/logs/ --format parquet
 
 ``path`` may be a single ``.jsonl`` file (the ``litellm_spend_logs_*.jsonl``
-format from ``llmaven infra extract``), a single ``.json`` file (one request
+format from ``llmoxie infra extract``), a single ``.json`` file (one request
 per file, the ADLS format from ``adl_logger.py``), a directory containing
 either (searched recursively, so nested ``<yyyy>/<mm>/<dd>/`` layouts work),
 or a ``.zip`` of them.
@@ -119,7 +119,7 @@ def _iter_raw_records(input_path: Path) -> Iterable[dict]:
     """Yield raw record dicts from a file, directory, or zip.
 
     Supports ``.jsonl`` (the ``litellm_spend_logs_*.jsonl`` format from
-    ``llmaven infra extract``) and individual ``.json`` files (one request
+    ``llmoxie infra extract``) and individual ``.json`` files (one request
     per file, the ADLS format written by ``adl_logger.py``, e.g.
     ``logs/<yyyy>/<mm>/<dd>/<request_id>.json``). A directory is searched
     recursively so that nested date folders are picked up. Zip members are

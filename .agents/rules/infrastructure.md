@@ -166,8 +166,8 @@ renderer in `resources/traefik.py`. With it on:
   `litellm.admin_allowed_ips`. MLflow's host is open.
 - `mlflow-tracking-uri` becomes MLflow's internal address automatically. If you
   run `llmaven infra extract --source mlflow`, set the public MLflow hostname in
-  your env file, plus `LLMAVEN_SECRETS_KEYCLOAK_TOKEN_URL` and
-  `LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (both or neither) to pass the
+  your env file, plus `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` and
+  `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (both or neither) to pass the
   login.
 
 ```yaml
@@ -562,8 +562,8 @@ check for it), which would corrupt them. That is read in the fork's
 
 **`llmaven infra extract`.** To pass the MLflow login, put both of these in the
 env file, next to the public MLflow hostname:
-`LLMAVEN_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
-`LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (copy it from Key Vault secret
+`LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
+`LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (copy it from Key Vault secret
 `keycloak-client-llmaven-cli`). Set both or neither. The extract refreshes the
 token before it expires. The CLI no longer prints local variables in error
 tracebacks (`pretty_exceptions_show_locals` is off), so secrets from env files
@@ -946,7 +946,7 @@ knowledge_hub:
 **Turning it on.**
 
 - Generate the master key once, into the sops env file:
-  `LLMAVEN_SECRETS_OKF_HUB_MASTER_KEY=$(openssl rand -hex 32)` (64 lowercase hex
+  `LLMOXIE_SECRETS_OKF_HUB_MASTER_KEY=$(openssl rand -hex 32)` (64 lowercase hex
   characters). It encrypts the hub's vault, so it **can never change while any
   bundle exists**; losing it makes the stored data unreadable. Pulumi never
   generates it. `infra validate` and `infra deploy` stop before `up` when it is

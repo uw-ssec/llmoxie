@@ -86,13 +86,13 @@ def _write_config(tmp_path: Path, hub: bool) -> Path:
 
 
 # The only secret the config below asks for besides the hub's key.
-BASELINE = ["LLMAVEN_SECRETS_LITELLM_SALT_KEY=fake-salt"]
+BASELINE = ["LLMOXIE_SECRETS_LITELLM_SALT_KEY=fake-salt"]
 
 
 def _validate(tmp_path, monkeypatch, hub, env_lines):
     env_lines = [*BASELINE, *env_lines]
     for name in list(os.environ):
-        if name.startswith("LLMAVEN_SECRETS_"):
+        if name.startswith("LLMOXIE_SECRETS_"):
             monkeypatch.delenv(name)
     config = _write_config(tmp_path, hub)
     env_file = tmp_path / ".env.secrets"
@@ -119,7 +119,7 @@ def _validate(tmp_path, monkeypatch, hub, env_lines):
 
 
 def test_validate_names_a_missing_master_key_when_the_hub_is_on(tmp_path, monkeypatch):
-    result, output = _validate(tmp_path, monkeypatch, True, ["LLMAVEN_SECRETS_FOO=bar"])
+    result, output = _validate(tmp_path, monkeypatch, True, ["LLMOXIE_SECRETS_FOO=bar"])
     assert result.exit_code != 0
     assert KNOWLEDGE_HUB_MASTER_KEY_ENV in output
 
@@ -141,7 +141,7 @@ def test_validate_accepts_a_good_master_key(tmp_path, monkeypatch):
 
 def test_validate_does_not_ask_for_the_key_when_the_hub_is_off(tmp_path, monkeypatch):
     result, output = _validate(
-        tmp_path, monkeypatch, False, ["LLMAVEN_SECRETS_FOO=bar"]
+        tmp_path, monkeypatch, False, ["LLMOXIE_SECRETS_FOO=bar"]
     )
     assert KNOWLEDGE_HUB_MASTER_KEY_ENV not in output
     assert result.exit_code == 0, output
@@ -449,10 +449,10 @@ def test_the_db_job_reads_the_extra_main_vault_secrets(mocks):
 
 def _upload_names(mocks, monkeypatch, upload):
     for name in list(os.environ):
-        if name.startswith("LLMAVEN_SECRETS_"):
+        if name.startswith("LLMOXIE_SECRETS_"):
             monkeypatch.delenv(name)
     monkeypatch.setenv(KNOWLEDGE_HUB_MASTER_KEY_ENV, KEY)
-    monkeypatch.setenv("LLMAVEN_SECRETS_OTHER_THING", "other-value")
+    monkeypatch.setenv("LLMOXIE_SECRETS_OTHER_THING", "other-value")
 
     @pulumi.runtime.test
     def run():
