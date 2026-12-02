@@ -1,6 +1,6 @@
-"""CLI for LLMaven API.
+"""CLI for LLMoxie API.
 
-This module provides command-line interface functionality for the LLMaven project.
+This module provides command-line interface functionality for the LLMoxie project.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def init(
         help="Interactive mode with prompts",
     ),
 ) -> None:
-    """Initialize LLMaven deployment configuration.
+    """Initialize LLMoxie deployment configuration.
 
     Generates llmoxie-config.yaml with sensible defaults for the specified environment.
 
@@ -173,7 +173,7 @@ def validate(
     ),
     env_file: Path | None = ENV_FILE_OPTION,
 ) -> None:
-    """Validate LLMaven deployment configuration.
+    """Validate LLMoxie deployment configuration.
 
     Validates:
     - Configuration file syntax and schema
@@ -244,7 +244,7 @@ def deploy(
         help="Fail without deploying if the preview plans any resource change",
     ),
 ) -> None:
-    """Deploy LLMaven infrastructure to Azure.
+    """Deploy LLMoxie infrastructure to Azure.
 
     Deploys all resources defined in the configuration file.
     Automatically validates configuration before deployment.
@@ -302,7 +302,7 @@ def destroy(
         help="Automatically approve destruction",
     ),
 ) -> None:
-    """Destroy LLMaven infrastructure in Azure.
+    """Destroy LLMoxie infrastructure in Azure.
 
     WARNING: This will delete all resources defined in the configuration.
     Data will be lost unless backups exist.

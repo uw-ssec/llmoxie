@@ -43,7 +43,7 @@ _GENERATED_SECRET_LENGTH = 48
 
 class SecretsManager:
     """
-    Manages the complete lifecycle of secrets for LLMaven deployment.
+    Manages the complete lifecycle of secrets for LLMoxie deployment.
 
     This class:
     - Reads user-provided secrets from environment variables
@@ -65,7 +65,7 @@ class SecretsManager:
         Args:
             resource_group_name: Name of the resource group
             vault_name: Key Vault name
-            config: LLMaven configuration
+            config: LLMoxie configuration
             environment: Environment name
         """
         self.resource_group_name = resource_group_name
@@ -572,7 +572,7 @@ class SecretsManager:
             postgres_host: PostgreSQL server FQDN
             admin_login: Server admin login
             admin_password: Server admin password
-            config: LLMaven configuration
+            config: LLMoxie configuration
 
         Returns:
             Dictionary mapping secret names to Secret resources

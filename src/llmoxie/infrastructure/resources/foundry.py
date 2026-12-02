@@ -42,7 +42,7 @@ def create_foundry(
         resource_group_name: Resource group name
         location: Region used when ``foundry.location`` is unset
         allowed_subnet_id: The only subnet allowed to reach the data plane
-        config: LLMaven configuration (``config.foundry`` must be enabled)
+        config: LLMoxie configuration (``config.foundry`` must be enabled)
         tags: Resource tags
         opts: Options for the account (e.g. depends_on the subnet)
 

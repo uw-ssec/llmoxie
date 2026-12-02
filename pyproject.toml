@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llmoxie"
-description = "CLI for the LLMaven AI platform (LiteLLM gateway + MLflow observability)."
+description = "CLI for the LLMoxie AI platform (LiteLLM gateway + MLflow observability)."
 readme = "README.md"
 requires-python = ">=3.12"
 license = {file = "LICENSE"}

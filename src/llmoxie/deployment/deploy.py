@@ -1,4 +1,4 @@
-"""Deploy LLMaven infrastructure to Azure.
+"""Deploy LLMoxie infrastructure to Azure.
 
 This module provides the implementation for the 'llmoxie deploy' command.
 Uses Pulumi Automation API for programmatic infrastructure deployment.
@@ -141,7 +141,7 @@ def initialize_azure_infra(config_path: Path) -> None:
 
     This function configures Azure resources used by Pulumi
     for state management and subsequent infrastructure deployments by:
-    - Creating a resource group for Pulumi backend storage and all LLMaven resources
+    - Creating a resource group for Pulumi backend storage and all LLMoxie resources
     - Creating a storage account and a blob container for storing Pulumi states
     - Updating the configuration file with the new resource group and storage account details
 
@@ -149,7 +149,7 @@ def initialize_azure_infra(config_path: Path) -> None:
     only if their details are not present in the configuration file and do not already exist in Azure.
 
     Args:
-        config_path: Path to LLMaven configuration file
+        config_path: Path to LLMoxie configuration file
 
     Raises:
         DeploymentError: If Azure CLI commands fail or storage creation fails
@@ -292,7 +292,7 @@ def delete_resource_group(config_path: str) -> None:
     """Delete Azure resource group using Azure CLI.
 
     Args:
-        config_path: Path to LLMaven configuration file
+        config_path: Path to LLMoxie configuration file
     Raises:
         CalledProcessError: If deletion fails
     """
@@ -321,7 +321,7 @@ def get_stack(
     Args:
         stack_name: Name of the stack
         project_name: Name of the Pulumi project
-        config_path: Path to LLMaven configuration file
+        config_path: Path to LLMoxie configuration file
 
     Returns:
         Stack object
@@ -595,7 +595,7 @@ def deploy_infrastructure(
     env_file_path: Path | None = None,
     expect_no_changes: bool = False,
 ) -> None:
-    """Deploy LLMaven infrastructure to Azure.
+    """Deploy LLMoxie infrastructure to Azure.
 
     Args:
         config_path: Path to configuration file
@@ -608,7 +608,7 @@ def deploy_infrastructure(
     Raises:
         DeploymentError: If deployment fails
     """
-    print("🚀 LLMaven Infrastructure Deployment")
+    print("🚀 LLMoxie Infrastructure Deployment")
     print()
 
     # Validate configuration first
@@ -837,7 +837,7 @@ def deploy_infrastructure(
 
 
 def destroy_infrastructure(config_path: Path) -> None:
-    """Destroy LLMaven infrastructure in Azure.
+    """Destroy LLMoxie infrastructure in Azure.
 
     Args:
         config_path: Path to configuration file
@@ -845,7 +845,7 @@ def destroy_infrastructure(config_path: Path) -> None:
     Raises:
         DeploymentError: If destruction fails
     """
-    print("🗑️  LLMaven Infrastructure Destruction")
+    print("🗑️  LLMoxie Infrastructure Destruction")
     print()
     print("⚠️  WARNING: This will delete all resources!")
     print("⚠️  Data will be lost unless backups exist!")
@@ -924,7 +924,7 @@ def refresh_infrastructure(
     Raises:
         DeploymentError: If refresh fails
     """
-    print("🔄 LLMaven Infrastructure Refresh")
+    print("🔄 LLMoxie Infrastructure Refresh")
     print()
 
     # Get stack name
@@ -1120,7 +1120,7 @@ def show_deployment_status(config_path: Path) -> None:
     Raises:
         DeploymentError: If status check fails
     """
-    print("📊 LLMaven Deployment Status")
+    print("📊 LLMoxie Deployment Status")
     print()
 
     # Get stack name

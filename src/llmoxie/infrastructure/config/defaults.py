@@ -248,7 +248,7 @@ def get_config_template_yaml(environment: str = "dev") -> str:
 
     # Create YAML with comments
     yaml_template = f"""# llmoxie-config.yaml
-# LLMaven Azure Deployment Configuration
+# LLMoxie Azure Deployment Configuration
 # Environment: {environment}
 
 # Project Information

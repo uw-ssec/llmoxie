@@ -1,6 +1,6 @@
-"""Pulumi program entry point for LLMaven infrastructure.
+"""Pulumi program entry point for LLMoxie infrastructure.
 
-This module provides the main entry point for deploying LLMaven infrastructure
+This module provides the main entry point for deploying LLMoxie infrastructure
 using Pulumi. It reads configuration from the llmoxie-config.yaml file and
 orchestrates the creation of Azure resources including:
 - Resource groups and virtual networks
@@ -19,17 +19,17 @@ def create_pulumi_program(config_path: Path):
     """Create an inline Pulumi program for infrastructure deployment.
 
     This function creates and returns a Pulumi program that deploys the complete
-    LLMaven infrastructure stack based on the provided configuration file.
+    LLMoxie infrastructure stack based on the provided configuration file.
 
     Args:
-        config_path: Path to the LLMaven YAML configuration file
+        config_path: Path to the LLMoxie YAML configuration file
 
     Returns:
         A callable Pulumi program function that can be executed by Pulumi
     """
 
     def llmaven_infra():
-        """Main Pulumi program that deploys all LLMaven infrastructure resources.
+        """Main Pulumi program that deploys all LLMoxie infrastructure resources.
 
         Note that this assumes the resource group already exists. It is created as part of initialize_azure_infra() in src/llmoxie/deployment/deploy.py
 

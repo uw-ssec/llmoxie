@@ -79,7 +79,7 @@ def create_redis(
         location: Azure region
         vnet_id: Virtual network ID
         private_endpoints_subnet_id: Subnet that hosts the private endpoint
-        config: LLMaven configuration
+        config: LLMoxie configuration
         tags: Resource tags
 
     Returns:
