@@ -12,7 +12,7 @@ path described in the
   exported via
 
   ```sh
-  pixi shell -e llmaven
+  pixi shell -e llmoxie
   llmoxie infra extract --from 2026-01-01 --to 2026-03-31 --out jan-feb-march-2026.zip -e .env
   ```
 
@@ -27,8 +27,8 @@ path described in the
 ## Grouping requests into sessions
 
 ```sh
-pixi run -e llmaven python -m llmoxie.data.group_sessions path/to/jan-feb-march-2026.zip -o sessions.jsonl
-pixi run -e llmaven python -m llmoxie.data.group_sessions path/to/adls/logs/ --format parquet
+pixi run -e llmoxie python -m llmoxie.data.group_sessions path/to/jan-feb-march-2026.zip -o sessions.jsonl
+pixi run -e llmoxie python -m llmoxie.data.group_sessions path/to/adls/logs/ --format parquet
 ```
 
 The input path accepts:

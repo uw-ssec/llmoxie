@@ -7,7 +7,7 @@ AI-assisted contributions are welcome. We ask that you:
   the `ai-assisted` label.
 - Review and understand every line you submit; you are responsible for it.
 - Meet the same quality, testing, and style standards as any contribution.
-  `pixi run -e llmaven verify` must pass before you open a pull request.
+  `pixi run -e llmoxie verify` must pass before you open a pull request.
 - Not use fully autonomous agents to open issues or pull requests.
 - Respond to reviewers yourself.
 - Clearly mark AI text in descriptions and issues.

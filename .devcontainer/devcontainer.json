@@ -23,7 +23,7 @@
     "storage": "32gb"
   },
   "onCreateCommand": {
-    "pixi-install": "pixi install -e llmaven"
+    "pixi-install": "pixi install -e llmoxie"
   },
   "postCreateCommand": {
     "create-shell-hook": "pixi shell-hook --shell bash > /etc/profile.d/pixi.sh"

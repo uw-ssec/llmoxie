@@ -528,7 +528,7 @@ services:
 
   # The console's end-to-end suite, against this stack:
   #   docker-compose --profile test run --rm --build console-tests
-  # (pixi run -e llmaven console-test). test_dlp.py is left out: it needs
+  # (pixi run -e llmoxie console-test). test_dlp.py is left out: it needs
   # ceil-dlp in LiteLLM, which llmoxie does not deploy.
   console-tests:
     profiles: [test]

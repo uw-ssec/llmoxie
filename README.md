@@ -109,16 +109,16 @@ cp docker/.env.example docker/.env
 # Edit docker/.env with your API keys
 
 # Start all services
-pixi run -e llmaven up
+pixi run -e llmoxie up
 
 # Check service status
-pixi run -e llmaven status
+pixi run -e llmoxie status
 
 # View logs
-pixi run -e llmaven logs
+pixi run -e llmoxie logs
 
 # Stop services
-pixi run -e llmaven down
+pixi run -e llmoxie down
 ```
 
 ### Upgrading from a RAG-era checkout
@@ -129,7 +129,7 @@ The agentic RAG system now lives in
 old `llmaven_qdrant` container:
 
 ```bash
-pixi run -e llmaven docker-compose -f docker/docker-compose.yml down --remove-orphans
+pixi run -e llmoxie docker-compose -f docker/docker-compose.yml down --remove-orphans
 ```
 
 ### Upgrading from a MinIO-era checkout
@@ -139,7 +139,7 @@ container in Azurite, which keeps its data in the `llmaven_azurite_data` volume.
 No volumes are deleted, so your old MinIO data stays on disk.
 
 Your existing `docker/.env` still points MLflow at `s3://mlflow/`, and
-`pixi run -e llmaven up` does not rebuild images. Until you update both, even
+`pixi run -e llmoxie up` does not rebuild images. Until you update both, even
 new experiments get an `s3://` location that MLflow can no longer write to.
 Follow the ordered steps in
 [docker/README.md](docker/README.md#upgrading-from-minio): update `.env`,
@@ -206,7 +206,7 @@ via Pulumi Automation API:
 1. **Initialize** configuration:
 
    ```bash
-   pixi shell -e llmaven
+   pixi shell -e llmoxie
    llmoxie infra init --environment dev
    ```
 
@@ -517,16 +517,16 @@ reused suffix.
 
 ```bash
 # Run tests
-pixi shell -e llmaven
+pixi shell -e llmoxie
 pytest
 
 # Run pre-commit hooks
 pre-commit run --all-files
 
 # Docker lifecycle
-pixi run -e llmaven up        # Start services
-pixi run -e llmaven down      # Stop services
-pixi run -e llmaven clean     # Stop + delete all data volumes
+pixi run -e llmoxie up        # Start services
+pixi run -e llmoxie down      # Stop services
+pixi run -e llmoxie clean     # Stop + delete all data volumes
 ```
 
 ## Contributing

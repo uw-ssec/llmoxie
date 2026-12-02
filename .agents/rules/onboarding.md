@@ -7,13 +7,13 @@ contributor get started.
 
 ```bash
 # Install the development environment
-pixi install -e llmaven
+pixi install -e llmoxie
 
 # Install the git hooks
-pixi run -e llmaven pre-commit-install
+pixi run -e llmoxie pre-commit-install
 
 # Confirm the CLI is on the path
-pixi run -e llmaven llmoxie version
+pixi run -e llmoxie llmoxie version
 ```
 
 ## Local Services
@@ -22,9 +22,9 @@ pixi run -e llmaven llmoxie version
 # Create the local env file (gitignored) and fill in API keys
 cp docker/.env.example docker/.env
 
-pixi run -e llmaven up       # start PostgreSQL, MLflow, Azurite, LiteLLM
-pixi run -e llmaven status   # check the containers
-pixi run -e llmaven down     # stop them (keeps data)
+pixi run -e llmoxie up       # start PostgreSQL, MLflow, Azurite, LiteLLM
+pixi run -e llmoxie status   # check the containers
+pixi run -e llmoxie down     # stop them (keeps data)
 ```
 
 Service URLs: LiteLLM <http://localhost:4000>, MLflow <http://localhost:8080>.

@@ -15,7 +15,7 @@ ones. `deploy --expect-no-changes` refuses to run when those aren't set.
 
 ## Prerequisites
 
-- Pulumi CLI: `pixi run -e llmaven install-pulumi`
+- Pulumi CLI: `pixi run -e llmoxie install-pulumi`
 - Azure CLI authenticated: `az login`
 - A config file, `llmoxie-config.yaml` by default. It is gitignored and holds
   secrets; never commit it. Real environment configs live in the private
@@ -23,7 +23,7 @@ ones. `deploy --expect-no-changes` refuses to run when those aren't set.
 
 ## Commands
 
-Run them as `pixi run -e llmaven llmoxie infra <command>`. `--config/-c` selects
+Run them as `pixi run -e llmoxie llmoxie infra <command>`. `--config/-c` selects
 the config file.
 
 | Command          | What it does                                                                               |
@@ -823,9 +823,9 @@ invitation matches only a verified email, so an operator creates each lead's and
 participant's Keycloak account first:
 
 ```sh
-pixi run -e llmaven llmoxie infra keycloak-users -c llmoxie-config.yaml \
+pixi run -e llmoxie llmoxie infra keycloak-users -c llmoxie-config.yaml \
   --csv people.csv --out passwords.csv --dry-run
-pixi run -e llmaven llmoxie infra keycloak-users -c llmoxie-config.yaml \
+pixi run -e llmoxie llmoxie infra keycloak-users -c llmoxie-config.yaml \
   --csv people.csv --out passwords.csv
 ```
 

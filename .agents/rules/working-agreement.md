@@ -83,7 +83,7 @@ read its output. "Should work" is not a result. When reporting:
 - If a step was skipped, say which one and why.
 - If something is done and verified, state it plainly without hedging.
 
-For this repository the minimum verification is `pixi run -e llmaven verify` —
+For this repository the minimum verification is `pixi run -e llmoxie verify` —
 see [pre-commit-and-quality.md](pre-commit-and-quality.md). For a change under
 `docker/`, also exercise it (`docker compose config`, or build the image) and
 say what you ran. For a change under `src/llmoxie/infrastructure/` or

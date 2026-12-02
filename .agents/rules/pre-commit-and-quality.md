@@ -9,25 +9,25 @@ requires this, and PRs will fail if checks don't pass.
 
 ```bash
 # Install pre-commit hooks (run once per clone)
-pixi run -e llmaven pre-commit-install
+pixi run -e llmoxie pre-commit-install
 # ✓ Installs .git/hooks/pre-commit
 # ✓ Hooks will automatically run on every commit
 
 # Run pre-commit on staged files only
-pixi run -e llmaven pre-commit
+pixi run -e llmoxie pre-commit
 # ✓ Fast, only checks staged changes
 # ✓ Will auto-fix many issues (trailing whitespace, end-of-file, formatting)
 # ⚠️ If fixes are made, files are modified; you must re-stage them
 
 # Run pre-commit on ALL files (required before PR submission)
-pixi run -e llmaven pre-commit-all
+pixi run -e llmoxie pre-commit-all
 # ✓ Takes 1-3 minutes on first run (installs hook environments)
 # ✓ Subsequent runs are fast (environments are cached)
 # ✓ Auto-fixes issues where possible
 ```
 
 To check a specific file, pass it through the task:
-`pixi run -e llmaven pre-commit --files <path>`.
+`pixi run -e llmoxie pre-commit --files <path>`.
 
 **Pre-commit Hooks Configured** (`.pre-commit-config.yaml`):
 
@@ -49,8 +49,8 @@ notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
 1. **Setup (first time):**
 
    ```bash
-   pixi install -e llmaven
-   pixi run -e llmaven pre-commit-install
+   pixi install -e llmoxie
+   pixi run -e llmoxie pre-commit-install
    ```
 
 2. **Make your changes** to files — surgically, per
@@ -63,7 +63,7 @@ notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
    git add <files>
 
    # Run pre-commit checks
-   pixi run -e llmaven pre-commit
+   pixi run -e llmoxie pre-commit
 
    # If checks fail and auto-fix issues, re-add the fixed files
    git add <files>
@@ -73,7 +73,7 @@ notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
 
    ```bash
    # Run all hooks, validate the OKF bundle, then run the full test suite
-   pixi run -e llmaven verify
+   pixi run -e llmoxie verify
 
    # Verify all checks pass (hooks show "Passed" or "Skipped", okf validate
    # reports 0 errors, 0 warnings, and pytest reports no failures)
@@ -87,7 +87,7 @@ notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
 
 ## Tests
 
-`pixi run -e llmaven test` runs `pytest tests/`, the **full** suite. Report the
+`pixi run -e llmoxie test` runs `pytest tests/`, the **full** suite. Report the
 local run's summary line, and name any test you skipped or deselected and why.
 
 ## Commit Messages

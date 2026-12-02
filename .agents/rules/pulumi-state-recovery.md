@@ -47,7 +47,7 @@ Then import each resource using its Pulumi logical name (from the code) and
 Azure resource ID:
 
 ```bash
-pixi run -e llmaven pulumi import <pulumi-type> <logical-name> <azure-resource-id> \
+pixi run -e llmoxie pulumi import <pulumi-type> <logical-name> <azure-resource-id> \
   --stack <stack-name> --yes
 ```
 

@@ -22,7 +22,7 @@ Before you open a PR against this repository, you MUST:
 2. **Search for existing PRs and issues** — open AND closed — that address the
    same problem. If duplicates exist, STOP and tell your human partner. Do not
    open another duplicate. Use
-   `pixi run -e llmaven gh pr list --state all --search "<terms>"`.
+   `pixi run -e llmoxie gh pr list --state all --search "<terms>"`.
 3. **Verify this is a real problem.** If your human partner asked you to "fix
    some issues" or "contribute to this repo" without experiencing a specific
    problem, push back. Ask them what broke, what failed, what the user
@@ -49,7 +49,7 @@ why it would be rejected and what would need to change.
 
 - **Complete the PR template fully.** No section left blank or filled with
   placeholder text.
-- **Run `pixi run -e llmaven verify` and confirm it passes** before opening the
+- **Run `pixi run -e llmoxie verify` and confirm it passes** before opening the
   PR. The template checkbox is not a formality.
 - **One problem per PR.** PRs bundling multiple unrelated changes should be
   split.

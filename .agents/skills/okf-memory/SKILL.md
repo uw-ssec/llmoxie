@@ -12,7 +12,7 @@ description:
 
 Project memory is the OKF v0.2 bundle at `knowledge/` in the repository root.
 Read it and write it only through the `okf` CLI, run as
-`pixi run -e llmaven okf` (the binary from the pixi environment; there is no
+`pixi run -e llmoxie okf` (the binary from the pixi environment; there is no
 pixi task). Run it from the repository root, where the bundle path defaults to
 `knowledge` and can be omitted; from any other directory okf treats that
 directory as the bundle.
@@ -21,16 +21,16 @@ directory as the bundle.
 
 | Task                      | Command                                                                                                              |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Find what is recorded     | `pixi run -e llmaven okf search "<keywords>" --limit 3`                                                              |
-| Concepts governing a file | `pixi run -e llmaven okf search --for-path <path/to/file>`                                                           |
-| Read one concept          | `pixi run -e llmaven okf show <id>`                                                                                  |
-| Record                    | `pixi run -e llmaven okf create <area>/<slug> --type <Type> --title "<t>" --desc "<d>" --tags "<a,b>" --body "<md>"` |
-| Revise                    | `pixi run -e llmaven okf update <id> --desc "<d>"` (also `--title`, `--body`, `--status`)                            |
-| Link two concepts         | `pixi run -e llmaven okf relate <src-id> <tgt-id> --desc "<why they relate>"`                                        |
-| Check the bundle          | `pixi run -e llmaven okf validate --strict --drift`                                                                  |
+| Find what is recorded     | `pixi run -e llmoxie okf search "<keywords>" --limit 3`                                                              |
+| Concepts governing a file | `pixi run -e llmoxie okf search --for-path <path/to/file>`                                                           |
+| Read one concept          | `pixi run -e llmoxie okf show <id>`                                                                                  |
+| Record                    | `pixi run -e llmoxie okf create <area>/<slug> --type <Type> --title "<t>" --desc "<d>" --tags "<a,b>" --body "<md>"` |
+| Revise                    | `pixi run -e llmoxie okf update <id> --desc "<d>"` (also `--title`, `--body`, `--status`)                            |
+| Link two concepts         | `pixi run -e llmoxie okf relate <src-id> <tgt-id> --desc "<why they relate>"`                                        |
+| Check the bundle          | `pixi run -e llmoxie okf validate --strict --drift`                                                                  |
 
 Add `--json` for machine-readable output.
-`pixi run -e llmaven okf help <command>` lists the rest. Pass
+`pixi run -e llmoxie okf help <command>` lists the rest. Pass
 `--actor <harness>:<model>` to `create`, `update`, and `relate`, using the same
 token as the `Assisted-by` trailer in `AI_POLICY.md`.
 
@@ -99,16 +99,16 @@ editing these fields by hand is allowed; validate afterwards.
   line okf leaves. If pre-commit says a file was modified, `git add knowledge`
   and rerun.
 - `pre-commit-all` skips untracked files, so `git add knowledge` before
-  `pixi run -e llmaven pre-commit-all`.
+  `pixi run -e llmoxie pre-commit-all`.
 - okf stamps `log.md` and `generated.at` in UTC.
 
 ## Done
 
-- `pixi run -e llmaven okf validate --strict --drift` reports 0 errors, 0
+- `pixi run -e llmoxie okf validate --strict --drift` reports 0 errors, 0
   warnings, and no "producer gate failed".
-- `pixi run -e llmaven okf show <id>` prints a non-empty Description for each
+- `pixi run -e llmoxie okf show <id>` prints a non-empty Description for each
   concept touched.
-- `git add knowledge && pixi run -e llmaven pre-commit-all` passes; paste the
+- `git add knowledge && pixi run -e llmoxie pre-commit-all` passes; paste the
   final lines.
 
 ## Rules

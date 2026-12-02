@@ -20,14 +20,14 @@ Run the checks that gate a commit or PR and report their real output.
 2. Run the gate:
 
    ```bash
-   pixi run -e llmaven verify
+   pixi run -e llmoxie verify
    ```
 
    This runs `pre-commit-all`, `okf-validate` (`okf validate --strict --drift`),
    and `test` (`pytest tests/`, the full suite).
 
 3. If a pre-commit hook reports "files were modified by this hook", re-stage
-   those files and rerun `pixi run -e llmaven verify`. Auto-fixes are expected,
+   those files and rerun `pixi run -e llmoxie verify`. Auto-fixes are expected,
    not failures. If a hook modified a file you did not touch, tell the user
    rather than silently keeping the change.
 
