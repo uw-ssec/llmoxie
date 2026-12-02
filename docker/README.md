@@ -349,8 +349,7 @@ the `mlflow` blob container if it is missing, then `exec mlflow server` with:
 - `mlflow_db`: MLflow backend storage
 - `litellm_db`: LiteLLM proxy storage
 
-**Initialization**: Automatically runs
-`/Users/lsetiawan/Repos/SSEC/llmaven/docker/create_service_dbs.sql` on first
+**Initialization**: Automatically runs `docker/create_service_dbs.sql` on first
 startup
 
 **Data Persistence**: Uses named volume `llmaven_postgres_data`
@@ -1469,7 +1468,7 @@ litellm_settings:
 
   # Weights & Biases
   wandb_api_key: os.environ/WANDB_API_KEY
-  wandb_project: "llmaven"
+  wandb_project: "llmoxie"
 ```
 
 ### Performance Tuning
