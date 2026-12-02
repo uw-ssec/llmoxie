@@ -6,7 +6,7 @@ tags: [azure, authentication, pulumi]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
 status: stable
 governance: constraint
-code_refs: [src/llmaven/deployment/deploy.py, src/llmaven/deployment/validate.py, src/llmaven/deployment/deploy_backup.py]
+code_refs: [src/llmoxie/deployment/deploy.py, src/llmoxie/deployment/validate.py, src/llmoxie/deployment/deploy_backup.py]
 sources:
   - resource: "issues #203, #205, #209"
   - resource: "PRs #206, #207"

@@ -10,10 +10,10 @@ import pulumi
 import pytest
 import yaml
 
-from llmaven.infrastructure.config.schema import ALL_ALERTS
-from llmaven.infrastructure.main import create_pulumi_program
-from llmaven.infrastructure import resources as resources_pkg
-from llmaven.infrastructure.resources import helpers, monitoring
+from llmoxie.infrastructure.config.schema import ALL_ALERTS
+from llmoxie.infrastructure.main import create_pulumi_program
+from llmoxie.infrastructure import resources as resources_pkg
+from llmoxie.infrastructure.resources import helpers, monitoring
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -468,8 +468,8 @@ def test_budget_notifies_action_group_and_ignores_time_period(tmp_path, monkeypa
 def test_budget_scope_requires_subscription_and_resource_group(
     subscription_id, resource_group, missing
 ):
-    from llmaven.infrastructure.resources.monitoring import _cloud_budget, _Context
-    from llmaven.infrastructure.config.schema import AlertsConfig
+    from llmoxie.infrastructure.resources.monitoring import _cloud_budget, _Context
+    from llmoxie.infrastructure.config.schema import AlertsConfig
 
     ctx = _Context(
         alerts_config=AlertsConfig(
@@ -547,7 +547,7 @@ def test_llm_spend_litellm_disabled_skips_with_warning(tmp_path, monkeypatch):
 
 def test_llm_spend_query_prefix_matches_spend_logger():
     logger_text = (
-        REPO_ROOT / "src/llmaven/infrastructure/resources/spend_logger.py"
+        REPO_ROOT / "src/llmoxie/infrastructure/resources/spend_logger.py"
     ).read_text()
     [logger_prefix] = re.findall(r'^SPEND_LINE_PREFIX = "(.*)"$', logger_text, re.M)
     [query_prefix] = re.findall(r'startswith "(.*?)"', monitoring.LLM_SPEND_QUERY)

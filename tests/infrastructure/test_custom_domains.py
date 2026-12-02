@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources import container_apps
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources import container_apps
 
 
 def _create_app(custom_domains):
@@ -39,7 +39,7 @@ def _create_app(custom_domains):
 
 
 def test_custom_domain_is_bound_to_existing_managed_certificate():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {
             "litellm": {
                 "custom_domains": [
@@ -58,7 +58,7 @@ def test_custom_domain_is_bound_to_existing_managed_certificate():
 
 
 def test_no_custom_domains_by_default():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.litellm.custom_domains == []
     assert config.mlflow.custom_domains == []
 

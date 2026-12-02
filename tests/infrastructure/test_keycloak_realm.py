@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources.keycloak_realm import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources.keycloak_realm import (
     CLIENT_SECRET_ENV,
     build_realm_document,
     merge_overrides,
@@ -20,12 +20,12 @@ MLFLOW_HOST = "mlflow.example.org"
 AUTH_HOST = "auth.example.org"
 
 
-def _config(mlflow_login=True, litellm_login=True, overrides=None) -> LLMavenConfig:
+def _config(mlflow_login=True, litellm_login=True, overrides=None) -> LLMoxieConfig:
     domains = [
         {"name": n, "certificate_name": f"cert-{i}"}
         for i, n in enumerate((LITELLM_HOST, MLFLOW_HOST, AUTH_HOST))
     ]
-    return LLMavenConfig.model_validate(
+    return LLMoxieConfig.model_validate(
         {
             "networking": {
                 "vnet_address_space": "172.16.0.0/16",

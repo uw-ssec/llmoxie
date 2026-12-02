@@ -1,11 +1,11 @@
-"$schema" = "https://pixi.sh/v0.63.2/schema/manifest/schema.json"
+"$schema" = "https://pixi.sh/v0.85.0/schema/manifest/schema.json"
 
 [workspace]
 name = "LLMaven"
 version = "0.1.0"
 description = "An AI Powered Tool library for Scientific Discovery"
 authors = ["UW SSEC Team"]
-requires-pixi = ">=0.63.2"
+requires-pixi = ">=0.85.0"
 channels = ["conda-forge"]
 platforms = ["linux-64", "osx-arm64"]
 
@@ -42,7 +42,7 @@ backup = { features = [
 # === LLMaven API dependencies and tasks ===
 
 [feature.llmaven.pypi-dependencies]
-llmaven = { path = ".", editable = true, extras = [
+llmoxie = { path = ".", editable = true, extras = [
     "test",
     "deploy",
     "loadtest",

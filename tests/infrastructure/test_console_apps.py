@@ -7,8 +7,8 @@ import pulumi
 import pulumi_azure_native as azure_native
 import pytest
 
-from llmaven.infrastructure.config.schema import (
-    LLMavenConfig,
+from llmoxie.infrastructure.config.schema import (
+    LLMoxieConfig,
     CONSOLE_BROKER_APP_SUFFIX,
     CONSOLE_DB,
     CONSOLE_WEB_APP_SUFFIX,
@@ -16,13 +16,13 @@ from llmaven.infrastructure.config.schema import (
     console_vault_name,
     container_app_name,
 )
-from llmaven.infrastructure.resources import console
-from llmaven.infrastructure.resources.console import (
+from llmoxie.infrastructure.resources import console
+from llmoxie.infrastructure.resources.console import (
     console_storage_account_name,
     create_console,
 )
-from llmaven.infrastructure.resources.console_secrets import create_console_secrets
-from llmaven.infrastructure.resources.key_vault import create_key_vault
+from llmoxie.infrastructure.resources.console_secrets import create_console_secrets
+from llmoxie.infrastructure.resources.key_vault import create_key_vault
 
 from .test_console_config import CONSOLE_HOST, _config
 from .test_knowledge_hub_config import _hub_data
@@ -103,7 +103,7 @@ def _create(mocks, hub_url=None, **console_overrides):
     if hub_url:
         data = _hub_data()
         data["console"].update(console_overrides)
-        config = LLMavenConfig.model_validate(data)
+        config = LLMoxieConfig.model_validate(data)
     else:
         config = _config(**console_overrides)
     out = {}

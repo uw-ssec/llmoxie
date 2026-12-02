@@ -4,10 +4,10 @@ import pulumi
 import pulumi_azure_native as azure_native
 import pytest
 
-from llmaven.infrastructure.config.schema import console_vault_name
-from llmaven.infrastructure.resources.console_secrets import create_console_secrets
-from llmaven.infrastructure.resources.key_vault import create_key_vault
-from llmaven.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
+from llmoxie.infrastructure.config.schema import console_vault_name
+from llmoxie.infrastructure.resources.console_secrets import create_console_secrets
+from llmoxie.infrastructure.resources.key_vault import create_key_vault
+from llmoxie.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
 
 from .test_console_config import _config
 from .test_edge_app import _isolated_mocks

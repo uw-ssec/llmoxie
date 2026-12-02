@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "llmaven"
+name = "llmoxie"
 description = "CLI for the LLMaven AI platform (LiteLLM gateway + MLflow observability)."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -49,7 +49,7 @@ loadtest = [
 ]
 
 [project.scripts]
-llmaven = "llmaven.cli:main"
+llmaven = "llmoxie.cli:main"
 
 
 [project.urls]
@@ -58,7 +58,7 @@ Repository = "https://github.com/uw-ssec/llmaven.git"
 Issues = "https://github.com/uw-ssec/llmaven/issues"
 
 [tool.hatch.version]
-path = "src/llmaven/__init__.py"
+path = "src/llmoxie/__init__.py"
 
 [tool.hatch.build.targets.sdist]
 exclude = ["tests/"]

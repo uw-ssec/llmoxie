@@ -6,7 +6,7 @@ tags: [scope, sunset-rag, architecture, console]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-01T23:02:56Z" }
 status: stable
 governance: constraint
-code_refs: [tests/test_platform_scope.py, src/llmaven/cli.py, docker/docker-compose.yml, pixi.toml, pyproject.toml]
+code_refs: [tests/test_platform_scope.py, src/llmoxie/cli.py, docker/docker-compose.yml, pixi.toml, pyproject.toml]
 sources:
   - resource: "issues #174-#180"
   - resource: "PRs #186, #188, #189, #190, #191, #194, #202"

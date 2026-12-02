@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from llmaven.infrastructure.resources import container_apps, helpers
+from llmoxie.infrastructure.resources import container_apps, helpers
 
 
 def _startup_probe(create, **kwargs):

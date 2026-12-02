@@ -12,8 +12,8 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from llmaven.deployment import validate as validate_mod
-from llmaven.deployment.validate import ValidationError, validate_config
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.deployment.validate import ValidationError, validate_config
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

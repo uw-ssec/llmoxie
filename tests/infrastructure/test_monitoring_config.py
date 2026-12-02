@@ -4,23 +4,23 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from llmaven.infrastructure.config.defaults import (
+from llmoxie.infrastructure.config.defaults import (
     generate_default_config,
     get_config_template_yaml,
 )
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     ALL_ALERTS,
     AlertsConfig,
     CloudBudgetAlert,
     GatewayErrorsAlert,
     LlmSpendAlert,
-    LLMavenConfig,
+    LLMoxieConfig,
     MonitoringConfig,
 )
 
 
 def test_no_alerts_block_means_alerting_off():
-    assert LLMavenConfig().monitoring.alerts.enabled_alerts == []
+    assert LLMoxieConfig().monitoring.alerts.enabled_alerts == []
 
 
 def test_unknown_alert_name_rejected():
@@ -62,7 +62,7 @@ def test_budget_notify_at_percent_bounds(percents):
 def test_log_alert_needs_log_analytics():
     # model_post_init raises ValueError directly (ValidationError is a subclass).
     with pytest.raises(ValueError, match="enable_log_analytics"):
-        LLMavenConfig(
+        LLMoxieConfig(
             monitoring={
                 "enable_log_analytics": False,
                 "alerts": {
@@ -107,7 +107,7 @@ def test_schema_threshold_defaults():
 def test_environment_defaults_round_trip_through_template(env, alerts, budget):
     for cfg in (
         generate_default_config(env),
-        LLMavenConfig(**yaml.safe_load(get_config_template_yaml(env))),
+        LLMoxieConfig(**yaml.safe_load(get_config_template_yaml(env))),
     ):
         assert cfg.monitoring.alerts.enabled_alerts == alerts
         assert cfg.monitoring.alerts.cloud_budget.monthly_usd == budget
@@ -155,7 +155,7 @@ def test_llm_spend_thresholds_must_be_positive(field, value):
 
 def test_llm_spend_needs_log_analytics():
     with pytest.raises(ValueError, match="enable_log_analytics"):
-        LLMavenConfig(
+        LLMoxieConfig(
             monitoring={
                 "enable_log_analytics": False,
                 "alerts": {

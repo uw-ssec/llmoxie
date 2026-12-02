@@ -3,11 +3,10 @@ type: Fact
 title: "Keycloak's temporary admin is the realm job's login, so don't delete it"
 description: "Keycloak asks to replace the bootstrap admin, but the realm job signs in as admin with keycloak-admin-password on every deploy, so deleting it breaks the next deploy."
 tags: [keycloak, realm-job, admin]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T01:52:25Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
 governance: constraint
-code_refs:
-  - "src/llmaven/infrastructure/resources/keycloak.py"
+code_refs: [src/llmoxie/infrastructure/resources/keycloak.py]
 ---
 
 **Status at 2026-11-15:** current behavior; seen on dev.
@@ -20,7 +19,7 @@ A personal admin is fine: a user in the `master` realm with the `admin` realm ro
 
 Giving the realm job its own service-account client (client credentials) instead of the bootstrap user would let `admin` be deleted; that is not built.
 
-**Sources:** `src/llmaven/infrastructure/resources/keycloak.py`; dev rollout 2026-11-15
+**Sources:** `src/llmoxie/infrastructure/resources/keycloak.py`; dev rollout 2026-11-15
 
 # Related Concepts
 - [Keycloak is the identity provider](../decisions/keycloak-identity-provider.md): Operational constraint of the realm job

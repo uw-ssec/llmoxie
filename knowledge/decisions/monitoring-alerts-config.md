@@ -5,7 +5,7 @@ description: "Alerting uses one email action group, absolute thresholds listed i
 tags: [azure, monitoring, alerts]
 generated: { by: "github-copilot:claude-sonnet-5.5", at: "2026-11-13T00:06:15Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure/resources/monitoring.py, src/llmaven/infrastructure/config/schema.py]
+code_refs: [src/llmoxie/infrastructure/resources/monitoring.py, src/llmoxie/infrastructure/config/schema.py]
 ---
 
 ## Context

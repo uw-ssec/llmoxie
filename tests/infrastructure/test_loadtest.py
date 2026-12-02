@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.deployment.loadtest import (
+from llmoxie.deployment.loadtest import (
     _attempted_fallbacks,
     _classify_fallback,
     _extract_request,

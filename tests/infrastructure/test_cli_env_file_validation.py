@@ -14,7 +14,7 @@ import click
 import pytest
 from typer.testing import CliRunner
 
-from llmaven.cli import app
+from llmoxie.cli import app
 
 
 @pytest.fixture()
@@ -48,7 +48,7 @@ class TestInfraValidateEnvFile:
         assert result.exit_code == 2
         assert "Invalid value for '--env-file'" in click.unstyle(result.output)
 
-    @patch("llmaven.deployment.validate.validate_config")
+    @patch("llmoxie.deployment.validate.validate_config")
     def test_accepts_valid_env_file_and_passes_path_through(
         self,
         mock_validate_config,
@@ -71,7 +71,7 @@ class TestInfraValidateEnvFile:
         # resolve_path=True means the path is resolved to absolute form.
         assert kwargs["env_file_path"] == env_file.resolve()
 
-    @patch("llmaven.deployment.validate.validate_config")
+    @patch("llmoxie.deployment.validate.validate_config")
     def test_env_file_defaults_to_none(
         self,
         mock_validate_config,
@@ -112,7 +112,7 @@ class TestInfraDeployEnvFile:
         assert result.exit_code == 2
         assert "Invalid value for '--env-file'" in click.unstyle(result.output)
 
-    @patch("llmaven.deployment.deploy.deploy_infrastructure")
+    @patch("llmoxie.deployment.deploy.deploy_infrastructure")
     def test_accepts_valid_env_file_and_passes_path_through(
         self,
         mock_deploy,
@@ -134,7 +134,7 @@ class TestInfraDeployEnvFile:
         assert isinstance(kwargs["env_file_path"], Path)
         assert kwargs["env_file_path"] == env_file.resolve()
 
-    @patch("llmaven.deployment.deploy.deploy_infrastructure")
+    @patch("llmoxie.deployment.deploy.deploy_infrastructure")
     def test_env_file_defaults_to_none(
         self,
         mock_deploy,
@@ -153,7 +153,7 @@ class TestSecretsDedup:
     re-implementation that can drift."""
 
     def test_validate_reexports_canonical_secrets_loader(self):
-        from llmaven.deployment import validate
-        from llmaven.infrastructure.utils import secrets as utils_secrets
+        from llmoxie.deployment import validate
+        from llmoxie.infrastructure.utils import secrets as utils_secrets
 
         assert validate.get_llmaven_secrets is utils_secrets.get_llmaven_secrets

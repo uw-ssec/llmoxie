@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 LOGGER_PATH = (
-    Path(__file__).parents[2] / "src/llmaven/infrastructure/resources/spend_logger.py"
+    Path(__file__).parents[2] / "src/llmoxie/infrastructure/resources/spend_logger.py"
 )
 HEX_HASH = "a" * 64
 

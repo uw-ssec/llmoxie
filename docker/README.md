@@ -656,7 +656,7 @@ Then add the corresponding API keys to your `.env` file.
 #### Request Logging to Azure Blob Storage
 
 In addition to MLflow, `config.yaml` registers the ADLS logger
-(`src/llmaven/infrastructure/resources/adl_logger.py`, mounted into the LiteLLM
+(`src/llmoxie/infrastructure/resources/adl_logger.py`, mounted into the LiteLLM
 container at `/app/adl_logger.py`):
 
 ```yaml
@@ -672,7 +672,7 @@ at Azurite locally.
 #### Spend lines
 
 The second callback, `spend_logger`
-(`src/llmaven/infrastructure/resources/spend_logger.py`, mounted at
+(`src/llmoxie/infrastructure/resources/spend_logger.py`, mounted at
 `/app/spend_logger.py`), writes one line to stdout for every successful request:
 
 ```text

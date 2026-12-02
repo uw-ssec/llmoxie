@@ -3,7 +3,7 @@
 import pulumi
 import pytest
 
-from llmaven.infrastructure.resources.console_mail import create_console_mail
+from llmoxie.infrastructure.resources.console_mail import create_console_mail
 
 from .test_console_config import _config
 from .test_edge_app import _isolated_mocks

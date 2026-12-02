@@ -19,8 +19,8 @@ import typer
 import yaml
 from typer.testing import CliRunner
 
-from llmaven.cli import app
-from llmaven.infrastructure.config.schema import StorageConfig
+from llmoxie.cli import app
+from llmoxie.infrastructure.config.schema import StorageConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,13 +65,13 @@ def test_server_commands_removed(runner: CliRunner, argv: list[str]) -> None:
 @pytest.mark.parametrize(
     "module",
     [
-        "llmaven.main",
-        "llmaven.config",
-        "llmaven.v1",
-        "llmaven.services",
-        "llmaven.schemas",
-        "llmaven.core",
-        "llmaven.frontend",
+        "llmoxie.main",
+        "llmoxie.config",
+        "llmoxie.v1",
+        "llmoxie.services",
+        "llmoxie.schemas",
+        "llmoxie.core",
+        "llmoxie.frontend",
     ],
 )
 def test_api_modules_removed(module: str) -> None:
@@ -86,7 +86,7 @@ def test_agentic_commands_removed(runner: CliRunner, cmd: str) -> None:
 
 
 def test_agentic_package_removed() -> None:
-    assert importlib.util.find_spec("llmaven.agentic") is None
+    assert importlib.util.find_spec("llmoxie.agentic") is None
 
 
 def test_cli_exposes_only_platform_commands() -> None:
@@ -110,7 +110,7 @@ def test_cli_import_does_not_load_rag_modules() -> None:
         "torch",
     }
     code = (
-        "import sys, llmaven.cli; "
+        "import sys, llmoxie.cli; "
         f"print(sorted({{m.split('.')[0] for m in sys.modules}} & {banned!r}))"
     )
     out = subprocess.run(

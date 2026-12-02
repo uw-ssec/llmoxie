@@ -1,4 +1,4 @@
-"""Unit tests for llmaven.data.reader."""
+"""Unit tests for llmoxie.data.reader."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import logging
 import pandas as pd
 import pytest
 
-from llmaven.data.reader import (
+from llmoxie.data.reader import (
     _parse_end_user,
     deduplicate_messages,
     last_request_per_session,

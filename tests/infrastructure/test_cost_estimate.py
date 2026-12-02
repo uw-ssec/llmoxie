@@ -9,33 +9,33 @@ from __future__ import annotations
 
 import pytest
 
-from llmaven.deployment.validate import (
+from llmoxie.deployment.validate import (
     LOG_ALERT_MONTHLY_COST,
     METRIC_ALERT_MONTHLY_COST,
     STATE_STORE_MAX_COST,
     STATE_STORE_MIN_COST,
     estimate_monthly_cost,
 )
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     AlertsConfig,
     BackupJobConfig,
     DatabaseConfig,
     LiteLLMConfig,
     LlmSpendAlert,
-    LLMavenConfig,
+    LLMoxieConfig,
     MLflowConfig,
     MonitoringConfig,
 )
 
 
-def _minimal_config() -> LLMavenConfig:
+def _minimal_config() -> LLMoxieConfig:
     """A config with every optional/container service disabled.
 
     With container apps and monitoring off, the estimate is fully determined by
     the database tier, database storage, blob storage, and the state store —
     which makes the arithmetic exact and independent of unrelated defaults.
     """
-    return LLMavenConfig(
+    return LLMoxieConfig(
         database=DatabaseConfig(sku_name="B_Standard_B1ms", storage_size_gb=32),
         mlflow=MLflowConfig(enabled=False),
         litellm=LiteLLMConfig(enabled=False),

@@ -6,7 +6,7 @@ tags: [azure, key-vault, pulumi]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T16:01:23Z" }
 status: stable
 governance: constraint
-code_refs: [src/llmaven/infrastructure/main.py, src/llmaven/infrastructure/resources/key_vault.py]
+code_refs: [src/llmoxie/infrastructure/main.py, src/llmoxie/infrastructure/resources/key_vault.py]
 sources:
   - resource: "PRs #127, #170, #171, #172"
 ---

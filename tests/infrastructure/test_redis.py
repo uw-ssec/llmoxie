@@ -10,20 +10,20 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from llmaven.deployment.validate import (
+from llmoxie.deployment.validate import (
     HOURS_PER_MONTH,
     PRIVATE_ENDPOINT_MAX_COST,
     PRIVATE_ENDPOINT_MIN_COST,
     REDIS_HOURLY_PRICE_PER_NODE,
     estimate_monthly_cost,
 )
-from llmaven.infrastructure.config.defaults import (
+from llmoxie.infrastructure.config.defaults import (
     generate_default_config,
     get_config_template_yaml,
 )
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources import helpers
-from llmaven.infrastructure.resources.redis import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources import helpers
+from llmoxie.infrastructure.resources.redis import (
     REDIS_ROUTER_SETTINGS,
     apply_redis_router_settings,
 )
@@ -36,17 +36,17 @@ LITELLM_CONFIG = REPO_ROOT / "docker" / "config.yaml"
 
 
 def test_redis_defaults_on_for_multi_replica_litellm():
-    config = LLMavenConfig.model_validate({"litellm": {"max_replicas": 3}})
+    config = LLMoxieConfig.model_validate({"litellm": {"max_replicas": 3}})
     assert config.redis.enabled is True
 
 
 def test_redis_defaults_off_for_single_replica_litellm():
-    config = LLMavenConfig.model_validate({"litellm": {"max_replicas": 1}})
+    config = LLMoxieConfig.model_validate({"litellm": {"max_replicas": 1}})
     assert config.redis.enabled is False
 
 
 def test_single_replica_litellm_may_still_enable_redis():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {"litellm": {"max_replicas": 1}, "redis": {"enabled": True}}
     )
     assert config.redis.enabled is True
@@ -54,13 +54,13 @@ def test_single_replica_litellm_may_still_enable_redis():
 
 def test_disabling_redis_with_multi_replica_litellm_is_an_error():
     with pytest.raises(ValidationError, match="litellm.max_replicas is 2"):
-        LLMavenConfig.model_validate(
+        LLMoxieConfig.model_validate(
             {"litellm": {"max_replicas": 2}, "redis": {"enabled": False}}
         )
 
 
 def test_disabled_litellm_does_not_require_redis():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {"litellm": {"enabled": False, "max_replicas": 5}, "redis": {"enabled": False}}
     )
     assert config.redis.enabled is False
@@ -69,11 +69,11 @@ def test_disabled_litellm_does_not_require_redis():
 def test_oss_cluster_policy_is_rejected():
     # OSSCluster needs a cluster-aware client, which REDIS_HOST/PORT doesn't give.
     with pytest.raises(ValidationError, match="Clustering policy"):
-        LLMavenConfig.model_validate({"redis": {"clustering_policy": "OSSCluster"}})
+        LLMoxieConfig.model_validate({"redis": {"clustering_policy": "OSSCluster"}})
 
 
 def test_redis_schema_defaults():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.redis.sku_name == "Balanced_B0"
     assert config.redis.clustering_policy == "EnterpriseCluster"
     assert config.redis.high_availability is False
@@ -83,7 +83,7 @@ def test_redis_schema_defaults():
 @pytest.mark.parametrize("environment", ["dev", "staging", "prod"])
 def test_generated_template_round_trips_redis(environment):
     data = yaml.safe_load(get_config_template_yaml(environment))
-    config = LLMavenConfig.model_validate(data)
+    config = LLMoxieConfig.model_validate(data)
     expected = generate_default_config(environment)
 
     assert data["redis"]["enabled"] is True  # every default runs >1 replica
@@ -101,13 +101,13 @@ EXISTING_STACK_NETWORKING = {
 
 
 def test_omitted_private_endpoints_subnet_follows_existing_vnet():
-    config = LLMavenConfig.model_validate({"networking": EXISTING_STACK_NETWORKING})
+    config = LLMoxieConfig.model_validate({"networking": EXISTING_STACK_NETWORKING})
     assert config.redis.enabled is True
     assert config.networking.private_endpoints_subnet == "172.16.3.0/24"
 
 
 def test_omitted_private_endpoints_subnet_skips_partial_block():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {
             "networking": {
                 "vnet_address_space": "10.1.0.0/16",
@@ -124,7 +124,7 @@ def test_explicit_private_endpoints_subnet_is_kept():
         **EXISTING_STACK_NETWORKING,
         "private_endpoints_subnet": "172.16.9.0/24",
     }
-    config = LLMavenConfig.model_validate({"networking": networking})
+    config = LLMoxieConfig.model_validate({"networking": networking})
     assert config.networking.private_endpoints_subnet == "172.16.9.0/24"
 
 
@@ -135,7 +135,7 @@ def test_explicit_private_endpoints_subnet_is_kept():
 def test_invalid_private_endpoints_subnet_is_rejected(subnet, message):
     networking = {**EXISTING_STACK_NETWORKING, "private_endpoints_subnet": subnet}
     with pytest.raises(ValidationError, match=message):
-        LLMavenConfig.model_validate({"networking": networking})
+        LLMoxieConfig.model_validate({"networking": networking})
 
 
 def test_full_vnet_only_fails_when_redis_needs_the_subnet():
@@ -144,14 +144,14 @@ def test_full_vnet_only_fails_when_redis_needs_the_subnet():
         "container_apps_subnet": "10.2.0.0/23",
         "postgres_subnet": "10.2.2.0/23",
     }
-    single = LLMavenConfig.model_validate(
+    single = LLMoxieConfig.model_validate(
         {"networking": networking, "litellm": {"max_replicas": 1}}
     )
     assert single.redis.enabled is False
     assert single.networking.private_endpoints_subnet is None
 
     with pytest.raises(ValidationError, match="private endpoints subnet"):
-        LLMavenConfig.model_validate({"networking": networking})
+        LLMoxieConfig.model_validate({"networking": networking})
 
 
 def test_only_prod_defaults_to_high_availability():
@@ -168,7 +168,7 @@ def test_existing_config_without_redis_section_gets_environment_ha(
 ):
     # Configs written before the redis section existed gain Redis on their next
     # deploy; a prod stack must get the same HA as a freshly generated prod one.
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {"project": {"environment": environment}, "litellm": {"max_replicas": 2}}
     )
     assert config.redis.enabled is True
@@ -177,10 +177,10 @@ def test_existing_config_without_redis_section_gets_environment_ha(
 
 
 def test_explicit_high_availability_overrides_environment():
-    prod = LLMavenConfig.model_validate(
+    prod = LLMoxieConfig.model_validate(
         {"project": {"environment": "prod"}, "redis": {"high_availability": False}}
     )
-    dev = LLMavenConfig.model_validate(
+    dev = LLMoxieConfig.model_validate(
         {"project": {"environment": "dev"}, "redis": {"high_availability": True}}
     )
     assert prod.redis.high_availability is False
@@ -284,7 +284,7 @@ def test_litellm_config_no_cluster_omits_hash_tag_grouping():
 
 def _cost(redis: dict) -> tuple[float, float]:
     return estimate_monthly_cost(
-        LLMavenConfig.model_validate({"litellm": {"max_replicas": 1}, "redis": redis})
+        LLMoxieConfig.model_validate({"litellm": {"max_replicas": 1}, "redis": redis})
     )
 
 

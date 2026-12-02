@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.infrastructure.resources.keycloak import _job_secret_refs
-from llmaven.infrastructure.resources.keycloak_realm import (
+from llmoxie.infrastructure.resources.keycloak import _job_secret_refs
+from llmoxie.infrastructure.resources.keycloak_realm import (
     CLIENT_SECRET_ENV,
     build_realm_document,
     render_realm_document,
 )
-from llmaven.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
+from llmoxie.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
 
 from .test_console_config import CONSOLE_HOST, _config
 from .test_litellm_admin_host import _config as _base_config

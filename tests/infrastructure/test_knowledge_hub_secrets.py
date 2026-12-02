@@ -10,23 +10,23 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from llmaven.cli import app
-from llmaven.deployment import validate as validate_mod
-from llmaven.infrastructure.config.schema import (
+from llmoxie.cli import app
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.infrastructure.config.schema import (
     KNOWLEDGE_HUB_MASTER_KEY_ENV,
-    LLMavenConfig,
+    LLMoxieConfig,
     knowledge_hub_storage_account_name,
     knowledge_hub_vault_name,
 )
-from llmaven.infrastructure.resources.console import create_console
-from llmaven.infrastructure.resources.console_secrets import (
+from llmoxie.infrastructure.resources.console import create_console
+from llmoxie.infrastructure.resources.console_secrets import (
     KNOWLEDGE_SECRET,
     PROVISIONER_SECRET,
     create_console_secrets,
 )
-from llmaven.infrastructure.resources.key_vault import create_key_vault
-from llmaven.infrastructure.resources import knowledge_hub
-from llmaven.infrastructure.resources.knowledge_hub import (
+from llmoxie.infrastructure.resources.key_vault import create_key_vault
+from llmoxie.infrastructure.resources import knowledge_hub
+from llmoxie.infrastructure.resources.knowledge_hub import (
     create_knowledge_hub_secrets,
     create_knowledge_hub_storage,
     create_knowledge_hub_storage_account,
@@ -170,7 +170,7 @@ def mocks():
 def _create(mocks, hub=True):
     data = _hub_data()
     data["knowledge_hub"]["enabled"] = hub
-    config = LLMavenConfig.model_validate(data)
+    config = LLMoxieConfig.model_validate(data)
     out = {}
 
     @pulumi.runtime.test
@@ -324,7 +324,7 @@ def test_the_db_password_is_in_the_main_vault_too(mocks):
 
 
 def test_the_blob_container_is_private_and_retained():
-    config = LLMavenConfig.model_validate(_hub_data())
+    config = LLMoxieConfig.model_validate(_hub_data())
     with patch.object(knowledge_hub.azure_native.storage, "BlobContainer") as blob:
         create_knowledge_hub_storage(config, "rg", "acct", {})
     kwargs = blob.call_args.kwargs
@@ -356,7 +356,7 @@ def test_the_storage_account_is_the_hubs_own_and_retained(mocks):
 
 
 def test_the_storage_account_is_kept_on_delete():
-    config = LLMavenConfig.model_validate(_hub_data())
+    config = LLMoxieConfig.model_validate(_hub_data())
     with patch.object(knowledge_hub.azure_native.storage, "StorageAccount") as acct:
         create_knowledge_hub_storage_account(config, "rg", "westus2", {})
     assert acct.call_args.kwargs["opts"].retain_on_delete is True
@@ -368,7 +368,7 @@ def test_the_client_secrets_go_to_the_main_and_broker_vaults(mocks):
     assert cs.provisioner_secret_name == PROVISIONER_SECRET
     assert cs.knowledge_secret_name == KNOWLEDGE_SECRET
     project, env = config.project.name, config.project.environment
-    from llmaven.infrastructure.config.schema import console_vault_name
+    from llmoxie.infrastructure.config.schema import console_vault_name
 
     main = _main_secrets(resources)
     broker = _secrets_in(resources, console_vault_name(project, env, "broker"))
@@ -391,7 +391,7 @@ def test_the_db_job_reads_the_extra_main_vault_secrets(mocks):
     from types import SimpleNamespace
 
     data = _hub_data()
-    config = LLMavenConfig.model_validate(data)
+    config = LLMoxieConfig.model_validate(data)
     extra = {"OKF_HUB_DB_PASSWORD": "okf-hub-db-password"}
 
     @pulumi.runtime.test
@@ -463,7 +463,7 @@ def _upload_names(mocks, monkeypatch, upload):
 
 
 def test_the_generic_upload_skips_the_hub_master_key(mocks, monkeypatch):
-    from llmaven.infrastructure.resources.key_vault import (
+    from llmoxie.infrastructure.resources.key_vault import (
         create_secrets_from_environment,
     )
 
@@ -476,9 +476,9 @@ def test_the_generic_upload_skips_the_hub_master_key(mocks, monkeypatch):
 
 
 def test_the_secrets_manager_upload_skips_the_hub_master_key(mocks, monkeypatch):
-    from llmaven.infrastructure.resources.secrets_manager import SecretsManager
+    from llmoxie.infrastructure.resources.secrets_manager import SecretsManager
 
-    config = LLMavenConfig.model_validate(_hub_data())
+    config = LLMoxieConfig.model_validate(_hub_data())
     names = _upload_names(
         mocks,
         monkeypatch,

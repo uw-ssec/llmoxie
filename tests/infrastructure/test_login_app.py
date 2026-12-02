@@ -6,15 +6,15 @@ from unittest.mock import patch
 import pulumi
 import pytest
 
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     LITELLM_LOGIN_APP_SUFFIX,
     MLFLOW_LOGIN_APP_SUFFIX,
-    LLMavenConfig,
+    LLMoxieConfig,
     container_app_name,
 )
-from llmaven.infrastructure.resources import container_apps, keycloak
-from llmaven.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
-from llmaven.infrastructure.resources.traefik import LOGIN_COOKIE
+from llmoxie.infrastructure.resources import container_apps, keycloak
+from llmoxie.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
+from llmoxie.infrastructure.resources.traefik import LOGIN_COOKIE
 
 from .test_edge_app import _isolated_mocks
 from .test_keycloak_app import AUTH_HOST, IDENTITY, KC_FQDN, KEY_VAULT, _config
@@ -35,7 +35,7 @@ def _mocks():
         yield
 
 
-def _create_login(kind: str, config: LLMavenConfig) -> dict:
+def _create_login(kind: str, config: LLMoxieConfig) -> dict:
     captured: dict = {}
 
     @pulumi.runtime.test

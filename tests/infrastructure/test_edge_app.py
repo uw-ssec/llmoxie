@@ -9,12 +9,12 @@ import pytest
 import yaml
 from pulumi._utils import ContextProperty
 
-from llmaven.infrastructure.config.schema import (
-    LLMavenConfig,
+from llmoxie.infrastructure.config.schema import (
+    LLMoxieConfig,
     edge_app_base_name,
     edge_app_name,
 )
-from llmaven.infrastructure.resources import container_apps, helpers, traefik
+from llmoxie.infrastructure.resources import container_apps, helpers, traefik
 
 LITELLM_HOST = "ai.example.org"
 MLFLOW_HOST = "mlflow.example.org"
@@ -78,8 +78,8 @@ def test_mocks_leave_the_runtime_settings_as_they_were():
     assert _runtime_state() == before
 
 
-def _config(**edge) -> LLMavenConfig:
-    return LLMavenConfig.model_validate(
+def _config(**edge) -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(
         {
             "networking": {
                 "vnet_address_space": "172.16.0.0/16",
@@ -101,7 +101,7 @@ def _config(**edge) -> LLMavenConfig:
     )
 
 
-def _create(config: LLMavenConfig, backends: dict = BACKENDS) -> dict:
+def _create(config: LLMoxieConfig, backends: dict = BACKENDS) -> dict:
     """Run create_edge_app and return the ContainerApp kwargs, Outputs resolved."""
     captured: dict = {}
 

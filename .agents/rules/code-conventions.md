@@ -26,8 +26,8 @@ follow its 120-character limit; `ruff-format` wraps at 88. Run
 
 When unsure, copy the nearest existing code:
 
-- `src/llmaven/cli.py`: Typer commands
-- `src/llmaven/deployment/`: `infra init|validate|deploy` logic (see
+- `src/llmoxie/cli.py`: Typer commands
+- `src/llmoxie/deployment/`: `infra init|validate|deploy` logic (see
   [infrastructure.md](infrastructure.md))
-- `src/llmaven/infrastructure/resources/`: Pulumi resources
-- `src/llmaven/data/`: request-log tooling
+- `src/llmoxie/infrastructure/resources/`: Pulumi resources
+- `src/llmoxie/data/`: request-log tooling

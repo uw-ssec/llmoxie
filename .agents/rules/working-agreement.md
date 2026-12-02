@@ -86,8 +86,8 @@ read its output. "Should work" is not a result. When reporting:
 For this repository the minimum verification is `pixi run -e llmaven verify` —
 see [pre-commit-and-quality.md](pre-commit-and-quality.md). For a change under
 `docker/`, also exercise it (`docker compose config`, or build the image) and
-say what you ran. For a change under `src/llmaven/infrastructure/` or
-`src/llmaven/deployment/`, run the relevant `tests/infrastructure/` tests and,
+say what you ran. For a change under `src/llmoxie/infrastructure/` or
+`src/llmoxie/deployment/`, run the relevant `tests/infrastructure/` tests and,
 only with human approval, `llmaven infra deploy --preview`.
 
 ---

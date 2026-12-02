@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from llmaven.infrastructure import resources
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure import resources
+from llmoxie.infrastructure.config.schema import (
     CONSOLE_BROKER_APP_SUFFIX,
     CONSOLE_DB,
     CONSOLE_WEB_APP_SUFFIX,
@@ -18,8 +18,8 @@ from llmaven.infrastructure.config.schema import (
     container_app_name,
     realm_job_name,
 )
-from llmaven.infrastructure.resources import console as console_module
-from llmaven.infrastructure.resources import (
+from llmoxie.infrastructure.resources import console as console_module
+from llmoxie.infrastructure.resources import (
     SecretsManager,
     console_mail,
     console_secrets,

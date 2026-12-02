@@ -3,12 +3,12 @@ type: Fact
 title: "Load test fallback detection depends on /model/info, because /v1/messages hides fallbacks"
 description: "LiteLLM 1.82.3 echoes the alias on /v1/messages and omits the fallback header, so the runner maps x-litellm-model-id; verified locally on 1.82.3 only."
 tags: [loadtest, litellm]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
-code_refs: [src/llmaven/deployment/loadtest.py, tests/infrastructure/test_loadtest.py]
+code_refs: [src/llmoxie/deployment/loadtest.py, tests/infrastructure/test_loadtest.py]
 sources:
   - resource: "PR #129"
-  - resource: src/llmaven/deployment/loadtest.py
+  - resource: src/llmoxie/deployment/loadtest.py
   - resource: tests/infrastructure/test_loadtest.py
 ---
 
@@ -20,7 +20,7 @@ If that mapping is unavailable, responses count as unclassified and `fallback_ra
 
 Replay strips thinking blocks, because their signatures are time-limited, along with images and tool `cache_control`, and it forces non-streaming so usage is always present. HTTPS runs are untested: Locust warns that SSL was imported before gevent monkey-patching.
 
-**Sources:** PR #129; src/llmaven/deployment/loadtest.py; tests/infrastructure/test_loadtest.py
+**Sources:** PR #129; src/llmoxie/deployment/loadtest.py; tests/infrastructure/test_loadtest.py
 
 # Related Concepts
 - [LiteLLM is pinned by version and digest, and upgrades across migrations are one-way](../decisions/litellm-image-digest-pin-and-one-way-upgrade.md): Headers need rechecking on the pinned version

@@ -5,7 +5,7 @@ description: "max_replicas defaults to 2, so any default stack gains Redis and i
 tags: [redis, litellm, azure, cost]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure/resources/redis.py, src/llmaven/infrastructure/config/schema.py, tests/infrastructure/test_redis_program.py]
+code_refs: [src/llmoxie/infrastructure/resources/redis.py, src/llmoxie/infrastructure/config/schema.py, tests/infrastructure/test_redis_program.py]
 sources:
   - resource: "issue #211"
   - resource: "PR #212"

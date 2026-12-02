@@ -5,7 +5,7 @@ description: "A checked list of stale statements in the rules, workflow docs and
 tags: [documentation, stale]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:49Z" }
 status: stable
-code_refs: [.agents/rules/troubleshooting.md, .agents/rules/pixi-environments.md, .agents/rules/pulumi-state-recovery.md, src/llmaven/deployment/deploy.py, pyproject.toml]
+code_refs: [.agents/rules/troubleshooting.md, .agents/rules/pixi-environments.md, .agents/rules/pulumi-state-recovery.md, src/llmoxie/deployment/deploy.py, pyproject.toml]
 stale_after: 2027-05-01
 sources:
   - resource: the cited paths

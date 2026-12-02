@@ -7,7 +7,7 @@ generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T01:52:25Z" }
 status: stable
 code_refs:
   - "docker/dockerfiles/litellm.dockerfile"
-  - "src/llmaven/infrastructure/resources/traefik.py"
+  - "src/llmoxie/infrastructure/resources/traefik.py"
 ---
 
 **Status at 2026-11-15:** fixed in the LiteLLM fork (uw-ssec/llmoxie-litellm#13), pinned in `docker/dockerfiles/litellm.dockerfile` and deployed to dev.

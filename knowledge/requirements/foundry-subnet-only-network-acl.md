@@ -5,7 +5,7 @@ description: "`foundry.enabled` creates default-deny ACLs with one subnet rule; 
 tags: [foundry, azure, network]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
 status: draft
-code_refs: [docker/config.yaml, src/llmaven/infrastructure/resources/foundry.py, src/llmaven/infrastructure/main.py]
+code_refs: [docker/config.yaml, src/llmoxie/infrastructure/resources/foundry.py, src/llmoxie/infrastructure/main.py]
 stale_after: 2027-05-01
 sources:
   - resource: "issues #41, #196, #209"

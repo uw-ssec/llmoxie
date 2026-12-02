@@ -6,7 +6,7 @@ tags: [keycloak, identity, auth, infra]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T16:01:02Z" }
 status: stable
 governance: constraint
-code_refs: [src/llmaven/infrastructure/resources/keycloak.py, src/llmaven/infrastructure/resources/keycloak_realm.py, docker/dockerfiles/keycloak.dockerfile]
+code_refs: [src/llmoxie/infrastructure/resources/keycloak.py, src/llmoxie/infrastructure/resources/keycloak_realm.py, docker/dockerfiles/keycloak.dockerfile]
 ---
 
 ## Context

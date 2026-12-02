@@ -1,7 +1,7 @@
 # Infrastructure (Pulumi on Azure)
 
-**Load when:** working on `src/llmaven/infrastructure/`,
-`src/llmaven/infrastructure_backup/` or `src/llmaven/deployment/`, or running
+**Load when:** working on `src/llmoxie/infrastructure/`,
+`src/llmoxie/infrastructure_backup/` or `src/llmoxie/deployment/`, or running
 any `llmaven infra` / `llmaven backup-infra` command.
 
 ## Safety First
@@ -45,11 +45,11 @@ and `llmaven backup-infra output`.
 
 | Path                                    | Purpose                                      |
 | --------------------------------------- | -------------------------------------------- |
-| `src/llmaven/infrastructure/main.py`    | Pulumi program for the main stack            |
-| `src/llmaven/infrastructure/resources/` | Container apps, database, Key Vault, storage |
-| `src/llmaven/infrastructure/config/`    | Config models loaded from the YAML           |
-| `src/llmaven/infrastructure_backup/`    | Pulumi program for the backup stack          |
-| `src/llmaven/deployment/`               | `init`, `validate`, `deploy` logic           |
+| `src/llmoxie/infrastructure/main.py`    | Pulumi program for the main stack            |
+| `src/llmoxie/infrastructure/resources/` | Container apps, database, Key Vault, storage |
+| `src/llmoxie/infrastructure/config/`    | Config models loaded from the YAML           |
+| `src/llmoxie/infrastructure_backup/`    | Pulumi program for the backup stack          |
+| `src/llmoxie/deployment/`               | `init`, `validate`, `deploy` logic           |
 
 ## Deployed Resources
 

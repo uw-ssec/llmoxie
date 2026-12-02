@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmaven.deployment import deploy
-from llmaven.deployment.deploy import DeploymentError, run_realm_job
+from llmoxie.deployment import deploy
+from llmoxie.deployment.deploy import DeploymentError, run_realm_job
 
 SUB = "00000000-0000-0000-0000-000000000000"
 

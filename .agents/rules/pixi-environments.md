@@ -14,11 +14,11 @@ feature. See https://pixi.sh/latest/llms-full.txt for more details.
 
 ## Prerequisites
 
-`pixi.toml` sets `requires-pixi = ">=0.63.2"`, and CI pins
-`PIXI_VERSION: v0.63.2`:
+`pixi.toml` sets `requires-pixi = ">=0.85.0"`, and CI pins
+`PIXI_VERSION: v0.85.0`:
 
 ```bash
-pixi --version  # Must be 0.63.2 or higher
+pixi --version  # Must be 0.85.0 or higher
 ```
 
 If not installed, direct users to: https://pixi.sh/latest/#installation. A newer

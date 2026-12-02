@@ -38,9 +38,9 @@ adding it in an unrelated PR.
 
 ## Issue: `pixi.lock` changed format or CI cannot read it
 
-**Cause:** a Pixi newer than CI's `v0.63.2` re-solved the lock and wrote a newer
+**Cause:** a Pixi newer than CI's `v0.85.0` re-solved the lock and wrote a newer
 lock-file `version:`. **Solution:** discard the lock change and re-lock with
-Pixi 0.63.2.
+Pixi 0.85.0.
 
 ## Issue: `okf validate` fails in `pixi run -e llmaven verify`
 

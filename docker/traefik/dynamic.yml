@@ -22,7 +22,7 @@ http:
     # LiteLLM's AI paths, and nothing else. Exact paths only: a prefix such as
     # /v1/ would also expose management routes. Any other path has no route and
     # gets 404. Same list as DEFAULT_PUBLIC_PATHS in
-    # src/llmaven/infrastructure/config/schema.py.
+    # src/llmoxie/infrastructure/config/schema.py.
     litellm-ai:
       entryPoints: [web]
       rule: >-

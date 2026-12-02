@@ -8,12 +8,12 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     DEFAULT_HEALTH_PATHS,
     DEFAULT_PUBLIC_PATHS,
-    LLMavenConfig,
+    LLMoxieConfig,
 )
-from llmaven.infrastructure.resources import container_apps, helpers, traefik
+from llmoxie.infrastructure.resources import container_apps, helpers, traefik
 
 LITELLM_CONFIG = Path(__file__).parents[2] / "docker" / "config.yaml"
 
@@ -27,14 +27,14 @@ EXISTING_STACK = {
 }
 
 
-def _config(proxy: dict | None = None, **litellm) -> LLMavenConfig:
+def _config(proxy: dict | None = None, **litellm) -> LLMoxieConfig:
     litellm = {"cpu": 2, "memory": "4Gi", **litellm}
     if proxy is not None:
         litellm["proxy"] = proxy
-    return LLMavenConfig.model_validate({**EXISTING_STACK, "litellm": litellm})
+    return LLMoxieConfig.model_validate({**EXISTING_STACK, "litellm": litellm})
 
 
-def _create(config: LLMavenConfig):
+def _create(config: LLMoxieConfig):
     """Run create_litellm_app and return the ContainerApp keyword arguments."""
     with (
         patch.object(
@@ -72,7 +72,7 @@ def _create(config: LLMavenConfig):
 
 
 def test_proxy_is_off_by_default():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.litellm.proxy.enabled is False
     assert config.litellm.ip_security_restrictions == []
     assert not hasattr(config.mlflow, "ip_security_restrictions")

@@ -5,12 +5,12 @@ from unittest.mock import Mock, patch
 
 import pulumi
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources import container_apps, database
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources import container_apps, database
 
 
 def test_postgres_settings_remain_managed_after_import():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     with (
         patch.object(
             database.azure_native.privatedns,
@@ -49,7 +49,7 @@ def test_postgres_settings_remain_managed_after_import():
 
 
 def test_environment_network_and_monitoring_remain_managed_after_import():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     with (
         patch.object(
             container_apps.azure_native.app,
@@ -85,7 +85,7 @@ def test_environment_network_and_monitoring_remain_managed_after_import():
 
 
 def test_backup_updates_remain_managed_and_preserve_caller_options():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     caller_options = pulumi.ResourceOptions(protect=True, ignore_changes=["tags"])
     with (
         patch.object(

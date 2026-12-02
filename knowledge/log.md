@@ -1,3 +1,31 @@
+## 2026-12-02
+* **Update**: Updated concept `facts/pixi-lock-hash-needs-ci-version.md`.
+* **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
+* **Update**: Updated concept `requirements/secret-loading-logs-use-pulumi-log.md`.
+* **Update**: Updated concept `requirements/pyproject-runtime-deps-gap.md`.
+* **Update**: Updated concept `requirements/keep-llmaven-blob-container.md`.
+* **Update**: Updated concept `facts/request-log-sources-differ.md`.
+* **Update**: Updated concept `facts/rebrand-compat-and-safe-names.md`.
+* **Update**: Updated concept `facts/production-readiness-gaps.md`.
+* **Update**: Updated concept `facts/pixi-channel-change-resolves-all-envs.md`.
+* **Update**: Updated concept `facts/loadtest-fallback-detection.md`.
+* **Update**: Updated concept `facts/keycloak-bootstrap-admin-is-the-realm-jobs-login.md`.
+* **Update**: Updated concept `facts/floci-az-e2e-feasibility.md`.
+* **Update**: Updated concept `decisions/rebrand-keeps-deployed-identifiers.md`.
+* **Update**: Updated concept `decisions/no-op-deploy-controls.md`.
+* **Update**: Updated concept `decisions/infra-extract-design.md`.
+* **Update**: Updated concept `decisions/data-pipeline-moves-to-llmoxie-analysis.md`.
+* **Update**: Updated concept `decisions/config-updates-ruamel-round-trip.md`.
+* **Update**: Updated concept `decisions/calver-with-hatch-vcs.md`.
+* **Update**: Updated concept `bugs/infra-extract-completeness.md`.
+* **Update**: Updated concept `bugs/image-defaults-point-at-frozen-packages.md`.
+* **Update**: Updated concept `bugs/failed-pg-dump-can-consume-retention.md`.
+* **Update**: Updated concept `bugs/cli-output-data-safety.md`.
+* **Update**: Updated concept `bugs/backup-job-default-traps.md`.
+* **Update**: Updated concept `architecture/litellm-config-and-logger-mounted-as-secrets.md`.
+* **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
+* **Update**: Updated concept `architecture/pulumi-state-store-bootstrap.md`.
+
 ## 2026-12-01
 * **Update**: Updated concept `decisions/rebrand-keeps-deployed-identifiers.md`.
 * **Update**: Updated concept `bugs/image-defaults-point-at-frozen-packages.md`.

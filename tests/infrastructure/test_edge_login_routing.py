@@ -9,8 +9,8 @@ import re
 
 import pytest
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources.traefik import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources.traefik import (
     LITELLM_UI_PATHS,
     LOGIN_COOKIE,
     build_edge_dynamic_config,
@@ -45,7 +45,7 @@ def _config(*, keycloak=True, mlflow_login=True, litellm_login=True, kc_ips=None
         }
     data["mlflow"]["login"] = {"enabled": mlflow_login}
     data["litellm"]["login"] = {"enabled": litellm_login}
-    return LLMavenConfig.model_validate(data)
+    return LLMoxieConfig.model_validate(data)
 
 
 def _http(config=None, backends=None) -> dict:
@@ -377,7 +377,7 @@ def test_logins_off_render_stage_1_exactly():
     plain["edge"]["custom_domains"].append(
         {"name": KEYCLOAK_HOST, "certificate_name": "cert-kc"}
     )
-    stage_1 = LLMavenConfig.model_validate(plain)
+    stage_1 = LLMoxieConfig.model_validate(plain)
     stage_1_backends = {k: BACKENDS[k] for k in ("litellm", "mlflow")}
     expected = build_edge_dynamic_config(stage_1, stage_1_backends)
     assert build_edge_dynamic_config(off, BACKENDS) == expected
@@ -442,7 +442,7 @@ def test_keycloak_on_with_litellm_login_off_leaves_litellm_as_stage_1():
         {"name": KEYCLOAK_HOST, "certificate_name": "cert-kc"}
     )
     stage_1 = build_edge_dynamic_config(
-        LLMavenConfig.model_validate(plain),
+        LLMoxieConfig.model_validate(plain),
         {k: BACKENDS[k] for k in ("litellm", "mlflow")},
     )["http"]
     for kind in ("routers", "services"):

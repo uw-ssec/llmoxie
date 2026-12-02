@@ -5,7 +5,7 @@ local-only parts stay out of it and are added here, when the litellm container s
 
 - a mocked model, fake-gpt, that the console's end-to-end suite expects no team to be given
 - disable_password_login_when_sso_enabled, which the Azure deploy adds the same way when LiteLLM's
-  Keycloak login is on (src/llmaven/infrastructure/resources/helpers.py)
+  Keycloak login is on (src/llmoxie/infrastructure/resources/helpers.py)
 
 Usage: python local_litellm_config.py <config.yaml> <output path>
 """

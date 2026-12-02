@@ -45,7 +45,7 @@ request.
 
 **Environment Variables**:
 
-- `PIXI_VERSION`: v0.63.2 (pixi package manager version)
+- `PIXI_VERSION`: v0.85.0 (pixi package manager version)
 
 **Caching**:
 
