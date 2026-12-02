@@ -1,4 +1,5 @@
 ## 2026-12-02
+* **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.
 * **Update**: Updated concept `facts/pixi-lock-hash-needs-ci-version.md`.
 * **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
 * **Update**: Updated concept `requirements/secret-loading-logs-use-pulumi-log.md`.

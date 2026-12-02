@@ -3,7 +3,7 @@ type: Fact
 title: "Rebrand compatibility plan, and llmaven names that look like deployed state but aren't"
 description: "The #187 audits recommend one release of overlap for the CLI, env prefix and config filenames, and show several llmaven names are safe to rename."
 tags: [rebrand, compatibility]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T22:12:38Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T23:27:39Z" }
 status: draft
 code_refs: [.gitignore, src/llmoxie/infrastructure/utils/secrets.py]
 sources:
@@ -14,6 +14,8 @@ sources:
 ---
 
 **Status since the #187 alias change (2026-12-02):** the import package and distribution are `llmoxie` and the class is `LLMoxieConfig`, with no import-path shim. The current names are the `llmoxie` command, `LLMOXIE_SECRETS_*` and `llmoxie-config.yaml` / `llmoxie-backup-config.yaml`. The old ones still work for one release with a one-line deprecation warning: the `llmaven` command (`legacy_main`), `LLMAVEN_SECRETS_*` (`adopt_legacy_secret_env` in `src/llmoxie/infrastructure/utils/secrets.py` copies them to the new prefix and fails if both prefixes hold different values), and the old default config filenames, used only when the new file is absent. `.gitignore` covers both filename patterns. Unchanged on purpose: the pixi environment name `llmaven`, the `llmaven-cli` Keycloak client, and every deployed identifier. Dropping the aliases means deleting `LEGACY_SECRETS_PREFIX`, `adopt_legacy_secret_env`, `legacy_main` and the `LEGACY_*CONFIG_FILE` fallbacks.
+
+**Leftover names (2026-12-02):** the local compose containers are `llmoxie_*`, the network `llmoxie-network` and the mount paths `/opt/llmoxie/`, while the volumes keep their `llmaven_*` names. The Pixi `backup` task passes `--config llmoxie-backup-config.yaml` explicitly and `scripts/backup_postgres.py` has no fallback, so with only the old file it exits with `ERROR: [Errno 2] No such file or directory`.
 
 Recommended: one release of overlap for the `llmaven` CLI command, `LLMAVEN_SECRETS_*` and config filenames, and no import-path shim. Nothing is published to PyPI or conda-forge under either name. `llmoxie-analysis` documents `llmaven infra extract`, which is why the CLI alias stays.
 
