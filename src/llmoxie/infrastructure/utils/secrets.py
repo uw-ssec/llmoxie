@@ -356,7 +356,7 @@ def get_required_secrets_for_config(config_dict: dict) -> set[str]:
     via environment variables (excludes auto-generated secrets).
 
     Args:
-        config_dict: Configuration dictionary (parsed from llmoxie-config.yaml)
+        config_dict: Configuration dictionary (parsed from llmaven-config.yaml)
 
     Returns:
         Set of required secret names (in Key Vault format)
