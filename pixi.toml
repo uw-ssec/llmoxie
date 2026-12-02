@@ -150,4 +150,4 @@ adlfs = ">=2024.0.0"
 pyyaml = ">=6.0"
 
 [feature.backup.tasks]
-backup = { cmd = "python scripts/backup_postgres.py --config llmaven-backup-config.yaml", description = "Run PostgreSQL backup to cloud storage" }
+backup = { cmd = "python scripts/backup_postgres.py --config llmoxie-backup-config.yaml", description = "Run PostgreSQL backup to cloud storage" }
