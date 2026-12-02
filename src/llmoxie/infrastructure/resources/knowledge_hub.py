@@ -2,7 +2,7 @@
 
 The hub gets its own user-assigned identity and its own access-policy vault
 holding the three secrets it reads. The master key is kept out of the main vault
-(the generic LLMAVEN_SECRETS_* upload skips it), so only the hub can read it; the
+(the generic LLMOXIE_SECRETS_* upload skips it), so only the hub can read it; the
 database password is also written to the main vault for the console-db job. Policies
 are set inline when the vault is created; no role assignment is ever made.
 

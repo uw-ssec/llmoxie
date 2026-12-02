@@ -15,6 +15,11 @@ from typing import TYPE_CHECKING, NoReturn
 import typer
 from rich.console import Console
 
+from llmoxie.infrastructure.utils.secrets import (
+    SecretPrefixConflictError,
+    adopt_legacy_secret_env,
+)
+
 if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import date
@@ -27,11 +32,45 @@ console = Console()
 console_err = Console(stderr=True)
 
 app = typer.Typer(
-    name="llmaven",
+    name="llmoxie",
     pretty_exceptions_show_locals=False,
-    help="LLMaven - CLI for Scientific Discovery",
+    help="LLMoxie - CLI for Scientific Discovery",
     add_completion=False,
 )
+
+CONFIG_FILE = "llmoxie-config.yaml"
+BACKUP_CONFIG_FILE = "llmoxie-backup-config.yaml"
+# Deprecated defaults, still found for one release (#187).
+LEGACY_CONFIG_FILE = "llmaven-config.yaml"
+LEGACY_BACKUP_CONFIG_FILE = "llmaven-backup-config.yaml"
+
+
+@app.callback()
+def _adopt_legacy_names() -> None:
+    try:
+        adopt_legacy_secret_env()
+    except SecretPrefixConflictError as e:
+        console_err.print(f"[red]✗[/red] {e}")
+        raise typer.Exit(code=1)
+
+
+def _resolve_config_path(config: str | None, default: str, legacy: str) -> Path:
+    """The given path, else the default file, else the deprecated legacy file."""
+    if config:
+        return Path(config)
+    if not Path(default).exists() and Path(legacy).exists():
+        typer.echo(f"{legacy} is deprecated; rename it to {default}.", err=True)
+        return Path(legacy)
+    return Path(default)
+
+
+def _default_config_path(config: str | None) -> Path:
+    return _resolve_config_path(config, CONFIG_FILE, LEGACY_CONFIG_FILE)
+
+
+def _default_backup_config_path(config: str | None) -> Path:
+    return _resolve_config_path(config, BACKUP_CONFIG_FILE, LEGACY_BACKUP_CONFIG_FILE)
+
 
 # Create subcommand for infrastructure management
 infra_app = typer.Typer(
@@ -58,7 +97,7 @@ ENV_FILE_OPTION = typer.Option(
     None,
     "--env-file",
     "-e",
-    help="Path to .env file containing LLMAVEN_SECRETS_* variables",
+    help="Path to .env file containing LLMOXIE_SECRETS_* variables",
     exists=True,
     dir_okay=False,
     file_okay=True,
@@ -90,20 +129,20 @@ def init(
 ) -> None:
     """Initialize LLMaven deployment configuration.
 
-    Generates llmaven-config.yaml with sensible defaults for the specified environment.
+    Generates llmoxie-config.yaml with sensible defaults for the specified environment.
 
     Examples:
         Interactive setup for dev:
-            llmaven infra init
+            llmoxie infra init
 
         Generate prod config non-interactively:
-            llmaven infra init -e prod -o llmaven-config.prod.yaml --no-interactive
+            llmoxie infra init -e prod -o llmoxie-config.prod.yaml --no-interactive
     """
     from pathlib import Path
 
     from llmoxie.deployment.init import initialize_config
 
-    output_path = Path(output) if output else Path("llmaven-config.yaml")
+    output_path = Path(output) if output else Path(CONFIG_FILE)
 
     initialize_config(
         environment=environment,
@@ -140,27 +179,26 @@ def validate(
     - Configuration file syntax and schema
     - Azure prerequisites and permissions
     - Resource quotas and limits
-    - Secrets presence via LLMAVEN_SECRETS_* environment variables
+    - Secrets presence via LLMOXIE_SECRETS_* environment variables
     - Cost estimation
 
     Examples:
         Validate default config:
-            llmaven infra validate
+            llmoxie infra validate
 
         Strict validation for CI/CD:
-            llmaven infra validate --config llmaven-config.prod.yaml --strict
+            llmoxie infra validate --config llmoxie-config.prod.yaml --strict
 
         Skip secrets check (infrastructure-only validation):
-            llmaven infra validate --skip-secrets
+            llmoxie infra validate --skip-secrets
 
         Load secrets from .env file:
-            llmaven infra validate --env-file .env.secrets
+            llmoxie infra validate --env-file .env.secrets
     """
-    from pathlib import Path
 
     from llmoxie.deployment.validate import ValidationError, validate_config
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     try:
         validate_config(
@@ -213,25 +251,24 @@ def deploy(
 
     Examples:
         Preview deployment:
-            llmaven infra deploy --preview
+            llmoxie infra deploy --preview
 
         Deploy with auto-approval:
-            llmaven infra deploy --yes
+            llmoxie infra deploy --yes
 
         Deploy only if nothing would change (e.g., to sync state safely):
-            llmaven infra deploy --expect-no-changes
+            llmoxie infra deploy --expect-no-changes
 
         Deploy specific config:
-            llmaven infra deploy --config llmaven-config.staging.yaml
+            llmoxie infra deploy --config llmoxie-config.staging.yaml
 
         Deploy with secrets from .env file:
-            llmaven infra deploy --env-file .env.secrets
+            llmoxie infra deploy --env-file .env.secrets
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy import DeploymentError, deploy_infrastructure
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     try:
         deploy_infrastructure(
@@ -272,16 +309,15 @@ def destroy(
 
     Examples:
         Destroy with confirmation:
-            llmaven infra destroy
+            llmoxie infra destroy
 
         Destroy with auto-approval:
-            llmaven infra destroy --yes
+            llmoxie infra destroy --yes
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy import DeploymentError, destroy_infrastructure
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     if not auto_approve:
         typer.confirm(
@@ -318,13 +354,12 @@ def status(
 
     Examples:
         Show status:
-            llmaven infra status
+            llmoxie infra status
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy import DeploymentError, show_deployment_status
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     try:
         show_deployment_status(config_path=config_path)
@@ -360,16 +395,15 @@ def refresh(
 
     Examples:
         Refresh stack state:
-            llmaven infra refresh
+            llmoxie infra refresh
 
         Refresh with auto-approval:
-            llmaven infra refresh --yes
+            llmoxie infra refresh --yes
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy import DeploymentError, refresh_infrastructure
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     try:
         refresh_infrastructure(
@@ -407,8 +441,8 @@ def keycloak_users(
     terminal. Needs a client IP in keycloak.admin_allowed_ips.
 
     Examples:
-        llmaven infra keycloak-users --csv team.csv --out passwords.csv --dry-run
-        llmaven infra keycloak-users -c llmaven-config.yaml --csv team.csv --out passwords.csv
+        llmoxie infra keycloak-users --csv team.csv --out passwords.csv --dry-run
+        llmoxie infra keycloak-users -c llmoxie-config.yaml --csv team.csv --out passwords.csv
     """
     from llmoxie.deployment.keycloak_users import (
         KeycloakUsersError,
@@ -418,7 +452,7 @@ def keycloak_users(
         read_emails,
     )
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
     try:
         emails = read_emails(csv_file)
     except (ValueError, OSError) as e:
@@ -472,24 +506,24 @@ class ExtractSource(str, Enum):
     mlflow = "mlflow"
 
 
-def _get_llmaven_secrets(env_file: Path | None) -> dict:
+def _get_llmoxie_secrets(env_file: Path | None) -> dict:
     """Wrapper to keep secrets import local and easy to mock in tests."""
-    from llmoxie.infrastructure.utils.secrets import get_llmaven_secrets
+    from llmoxie.infrastructure.utils.secrets import get_llmoxie_secrets
 
-    return get_llmaven_secrets(env_file)
+    return get_llmoxie_secrets(env_file)
 
 
 def _get_litellm_credentials(env_file: Path | None) -> tuple[str, str]:
-    secrets = _get_llmaven_secrets(env_file)
+    secrets = _get_llmoxie_secrets(env_file)
 
-    # Secrets are normalized to kebab-case when loaded from LLMAVEN_SECRETS_*.
+    # Secrets are normalized to kebab-case when loaded from LLMOXIE_SECRETS_*.
     litellm_master_key = secrets.get("litellm-master-key")
     if not litellm_master_key:
-        _fail_extract("Missing: LLMAVEN_SECRETS_LITELLM_MASTER_KEY")
+        _fail_extract("Missing: LLMOXIE_SECRETS_LITELLM_MASTER_KEY")
 
     litellm_base_url = secrets.get("litellm-base-url")
     if not litellm_base_url:
-        _fail_extract("Missing: LLMAVEN_SECRETS_LITELLM_BASE_URL")
+        _fail_extract("Missing: LLMOXIE_SECRETS_LITELLM_BASE_URL")
 
     return litellm_base_url, litellm_master_key
 
@@ -861,12 +895,12 @@ def _fetch_mlflow_experiment_traces_in_date_range(
 
 
 def _get_mlflow_tracking_uri(env_file: Path | None) -> str:
-    secrets = _get_llmaven_secrets(env_file)
+    secrets = _get_llmoxie_secrets(env_file)
 
-    # Secrets are normalized to kebab-case when loaded from LLMAVEN_SECRETS_*.
+    # Secrets are normalized to kebab-case when loaded from LLMOXIE_SECRETS_*.
     mlflow_tracking_uri = secrets.get("mlflow-tracking-uri")
     if not mlflow_tracking_uri:
-        _fail_extract("Missing: LLMAVEN_SECRETS_MLFLOW_TRACKING_URI")
+        _fail_extract("Missing: LLMOXIE_SECRETS_MLFLOW_TRACKING_URI")
 
     return mlflow_tracking_uri
 
@@ -910,15 +944,15 @@ class _KeycloakToken:
 
     @classmethod
     def from_env_file(cls, env_file: Path | None) -> _KeycloakToken | None:
-        secrets = _get_llmaven_secrets(env_file)
+        secrets = _get_llmoxie_secrets(env_file)
         token_url = secrets.get("keycloak-token-url")
         client_secret = secrets.get("keycloak-cli-client-secret")
         if not token_url and not client_secret:
             return None
         if not token_url:
-            _fail_extract("Missing: LLMAVEN_SECRETS_KEYCLOAK_TOKEN_URL")
+            _fail_extract("Missing: LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL")
         if not client_secret:
-            _fail_extract("Missing: LLMAVEN_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET")
+            _fail_extract("Missing: LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET")
         if not token_url.lower().startswith("https://"):
             # The client secret is posted to this URL; the message does not
             # repeat it, since it may carry credentials.
@@ -1274,16 +1308,15 @@ def cancel(
 
     Examples:
         Cancel in-progress operation:
-            llmaven infra cancel
+            llmoxie infra cancel
 
         Cancel operation for specific config:
-            llmaven infra cancel --config llmaven-config.staging.yaml
+            llmoxie infra cancel --config llmoxie-config.staging.yaml
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy import DeploymentError, cancel_stack_operation
 
-    config_path = Path(config) if config else Path("llmaven-config.yaml")
+    config_path = _default_config_path(config)
 
     try:
         cancel_stack_operation(config_path=config_path)
@@ -1366,7 +1399,7 @@ def loadtest(
 ) -> None:
     """Load test the LiteLLM proxy using historical requests.
 
-    Reads LLMAVEN_SECRETS_LITELLM_BASE_URL and LLMAVEN_SECRETS_LITELLM_MASTER_KEY
+    Reads LLMOXIE_SECRETS_LITELLM_BASE_URL and LLMOXIE_SECRETS_LITELLM_MASTER_KEY
     from the environment (or --env-file).  Only Anthropic Messages entries
     (call_type 'anthropic_messages') are replayed, each exactly once, to the
     proxy's /v1/messages endpoint with --model substituted.  Failed responses,
@@ -1375,10 +1408,10 @@ def loadtest(
 
     Examples:
         Quick smoke test with 10 workers:
-            llmaven infra loadtest requests.jsonl --model claude-haiku-4-5-20251001 --workers 10
+            llmoxie infra loadtest requests.jsonl --model claude-haiku-4-5-20251001 --workers 10
 
         Higher concurrency with results appended to a CSV:
-            llmaven infra loadtest requests.jsonl \\
+            llmoxie infra loadtest requests.jsonl \\
                 --model claude-haiku-4-5-20251001 \\
                 --workers 150 --output results.csv --env-file .env
     """
@@ -1471,7 +1504,7 @@ def loadtest(
 @backup_infra_app.command(name="deploy")
 def backup_infra_deploy(
     config: str | None = typer.Option(
-        "llmaven-backup-config.yaml",
+        None,
         "--config",
         "-c",
         help="Path to backup configuration file",
@@ -1499,19 +1532,18 @@ def backup_infra_deploy(
 
     Examples:
         Preview deployment:
-            llmaven backup-infra deploy --preview
+            llmoxie backup-infra deploy --preview
 
         Deploy with auto-approval:
-            llmaven backup-infra deploy --yes
+            llmoxie backup-infra deploy --yes
 
         Deploy with explicit config path:
-            llmaven backup-infra deploy --config llmaven-backup-config.yaml
+            llmoxie backup-infra deploy --config llmoxie-backup-config.yaml
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy_backup import DeploymentError, deploy_backup_storage
 
-    config_path = Path(config)
+    config_path = _default_backup_config_path(config)
 
     try:
         deploy_backup_storage(
@@ -1530,7 +1562,7 @@ def backup_infra_deploy(
 @backup_infra_app.command(name="output")
 def backup_infra_output(
     config: str | None = typer.Option(
-        "llmaven-backup-config.yaml",
+        None,
         "--config",
         "-c",
         help="Path to backup configuration file",
@@ -1556,16 +1588,15 @@ def backup_infra_output(
 
     Examples:
         Retrieve the storage connection string:
-            llmaven backup-infra output \\
-              --config llmaven-backup-config.yaml \\
+            llmoxie backup-infra output \\
+              --config llmoxie-backup-config.yaml \\
               --secret backup_storage_connection_string
 
         Capture into an environment variable:
-            export BACKUP_STORAGE_CONNECTION_STRING=$(llmaven backup-infra output \\
-              --config llmaven-backup-config.yaml \\
+            export BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\
+              --config llmoxie-backup-config.yaml \\
               --secret backup_storage_connection_string)
     """
-    from pathlib import Path
 
     from llmoxie.deployment.deploy_backup import (
         DeploymentError,
@@ -1581,7 +1612,7 @@ def backup_infra_output(
         console_err.print("[red]✗[/red] --secret and --name are mutually exclusive.")
         raise typer.Exit(code=1)
 
-    config_path = Path(config)
+    config_path = _default_backup_config_path(config)
     output_name = secret if secret is not None else name
     reveal = secret is not None
 
@@ -1603,15 +1634,21 @@ def backup_infra_output(
 
 @app.command()
 def version() -> None:
-    """Display the LLMaven version."""
+    """Display the LLMoxie version."""
     from llmoxie import __version__
 
-    console.print(f"LLMaven version {__version__}")
+    console.print(f"LLMoxie version {__version__}")
 
 
 def main() -> None:
     """Entry point for the CLI."""
     app()
+
+
+def legacy_main() -> None:
+    """Entry point for the deprecated `llmaven` command."""
+    typer.echo("The `llmaven` command is deprecated; use `llmoxie` instead.", err=True)
+    main()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Configuration loader for LLMaven deployment.
 
-This module handles loading and parsing llmaven-config.yaml files.
+This module handles loading and parsing llmoxie-config.yaml files.
 """
 
 from pathlib import Path
@@ -21,7 +21,7 @@ def load_config(config_path: str | Path) -> LLMoxieConfig:
     """Load and validate configuration from YAML file.
 
     Args:
-        config_path: Path to llmaven-config.yaml file
+        config_path: Path to llmoxie-config.yaml file
 
     Returns:
         Validated LLMoxieConfig object
@@ -68,7 +68,7 @@ def load_config_dict(config_path: str | Path) -> dict:
     """Load configuration as dictionary without validation.
 
     Args:
-        config_path: Path to llmaven-config.yaml file
+        config_path: Path to llmoxie-config.yaml file
 
     Returns:
         Configuration dictionary
@@ -142,7 +142,7 @@ def update_config_fields(config_path: str | Path, updates: dict[str, str]) -> No
     rather than creating new keys, so user settings are never silently added to.
 
     Args:
-        config_path: Path to llmaven-config.yaml file
+        config_path: Path to llmoxie-config.yaml file
         updates: Dictionary mapping dotted field paths to new values
                  (e.g., {'azure.resource_group': 'rg-name'})
 
@@ -151,7 +151,7 @@ def update_config_fields(config_path: str | Path, updates: dict[str, str]) -> No
             or file operations fail.
 
     Example:
-        update_config_fields('/path/to/llmaven-config.yaml', {
+        update_config_fields('/path/to/llmoxie-config.yaml', {
             'azure.resource_group': 'rg-llmaven-westus',
             'project.pulumi_state_store': 'pulumistate'
         })

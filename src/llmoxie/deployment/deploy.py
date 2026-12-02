@@ -1,6 +1,6 @@
 """Deploy LLMaven infrastructure to Azure.
 
-This module provides the implementation for the 'llmaven deploy' command.
+This module provides the implementation for the 'llmoxie deploy' command.
 Uses Pulumi Automation API for programmatic infrastructure deployment.
 """
 
@@ -722,7 +722,7 @@ def deploy_infrastructure(
             if expect_no_changes:
                 _raise_if_changes(preview_result.change_summary)
             print("To deploy, run:")
-            print(f"  llmaven infra deploy --config {config_path}")
+            print(f"  llmoxie infra deploy --config {config_path}")
         else:
             if expect_no_changes:
                 # stack.up() runs with --skip-preview, so its expect_no_changes
@@ -824,7 +824,7 @@ def deploy_infrastructure(
 
             print("Next steps:")
             print(
-                f"  1. Check deployment status: llmaven status --config {config_path}"
+                f"  1. Check deployment status: llmoxie status --config {config_path}"
             )
             print("  2. View resources in Azure Portal")
             print("  3. Access your services via the URLs shown above")
@@ -1010,15 +1010,15 @@ def refresh_infrastructure(
         print("Stack state has been updated from actual cloud resources.")
         print()
         print("Next steps:")
-        print(f"  1. Check deployment status: llmaven status --config {config_path}")
-        print("  2. If drift detected, run: llmaven deploy to reconcile")
+        print(f"  1. Check deployment status: llmoxie status --config {config_path}")
+        print("  2. If drift detected, run: llmoxie deploy to reconcile")
         print()
 
     except auto.errors.StackNotFoundError:
         print("⚠️  Stack not found")
         print()
         print("Deploy infrastructure first:")
-        print(f"  llmaven deploy --config {config_path}")
+        print(f"  llmoxie deploy --config {config_path}")
     except auto.errors.CommandError as e:
         raise DeploymentError(f"Pulumi refresh failed: {e}")
     except Exception as e:
@@ -1086,7 +1086,7 @@ def cancel_stack_operation(config_path: Path) -> None:
             print("Note: The operation may take a moment to fully stop.")
             print()
             print("Next steps:")
-            print(f"  1. Check stack status: llmaven status --config {config_path}")
+            print(f"  1. Check stack status: llmoxie status --config {config_path}")
             print("  2. If needed, retry the operation")
             print()
         except Exception as e:
@@ -1104,7 +1104,7 @@ def cancel_stack_operation(config_path: Path) -> None:
         print("⚠️  Stack not found")
         print()
         print("Deploy infrastructure first:")
-        print(f"  llmaven deploy --config {config_path}")
+        print(f"  llmoxie deploy --config {config_path}")
     except auto.errors.CommandError as e:
         raise DeploymentError(f"Failed to cancel stack operation: {e}")
     except Exception as e:
@@ -1162,7 +1162,7 @@ def show_deployment_status(config_path: Path) -> None:
             print("⚠️  No deployment found or stack has no outputs")
             print()
             print("Deploy infrastructure first:")
-            print(f"  llmaven deploy --config {config_path}")
+            print(f"  llmoxie deploy --config {config_path}")
             return
 
         print("Deployment Outputs:")
@@ -1199,7 +1199,7 @@ def show_deployment_status(config_path: Path) -> None:
         print("⚠️  Stack not found")
         print()
         print("Deploy infrastructure first:")
-        print(f"  llmaven deploy --config {config_path}")
+        print(f"  llmoxie deploy --config {config_path}")
     except auto.errors.CommandError as e:
         raise DeploymentError(f"Failed to get stack status: {e}")
     except Exception as e:

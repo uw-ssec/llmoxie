@@ -1,7 +1,7 @@
 """Secrets Manager - Orchestrates complete secrets lifecycle.
 
 This module orchestrates the complete secrets management workflow:
-1. Read user-provided secrets from LLMAVEN_SECRETS_* environment variables
+1. Read user-provided secrets from LLMOXIE_SECRETS_* environment variables
 2. Generate auto-managed secrets (DB passwords, connection strings)
 3. Store all secrets in Azure Key Vault
 4. Provide secret references for Container Apps
@@ -16,7 +16,7 @@ from ..config.schema import LLMoxieConfig
 from ..utils.secrets import build_mlflow_tracking_uri, build_postgres_connection_string
 from .key_vault import (
     create_secret,
-    get_llmaven_secrets_from_env,
+    get_llmoxie_secrets_from_env,
     get_main_vault_secrets_from_env,
 )
 
@@ -80,7 +80,7 @@ class SecretsManager:
 
     def create_user_provided_secrets(self) -> dict[str, azure_native.keyvault.Secret]:
         """
-        Create Key Vault secrets from LLMAVEN_SECRETS_* environment variables.
+        Create Key Vault secrets from LLMOXIE_SECRETS_* environment variables.
 
         Returns:
             Dictionary mapping secret names to Secret resources
@@ -89,7 +89,7 @@ class SecretsManager:
 
         if not env_secrets:
             pulumi.log.warn(
-                "⚠ No LLMAVEN_SECRETS_* environment variables found. "
+                "⚠ No LLMOXIE_SECRETS_* environment variables found. "
                 "User-provided secrets (API keys, etc.) will not be available."
             )
 
@@ -123,7 +123,7 @@ class SecretsManager:
             PostgreSQL admin password (as Pulumi Output)
         """
         # Check if user provided a password via environment variable
-        env_secrets = get_llmaven_secrets_from_env()
+        env_secrets = get_llmoxie_secrets_from_env()
         if (
             "db-admin-password" in env_secrets
             or "postgresql-admin-password" in env_secrets
@@ -347,7 +347,7 @@ class SecretsManager:
         """
         Get the Key Vault secret holding the backup storage connection string.
 
-        LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING, the default source,
+        LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING, the default source,
         already created this secret in create_user_provided_secrets, so reuse it
         rather than registering a second owner of the same secret. If that
         variable is set alongside a different source, refuse to guess which
@@ -363,11 +363,11 @@ class SecretsManager:
         existing = self.user_secrets.get(BACKUP_STORAGE_SECRET_NAME)
         if existing is not None:
             if (
-                get_llmaven_secrets_from_env()[BACKUP_STORAGE_SECRET_NAME]
+                get_llmoxie_secrets_from_env()[BACKUP_STORAGE_SECRET_NAME]
                 != connection_string
             ):
                 raise ValueError(
-                    "LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING and "
+                    "LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING and "
                     f"{source_env_var} hold different values. Unset one of them."
                 )
             return existing

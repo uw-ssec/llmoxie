@@ -20,7 +20,7 @@ from ..infrastructure.config.schema import (
     LLMoxieConfig,
     foundry_secret_collisions,
 )
-from ..infrastructure.utils.secrets import get_llmaven_secrets
+from ..infrastructure.utils.secrets import get_llmoxie_secrets
 
 
 class ValidationError(Exception):
@@ -217,16 +217,16 @@ def check_secrets(
     all_secrets_found = True
 
     # Get available secrets from environment
-    available_secrets = get_llmaven_secrets(env_file_path)
+    available_secrets = get_llmoxie_secrets(env_file_path)
 
     if available_secrets:
         messages.append(
-            f"Found {len(available_secrets)} LLMAVEN_SECRETS_* environment variables:"
+            f"Found {len(available_secrets)} LLMOXIE_SECRETS_* environment variables:"
         )
         for secret_name in sorted(available_secrets.keys()):
             messages.append(f"  ✓ {secret_name}")
     else:
-        messages.append("⚠️  No LLMAVEN_SECRETS_* environment variables found")
+        messages.append("⚠️  No LLMOXIE_SECRETS_* environment variables found")
 
     # Check required secrets for MLflow
     if config.mlflow and config.mlflow.enabled:
@@ -247,7 +247,7 @@ def check_secrets(
 
             if secret_name not in available_secrets:
                 env_var_name = (
-                    f"LLMAVEN_SECRETS_{secret_name.upper().replace('-', '_')}"
+                    f"LLMOXIE_SECRETS_{secret_name.upper().replace('-', '_')}"
                 )
                 messages.append(f"  ✗ Missing: {secret_name} (set {env_var_name})")
                 all_secrets_found = False
@@ -272,7 +272,7 @@ def check_secrets(
 
             if secret_name not in available_secrets:
                 env_var_name = (
-                    f"LLMAVEN_SECRETS_{secret_name.upper().replace('-', '_')}"
+                    f"LLMOXIE_SECRETS_{secret_name.upper().replace('-', '_')}"
                 )
                 messages.append(f"  ✗ Missing: {secret_name} (set {env_var_name})")
                 all_secrets_found = False
@@ -302,7 +302,7 @@ def check_secrets(
     if collisions:
         all_secrets_found = False
         for secret_name in collisions:
-            env_var_name = f"LLMAVEN_SECRETS_{secret_name.upper().replace('-', '_')}"
+            env_var_name = f"LLMOXIE_SECRETS_{secret_name.upper().replace('-', '_')}"
             messages.append(
                 f"  ✗ {secret_name} is managed by the stack when foundry.enabled; "
                 f"unset {env_var_name}"
@@ -320,13 +320,13 @@ def check_secrets(
         messages.append("")
         messages.append("Set missing secrets as environment variables:")
         messages.append(
-            '  export LLMAVEN_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"'
+            '  export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"'
         )
         messages.append(
-            '  export LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"'
+            '  export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"'
         )
         messages.append(
-            '  export LLMAVEN_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"'
+            '  export LLMOXIE_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"'
         )
 
     return all_secrets_found, messages

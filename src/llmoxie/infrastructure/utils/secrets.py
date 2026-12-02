@@ -16,6 +16,51 @@ from pathlib import Path
 import pulumi
 from pulumi import Output
 
+SECRETS_PREFIX = "LLMOXIE_SECRETS_"
+# Deprecated: still read for one release so existing .env files and shells keep
+# working (#187). Removing the alias means deleting this, the prefix tuple in
+# load_env_file, and adopt_legacy_secret_env.
+LEGACY_SECRETS_PREFIX = "LLMAVEN_SECRETS_"
+
+# Old-prefix names already warned about in this process, so each warns once.
+_warned_legacy_names: set[str] = set()
+
+
+class SecretPrefixConflictError(ValueError):
+    """The same secret is set under both prefixes with different values."""
+
+
+def adopt_legacy_secret_env(environ=os.environ) -> None:
+    """Copy LLMAVEN_SECRETS_* values to LLMOXIE_SECRETS_*, which the code reads.
+
+    The old variables stay set. A secret set under both prefixes must have the
+    same value; otherwise this raises rather than pick one, since a stale old
+    value would silently win or lose. Warns once per old name, never with values.
+
+    Raises:
+        SecretPrefixConflictError: If both prefixes hold different values.
+    """
+    legacy_keys = sorted(k for k in environ if k.startswith(LEGACY_SECRETS_PREFIX))
+    conflicts = []
+    for key in legacy_keys:
+        new_key = SECRETS_PREFIX + key[len(LEGACY_SECRETS_PREFIX) :]
+        if new_key not in environ:
+            environ[new_key] = environ[key]
+        elif environ[new_key] != environ[key]:
+            conflicts.append(f"{new_key} and {key}")
+    if conflicts:
+        raise SecretPrefixConflictError(
+            "These secrets are set under both prefixes with different values; "
+            f"remove the old {LEGACY_SECRETS_PREFIX}* one: " + ", ".join(conflicts)
+        )
+    unwarned = [k for k in legacy_keys if k not in _warned_legacy_names]
+    if unwarned:
+        _warned_legacy_names.update(unwarned)
+        pulumi.log.warn(
+            f"{LEGACY_SECRETS_PREFIX}* is deprecated; rename to {SECRETS_PREFIX}*: "
+            + ", ".join(unwarned)
+        )
+
 
 def generate_secure_password(
     length: int = 32,
@@ -165,7 +210,7 @@ def validate_environment_secrets(
         Tuple of (all_present, found_secrets, missing_secrets)
 
     Example:
-        >>> os.environ["LLMAVEN_SECRETS_API_KEY"] = "test123"
+        >>> os.environ["LLMOXIE_SECRETS_API_KEY"] = "test123"
         >>> validate_environment_secrets(["api-key"])
         (True, ['api-key'], [])
     """
@@ -190,7 +235,7 @@ def load_env_file(env_file_path: Path | None = None) -> None:
     """
     Load environment variables from a .env file.
 
-    This function reads a .env file and loads any LLMAVEN_SECRETS_* variables
+    This function reads a .env file and loads any LLMOXIE_SECRETS_* variables
     into the environment. It does not override existing environment variables.
 
     Args:
@@ -198,7 +243,7 @@ def load_env_file(env_file_path: Path | None = None) -> None:
 
     Example:
         >>> load_env_file(Path(".env"))
-        # Loads all LLMAVEN_SECRETS_* variables from .env file
+        # Loads all LLMOXIE_SECRETS_* variables from .env file
     """
     if env_file_path is None:
         return
@@ -219,12 +264,12 @@ def load_env_file(env_file_path: Path | None = None) -> None:
     # Load the .env file
     env_vars = dotenv_values(env_file_path)
 
-    # Only set LLMAVEN_SECRETS_* variables, and don't override existing ones
-    prefix = "LLMAVEN_SECRETS_"
+    # Only set secret variables (either prefix), and don't override existing ones
+    prefixes = (SECRETS_PREFIX, LEGACY_SECRETS_PREFIX)
     loaded_count = 0
 
     for key, value in env_vars.items():
-        if key.startswith(prefix) and value is not None:
+        if key.startswith(prefixes) and value is not None:
             # Only set if not already in environment (env vars take precedence)
             if key not in os.environ:
                 os.environ[key] = value
@@ -236,11 +281,12 @@ def load_env_file(env_file_path: Path | None = None) -> None:
                 )
 
     pulumi.log.info(f"✓ Loaded {loaded_count} secrets from {env_file_path}")
+    adopt_legacy_secret_env(os.environ)
 
 
-def get_llmaven_secrets(env_file_path: Path | None = None) -> dict[str, str]:
+def get_llmoxie_secrets(env_file_path: Path | None = None) -> dict[str, str]:
     """
-    Get all LLMAVEN_SECRETS_* environment variables.
+    Get all LLMOXIE_SECRETS_* environment variables.
 
     Optionally loads secrets from a .env file first, then reads from environment.
     Environment variables take precedence over .env file values.
@@ -252,11 +298,11 @@ def get_llmaven_secrets(env_file_path: Path | None = None) -> dict[str, str]:
         Dictionary mapping secret names (kebab-case) to values
 
     Example:
-        >>> os.environ["LLMAVEN_SECRETS_API_KEY"] = "test123"
-        >>> get_llmaven_secrets()
+        >>> os.environ["LLMOXIE_SECRETS_API_KEY"] = "test123"
+        >>> get_llmoxie_secrets()
         {'api-key': 'test123'}
 
-        >>> get_llmaven_secrets(Path(".env"))
+        >>> get_llmoxie_secrets(Path(".env"))
         # Loads secrets from .env file first, then from environment
     """
     # Load from .env file if provided
@@ -264,7 +310,7 @@ def get_llmaven_secrets(env_file_path: Path | None = None) -> dict[str, str]:
         load_env_file(env_file_path)
 
     secrets = {}
-    prefix = "LLMAVEN_SECRETS_"
+    prefix = "LLMOXIE_SECRETS_"
 
     for key, value in os.environ.items():
         if key.startswith(prefix):
@@ -285,21 +331,21 @@ def transform_secret_name_to_env_var(secret_name: str) -> str:
     Transformation rules:
     1. Convert to uppercase
     2. Replace hyphens with underscores
-    3. Add LLMAVEN_SECRETS_ prefix
+    3. Add LLMOXIE_SECRETS_ prefix
 
     Args:
         secret_name: Key Vault secret name (e.g., litellm-master-key)
 
     Returns:
-        Environment variable name (e.g., LLMAVEN_SECRETS_LITELLM_MASTER_KEY)
+        Environment variable name (e.g., LLMOXIE_SECRETS_LITELLM_MASTER_KEY)
 
     Example:
         >>> transform_secret_name_to_env_var("litellm-master-key")
-        'LLMAVEN_SECRETS_LITELLM_MASTER_KEY'
+        'LLMOXIE_SECRETS_LITELLM_MASTER_KEY'
         >>> transform_secret_name_to_env_var("azure-openai-api-key")
-        'LLMAVEN_SECRETS_AZURE_OPENAI_API_KEY'
+        'LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY'
     """
-    return f"LLMAVEN_SECRETS_{secret_name.upper().replace('-', '_')}"
+    return f"LLMOXIE_SECRETS_{secret_name.upper().replace('-', '_')}"
 
 
 def check_for_placeholder_secrets() -> list[tuple[str, str]]:
@@ -334,7 +380,7 @@ def check_for_placeholder_secrets() -> list[tuple[str, str]]:
     ]
 
     placeholders_found = []
-    prefix = "LLMAVEN_SECRETS_"
+    prefix = "LLMOXIE_SECRETS_"
 
     for key, value in os.environ.items():
         if key.startswith(prefix):
@@ -356,7 +402,7 @@ def get_required_secrets_for_config(config_dict: dict) -> set[str]:
     via environment variables (excludes auto-generated secrets).
 
     Args:
-        config_dict: Configuration dictionary (parsed from llmaven-config.yaml)
+        config_dict: Configuration dictionary (parsed from llmoxie-config.yaml)
 
     Returns:
         Set of required secret names (in Key Vault format)
