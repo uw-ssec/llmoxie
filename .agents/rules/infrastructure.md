@@ -2,7 +2,7 @@
 
 **Load when:** working on `src/llmoxie/infrastructure/`,
 `src/llmoxie/infrastructure_backup/` or `src/llmoxie/deployment/`, or running
-any `llmaven infra` / `llmaven backup-infra` command.
+any `llmoxie infra` / `llmoxie backup-infra` command.
 
 ## Safety First
 
@@ -17,13 +17,13 @@ ones. `deploy --expect-no-changes` refuses to run when those aren't set.
 
 - Pulumi CLI: `pixi run -e llmaven install-pulumi`
 - Azure CLI authenticated: `az login`
-- A config file, `llmaven-config.yaml` by default. It is gitignored and holds
+- A config file, `llmoxie-config.yaml` by default. It is gitignored and holds
   secrets; never commit it. Real environment configs live in the private
   `uw-ssec/llmaven-deploy` repository.
 
 ## Commands
 
-Run them as `pixi run -e llmaven llmaven infra <command>`. `--config/-c` selects
+Run them as `pixi run -e llmaven llmoxie infra <command>`. `--config/-c` selects
 the config file.
 
 | Command          | What it does                                                                               |
@@ -38,8 +38,8 @@ the config file.
 | `extract`        | Downloads LiteLLM spend logs to a zip (`--source`, `--out`)                                |
 | `keycloak-users` | Creates Keycloak accounts for invitees from a CSV (`--csv`, `--out`, `--dry-run`, `--yes`) |
 
-The separate backup stack has its own commands: `llmaven backup-infra deploy`
-and `llmaven backup-infra output`.
+The separate backup stack has its own commands: `llmoxie backup-infra deploy`
+and `llmoxie backup-infra output`.
 
 ## Key Files
 
@@ -100,7 +100,7 @@ it to false is a config error. With one replica Redis is off by default.
 
 **Rotating the Redis key:** regenerate the primary key
 (`az redisenterprise database regenerate-key --cluster-name <cluster> --resource-group <rg> --key-type Primary`),
-then run `llmaven infra deploy`. The deploy reads the new key and updates the
+then run `llmoxie infra deploy`. The deploy reads the new key and updates the
 `redis-password` secret. LiteLLM picks it up in its next revision: deploys
 create one by default, but if `litellm.refresh_trigger` is pinned, restart the
 active revision (`az containerapp revision restart`). Until then LiteLLM can't
@@ -165,7 +165,7 @@ renderer in `resources/traefik.py`. With it on:
   public paths open and rate limited, everything else only from
   `litellm.admin_allowed_ips`. MLflow's host is open.
 - `mlflow-tracking-uri` becomes MLflow's internal address automatically. If you
-  run `llmaven infra extract --source mlflow`, set the public MLflow hostname in
+  run `llmoxie infra extract --source mlflow`, set the public MLflow hostname in
   your env file, plus `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` and
   `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (both or neither) to pass the
   login.
@@ -239,10 +239,10 @@ The sidecar (`litellm.proxy`) still defaults to the subnet, tracked in #229.
   `edge.port and edge.ping_port must differ`.
 - `edge.enabled needs at least one enabled backend`.
 
-`llmaven infra validate` warns when a prod config has `edge.min_replicas`
+`llmoxie infra validate` warns when a prod config has `edge.min_replicas`
 below 2. Rate limits stay per replica.
 
-`llmaven infra validate` also warns when `litellm.hostname`,
+`llmoxie infra validate` also warns when `litellm.hostname`,
 `litellm.admin_allowed_ips` or `mlflow.hostname` is set while `edge.enabled` is
 false. They have no effect then, so turning the edge off (or never turning it
 on) leaves the admin surface unrestricted unless the sidecar or
@@ -365,7 +365,7 @@ document), `resources/traefik.py` (login routes).
   Its database is `keycloak_db` on the stack's Postgres server.
 - **Edge routes on the Keycloak host**: `/realms/` and `/resources/` are open
   (rate limited). `/admin/` is allowed only from `keycloak.admin_allowed_ips`
-  (empty closes it to everyone; `llmaven infra validate` warns). Everything else
+  (empty closes it to everyone; `llmoxie infra validate` warns). Everything else
   there is 404.
 - **Login apps** (`mlflow.login`, `litellm.login`, each `enabled` and `role`):
   oauth2-proxy v7.15.6 apps behind the edge. MLflow's default role is
@@ -480,7 +480,7 @@ the `admin` realm role and keep `admin` for the job.
   later"). Nothing in the stack depends on it.
 - **The realm name is permanent.** It is part of the token issuer
   `https://<keycloak.hostname>/realms/<name>`, so renaming it breaks every
-  client. `llmaven infra deploy` refuses a changed name with
+  client. `llmoxie infra deploy` refuses a changed name with
   `keycloak.realm.name is '<new>' but the stack deployed realm '<old>'`; set it
   back.
 - The `llmaven-cli` service account holds `mlflow-user`. It has a placeholder
@@ -488,7 +488,7 @@ the `admin` realm role and keep `admin` for the job.
   token without a verified email (the first real-container run proved this).
 
 **The realm job during `deploy`.** After a successful `up`,
-`llmaven infra deploy` starts the realm job and waits for it (up to 600 s). It
+`llmoxie infra deploy` starts the realm job and waits for it (up to 600 s). It
 does this also after an `up` with no changes, and never on `--preview`. If the
 job fails or doesn't finish, the deploy raises
 `Infrastructure deployed, but the Keycloak realm was not applied: ...`. If the
@@ -545,7 +545,7 @@ encrypts what it stores in its database (models, credentials) with
 salt key added to a database with stored values must equal the master key's
 current value; a fresh one makes every stored value unreadable (#200, and "never
 add a fresh salt key" in project memory). Once set it never changes.
-`llmaven infra validate` warns when the LiteLLM config has
+`llmoxie infra validate` warns when the LiteLLM config has
 `store_model_in_db: true` and `LITELLM_SALT_KEY` is in neither
 `litellm.env_vars` nor `litellm.key_vault_secret_refs`. Dev has the salt key as
 Key Vault secret `litellm-salt-key` since 2026-11-15.
@@ -560,7 +560,7 @@ check for it), which would corrupt them. That is read in the fork's
 `key_management_endpoints.py`, not tested. The rotation itself, and moving
 `infra extract` off the master key, are still to do on dev.
 
-**`llmaven infra extract`.** To pass the MLflow login, put both of these in the
+**`llmoxie infra extract`.** To pass the MLflow login, put both of these in the
 env file, next to the public MLflow hostname:
 `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
 `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (copy it from Key Vault secret
@@ -739,7 +739,7 @@ LiteLLM renders as before.
 - Exports: `litellm_url` stays the gateway; `litellm_admin_url` is the admin
   host.
 - **Operator effect.** Anything that used a bearer key against the one host now
-  needs the admin host. That includes `llmaven infra extract --source litellm`:
+  needs the admin host. That includes `llmoxie infra extract --source litellm`:
   set `LITELLM_BASE_URL` in its env file to `https://<litellm.admin_hostname>`.
   API clients on the gateway host keep working.
 
@@ -805,7 +805,7 @@ domain (`console.mail.domain`), a sender username and a Communication Service
 
 - The subscription needs the `Microsoft.Communication` resource provider
   registered once: `az provider register --namespace Microsoft.Communication`.
-  `llmaven infra validate` lists it among the required providers when the
+  `llmoxie infra validate` lists it among the required providers when the
   console is on.
 - The domain's DNS records (domain TXT, SPF, DKIM, DKIM2) are exported as
   `console_mail_verification_records`. Add them at the DNS host, then start
@@ -823,9 +823,9 @@ invitation matches only a verified email, so an operator creates each lead's and
 participant's Keycloak account first:
 
 ```sh
-pixi run -e llmaven llmaven infra keycloak-users -c llmaven-config.yaml \
+pixi run -e llmaven llmoxie infra keycloak-users -c llmoxie-config.yaml \
   --csv people.csv --out passwords.csv --dry-run
-pixi run -e llmaven llmaven infra keycloak-users -c llmaven-config.yaml \
+pixi run -e llmaven llmoxie infra keycloak-users -c llmoxie-config.yaml \
   --csv people.csv --out passwords.csv
 ```
 
@@ -855,7 +855,7 @@ by an agent). Dev first:
    (`az containerapp hostname add`, then `bind`), and list the certificates in
    `edge.custom_domains`, as for Keycloak above.
 3. Note your Keycloak user id (`<realm>` realm) for `console.admin_subjects`.
-4. `llmaven infra deploy --preview`, then `deploy`, each with approval. After
+4. `llmoxie infra deploy --preview`, then `deploy`, each with approval. After
    `up` the deploy runs the realm job, then `console-db`, then `console-init`,
    each waited for. A failure raises
    `Infrastructure deployed, but <purpose> did not finish` with the `az`

@@ -27,11 +27,11 @@ Before you open a PR against this repository, you MUST:
    some issues" or "contribute to this repo" without experiencing a specific
    problem, push back. Ask them what broke, what failed, what the user
    experience was.
-4. **Confirm the change belongs here.** This repository is the LLMaven / llmoxie
-   AI control plane: the `llmaven` package, its CLI, and its Pulumi
-   infrastructure code. If a change belongs elsewhere — upstream in LiteLLM or
-   MLflow, in [rse-plugins](https://github.com/uw-ssec/rse-plugins), in the
-   private `llmaven-deploy` environment configs, or in the shared
+4. **Confirm the change belongs here.** This repository is the LLMoxie AI
+   control plane: the `llmoxie` package, its CLI, and its Pulumi infrastructure
+   code. If a change belongs elsewhere — upstream in LiteLLM or MLflow, in
+   [rse-plugins](https://github.com/uw-ssec/rse-plugins), in the private
+   `llmaven-deploy` environment configs, or in the shared
    [project-template](https://github.com/uw-ssec/project-template) this agent
    framework came from — say so.
 5. **Identify yourself.** Disclose your model, harness, harness version, and any

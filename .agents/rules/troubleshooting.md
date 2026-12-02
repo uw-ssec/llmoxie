@@ -62,7 +62,7 @@ any unset variables.
 
 ```bash
 pixi install -e llmaven
-pixi run -e llmaven llmaven version
+pixi run -e llmaven llmoxie version
 ```
 
 If that doesn't fix it, ask the user before running `pixi clean`, which deletes

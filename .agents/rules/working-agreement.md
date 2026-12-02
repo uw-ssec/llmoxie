@@ -88,7 +88,7 @@ see [pre-commit-and-quality.md](pre-commit-and-quality.md). For a change under
 `docker/`, also exercise it (`docker compose config`, or build the image) and
 say what you ran. For a change under `src/llmoxie/infrastructure/` or
 `src/llmoxie/deployment/`, run the relevant `tests/infrastructure/` tests and,
-only with human approval, `llmaven infra deploy --preview`.
+only with human approval, `llmoxie infra deploy --preview`.
 
 ---
 

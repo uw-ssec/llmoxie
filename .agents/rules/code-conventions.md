@@ -11,7 +11,7 @@ style question.
 | Classes           | `PascalCase`       | `LanguageModel`, `QdrantManager`         |
 | Functions/methods | `snake_case`       | `retrieve_docs()`, `perform_retrieval()` |
 | Constants         | `UPPER_SNAKE_CASE` | `MODEL_INSTANCES`                        |
-| Config files      | `kebab-case.yaml`  | `llmaven-config.yaml`                    |
+| Config files      | `kebab-case.yaml`  | `llmoxie-config.yaml`                    |
 
 ## Style
 
