@@ -7,19 +7,19 @@ from unittest.mock import patch
 import pulumi
 import pytest
 
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     KEYCLOAK_APP_SUFFIX,
-    LLMavenConfig,
+    LLMoxieConfig,
     container_app_name,
     is_reserved_realm_env,
     realm_job_name,
 )
-from llmaven.infrastructure.resources import container_apps, keycloak
-from llmaven.infrastructure.resources.keycloak_realm import (
+from llmoxie.infrastructure.resources import container_apps, keycloak
+from llmoxie.infrastructure.resources.keycloak_realm import (
     CLIENT_SECRET_ENV,
     render_realm_document,
 )
-from llmaven.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
+from llmoxie.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
 
 from .test_edge_app import _isolated_mocks
 
@@ -35,12 +35,12 @@ def _mocks():
         yield
 
 
-def _config(mlflow_login=True, litellm_login=True, **realm) -> LLMavenConfig:
+def _config(mlflow_login=True, litellm_login=True, **realm) -> LLMoxieConfig:
     domains = [
         {"name": n, "certificate_name": f"cert-{i}"}
         for i, n in enumerate(("ai.example.org", "mlflow.example.org", AUTH_HOST))
     ]
-    return LLMavenConfig.model_validate(
+    return LLMoxieConfig.model_validate(
         {
             "networking": {
                 "vnet_address_space": "172.16.0.0/16",
@@ -77,7 +77,7 @@ KEY_VAULT = SimpleNamespace(
 )
 
 
-def _create_app(config: LLMavenConfig) -> dict:
+def _create_app(config: LLMoxieConfig) -> dict:
     captured: dict = {}
 
     @pulumi.runtime.test
@@ -114,7 +114,7 @@ def _create_app(config: LLMavenConfig) -> dict:
     return captured
 
 
-def _create_job(config: LLMavenConfig) -> dict:
+def _create_job(config: LLMoxieConfig) -> dict:
     captured: dict = {}
 
     @pulumi.runtime.test

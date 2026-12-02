@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmaven.deployment import deploy, deploy_backup
-from llmaven.deployment.deploy import DeploymentError
+from llmoxie.deployment import deploy, deploy_backup
+from llmoxie.deployment.deploy import DeploymentError
 
 SUB = "11111111-1111-1111-1111-111111111111"
 OTHER_SUB = "22222222-2222-2222-2222-222222222222"

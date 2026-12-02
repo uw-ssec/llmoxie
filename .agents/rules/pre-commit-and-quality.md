@@ -114,7 +114,7 @@ Commits and PR titles follow
 | `infra`     | Pulumi infrastructure                     |
 | `cli`       | Command-line interface                    |
 | `docker`    | Local stack and service images            |
-| `data`      | Request-log tooling (`src/llmaven/data/`) |
+| `data`      | Request-log tooling (`src/llmoxie/data/`) |
 | `knowledge` | OKF project memory                        |
 | `docs`      | Documentation                             |
 | `ci`        | CI workflows                              |

@@ -7,18 +7,18 @@ import ast
 import pytest
 import yaml
 
-from llmaven.infrastructure import resources
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure import resources
+from llmoxie.infrastructure.config.schema import (
     KEYCLOAK_APP_SUFFIX,
     LITELLM_LOGIN_APP_SUFFIX,
     MLFLOW_LOGIN_APP_SUFFIX,
     container_app_name,
     realm_job_name,
 )
-from llmaven.infrastructure.resources import SecretsManager
-from llmaven.infrastructure.resources import keycloak as keycloak_module
-from llmaven.infrastructure.resources.helpers import SSO_ONLY_LOGIN_SETTING
-from llmaven.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
+from llmoxie.infrastructure.resources import SecretsManager
+from llmoxie.infrastructure.resources import keycloak as keycloak_module
+from llmoxie.infrastructure.resources.helpers import SSO_ONLY_LOGIN_SETTING
+from llmoxie.infrastructure.resources.secrets_manager import KEYCLOAK_SECRET_NAMES
 
 from . import PINNED_KEYCLOAK_IMAGE
 from .test_edge_program import EDGE, _run, _with_edge

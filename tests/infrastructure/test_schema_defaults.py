@@ -1,8 +1,8 @@
-"""Regression tests for default construction of LLMavenConfig.
+"""Regression tests for default construction of LLMoxieConfig.
 
-Covers https://github.com/uw-ssec/llmaven/issues/140: LLMavenConfig used
+Covers https://github.com/uw-ssec/llmaven/issues/140: LLMoxieConfig used
 ``default_factory=BackupJobConfig`` while ``BackupJobConfig.database`` had no
-default, so any LLMavenConfig() without an explicit backup_job raised — which
+default, so any LLMoxieConfig() without an explicit backup_job raised — which
 broke ``llmaven infra init`` (via get_config_template_yaml).
 """
 
@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import pytest
 
-from llmaven.infrastructure.config.defaults import (
+from llmoxie.infrastructure.config.defaults import (
     generate_default_config,
     get_config_template_yaml,
 )
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     BackupJobConfig,
     DatabaseConfig,
-    LLMavenConfig,
+    LLMoxieConfig,
 )
 
 
@@ -28,7 +28,7 @@ def test_backup_job_config_constructs_with_no_args():
 
 
 def test_llmaven_config_constructs_with_defaults():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     # The default backup job is present and disabled.
     assert config.backup_job.enabled is False
     assert config.backup_job.database == "llmaven"
@@ -54,14 +54,14 @@ def test_get_config_template_yaml_succeeds(environment):
 
 
 def test_enabling_backup_with_default_database_passes_validation():
-    config = LLMavenConfig(backup_job=BackupJobConfig(enabled=True))
+    config = LLMoxieConfig(backup_job=BackupJobConfig(enabled=True))
     assert config.backup_job.enabled is True
 
 
 def test_validator_still_rejects_enabled_with_unknown_database():
     """The fix must not weaken the existing cross-field validation."""
     with pytest.raises(Exception) as exc:
-        LLMavenConfig(
+        LLMoxieConfig(
             backup_job=BackupJobConfig(enabled=True, database="not_a_real_db")
         )
     assert "not_a_real_db" in str(exc.value)
@@ -75,7 +75,7 @@ PUBLISHED_IMAGE_PREFIX = "ghcr.io/uw-ssec/llmoxie-"
 
 @pytest.mark.parametrize("environment", ["dev", "staging", "prod"])
 def test_default_images_are_the_published_llmoxie_images(environment):
-    for config in (LLMavenConfig(), generate_default_config(environment)):
+    for config in (LLMoxieConfig(), generate_default_config(environment)):
         assert config.mlflow.image.startswith(PUBLISHED_IMAGE_PREFIX)
         assert config.litellm.image.startswith(PUBLISHED_IMAGE_PREFIX)
         assert config.backup_job.image.startswith(PUBLISHED_IMAGE_PREFIX)

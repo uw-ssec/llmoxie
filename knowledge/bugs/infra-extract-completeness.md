@@ -3,13 +3,13 @@ type: Bug
 title: "infra extract has no pagination, and a malformed response still skips a day"
 description: "PR #167's title is misleading: the merged code adds a database export, not pagination, and a non-list body still warns and skips while the run succeeds."
 tags: [extract, cli, data-loss]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
-code_refs: [src/llmaven/cli.py, scripts/dbexport.sh]
+code_refs: [src/llmoxie/cli.py, scripts/dbexport.sh]
 sources:
   - resource: "issue #88"
   - resource: "PRs #132, #133, #167, #168"
-  - resource: src/llmaven/cli.py
+  - resource: src/llmoxie/cli.py
   - resource: scripts/dbexport.sh
   - resource: tests/infrastructure/test_cli_extract.py
 ---
@@ -24,7 +24,7 @@ sources:
 
 Separately, `--no-zip` first deleted every regular file in an existing output directory, so it now removes only `<source prefix>*.jsonl` (#132).
 
-**Sources:** issue #88; PRs #132, #133, #167, #168; src/llmaven/cli.py; scripts/dbexport.sh; tests/infrastructure/test_cli_extract.py
+**Sources:** issue #88; PRs #132, #133, #167, #168; src/llmoxie/cli.py; scripts/dbexport.sh; tests/infrastructure/test_cli_extract.py
 
 # Related Concepts
 - [infra extract sits under infra and writes day-partitioned JSONL](../decisions/infra-extract-design.md): Completeness gaps in the same command

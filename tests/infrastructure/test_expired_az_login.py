@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmaven.deployment import deploy, validate
-from llmaven.deployment.deploy import DeploymentError
+from llmoxie.deployment import deploy, validate
+from llmoxie.deployment.deploy import DeploymentError
 
 SUB = "11111111-1111-1111-1111-111111111111"
 EXPIRED = (

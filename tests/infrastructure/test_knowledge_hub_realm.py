@@ -8,14 +8,14 @@ import pulumi
 import pytest
 from pydantic import ValidationError
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources import keycloak
-from llmaven.infrastructure.resources.console_secrets import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources import keycloak
+from llmoxie.infrastructure.resources.console_secrets import (
     KNOWLEDGE_SECRET,
     PROVISIONER_SECRET,
 )
-from llmaven.infrastructure.resources.keycloak import _job_secret_refs
-from llmaven.infrastructure.resources.keycloak_realm import (
+from llmoxie.infrastructure.resources.keycloak import _job_secret_refs
+from llmoxie.infrastructure.resources.keycloak_realm import (
     CLIENT_SECRET_ENV,
     KNOWLEDGE_HUB_URL_ENV,
     KNOWLEDGE_READER_ORG,
@@ -33,8 +33,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 HUB_URL = "https://llmaven-dev-okf-hub.internal.example.azurecontainerapps.io"
 
 
-def _hub_config() -> LLMavenConfig:
-    return LLMavenConfig.model_validate(_hub_data())
+def _hub_config() -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(_hub_data())
 
 
 def _clients(config) -> dict:
@@ -124,10 +124,10 @@ def test_overrides_cannot_redefine_the_knowledge_clients(client_id):
     data = _hub_data()
     data["keycloak"]["realm"] = {"overrides": {"clients": [{"clientId": client_id}]}}
     with pytest.raises(ValidationError, match="redefines the stack's client"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
-def _job_env(config: LLMavenConfig, **kwargs) -> dict:
+def _job_env(config: LLMoxieConfig, **kwargs) -> dict:
     captured: dict = {}
 
     @pulumi.runtime.test

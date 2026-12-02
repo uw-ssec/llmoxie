@@ -3,8 +3,8 @@
 import pulumi
 import pytest
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources.secrets_manager import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources.secrets_manager import (
     KEYCLOAK_SECRET_NAMES,
     SecretsManager,
 )
@@ -37,8 +37,8 @@ def mocks():
         yield recorder
 
 
-def _config(mlflow_login: bool, litellm_login: bool) -> LLMavenConfig:
-    return LLMavenConfig.model_validate(
+def _config(mlflow_login: bool, litellm_login: bool) -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(
         {
             "networking": {
                 "vnet_address_space": "172.16.0.0/16",

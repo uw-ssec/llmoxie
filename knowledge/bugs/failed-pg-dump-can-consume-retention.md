@@ -3,12 +3,12 @@ type: Bug
 title: A failed pg_dump can leave a truncated blob that counts toward retention
 description: "backup_postgres.py streams into the final blob name, so a stopped (confirmed) or failed (inferred) run leaves a truncated dump that sorts newest and counts toward keep_last_n."
 tags: [backup, postgres]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-12T19:51:07Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: draft
 code_refs: [scripts/backup_postgres.py]
 sources:
   - resource: scripts/backup_postgres.py
-  - resource: src/llmaven/infrastructure/resources/container_apps.py
+  - resource: src/llmoxie/infrastructure/resources/container_apps.py
   - resource: "issue #193"
   - resource: "PR #215 (open)"
 ---
@@ -23,7 +23,7 @@ sources:
 
 Nothing validates a dump. #193 notes restores have never been drilled. Uploading to a temporary name and renaming on success is one fix; none has been discussed publicly.
 
-**Sources:** scripts/backup_postgres.py; src/llmaven/infrastructure/resources/container_apps.py; issue #193; PR #215; prod execution llmaven-backup-prod-gs7r9ty (stopped 2026-11-12)
+**Sources:** scripts/backup_postgres.py; src/llmoxie/infrastructure/resources/container_apps.py; issue #193; PR #215; prod execution llmaven-backup-prod-gs7r9ty (stopped 2026-11-12)
 
 # Related Concepts
 - [Backup storage is a separate Pulumi stack; the backup job stays in the main stack](../architecture/backup-storage-isolated-stack.md): A failure mode of the same job

@@ -3,13 +3,13 @@ type: Decision
 title: infra extract sits under infra and writes day-partitioned JSONL
 description: "The project owner placed it under infra because it reads the main infrastructure, and specified one JSONL file per day; MLflow exports partition by experiment and JSONL has an exact newline contract."
 tags: [extract, cli, data]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
-code_refs: [src/llmaven/cli.py, tests/infrastructure/test_cli_extract.py]
+code_refs: [src/llmoxie/cli.py, tests/infrastructure/test_cli_extract.py]
 sources:
   - resource: "issues #69, #70, #77, #87, #102"
   - resource: "PRs #79, #100, #116"
-  - resource: src/llmaven/cli.py
+  - resource: src/llmoxie/cli.py
   - resource: tests/infrastructure/test_cli_extract.py
 ---
 
@@ -21,7 +21,7 @@ sources:
 - The JSONL contract is exact: every record ends in `\n`, including the last, and an empty list serializes to `""`. Keep exact-string assertions, since substring checks can't detect a missing final newline (#116).
 - It uses LiteLLM's HTTP API, not Postgres. #79's automated summary describes a `psycopg2` extractor that never reached main.
 
-**Sources:** issues #69, #70, #77, #87, #102; PRs #79, #100, #116; src/llmaven/cli.py; tests/infrastructure/test_cli_extract.py
+**Sources:** issues #69, #70, #77, #87, #102; PRs #79, #100, #116; src/llmoxie/cli.py; tests/infrastructure/test_cli_extract.py
 
 # Related Concepts
-- [New data-pipeline features belong in llmoxie-analysis, not src/llmaven/data](data-pipeline-moves-to-llmoxie-analysis.md): Extract output feeds the analysis pipeline
+- [New data-pipeline features belong in llmoxie-analysis, not src/llmoxie/data](data-pipeline-moves-to-llmoxie-analysis.md): Extract output feeds the analysis pipeline

@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from llmaven.deployment import deploy
+from llmoxie.deployment import deploy
 
 
 def test_pulumi_project_name_is_still_llmaven():

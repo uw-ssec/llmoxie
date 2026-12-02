@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.infrastructure.config.litellm_models import missing_spend_logger
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.litellm_models import missing_spend_logger
+from llmoxie.infrastructure.config.schema import (
     AlertsConfig,
     LiteLLMConfig,
-    LLMavenConfig,
+    LLMoxieConfig,
     MonitoringConfig,
 )
 
@@ -21,10 +21,10 @@ def _config(
     litellm_config: Path,
     enabled_alerts: list[str] | None = None,
     litellm_enabled: bool = True,
-) -> LLMavenConfig:
+) -> LLMoxieConfig:
     if enabled_alerts is None:
         enabled_alerts = ["llm_spend"]
-    return LLMavenConfig(
+    return LLMoxieConfig(
         litellm=LiteLLMConfig(enabled=litellm_enabled, config_file=str(litellm_config)),
         monitoring=MonitoringConfig(
             alerts=AlertsConfig(

@@ -6,18 +6,18 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from llmaven.deployment import validate as validate_mod
-from llmaven.deployment.validate import ValidationError, validate_config
-from llmaven.infrastructure.config.schema import (
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.deployment.validate import ValidationError, validate_config
+from llmoxie.infrastructure.config.schema import (
     CONSOLE_DB,
-    LLMavenConfig,
+    LLMoxieConfig,
     console_job_name,
     console_vault_name,
     container_app_name,
     CONSOLE_BROKER_APP_SUFFIX,
     CONSOLE_WEB_APP_SUFFIX,
 )
-from llmaven.infrastructure.resources.database import RETAINED_DATABASES
+from llmoxie.infrastructure.resources.database import RETAINED_DATABASES
 
 from . import PINNED_CONSOLE_IMAGE
 from .test_litellm_admin_host import ADMIN, KEYCLOAK_HOST
@@ -55,12 +55,12 @@ def _console_data(**console) -> dict:
     return data
 
 
-def _config(**console) -> LLMavenConfig:
-    return LLMavenConfig.model_validate(_console_data(**console))
+def _config(**console) -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(_console_data(**console))
 
 
 def test_console_off_by_default_and_renders_nothing():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.console.enabled is False
     assert CONSOLE_DB not in config.database.databases
 
@@ -118,14 +118,14 @@ def test_console_requires(missing, mutate, field):
     data = _console_data()
     mutate(data)
     with pytest.raises(ValueError, match=field.replace(".", r"\.")):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_console_needs_litellm_enabled():
     data = _console_data()
     data["litellm"]["enabled"] = False
     with pytest.raises(ValueError, match="litellm"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 @pytest.mark.parametrize(
@@ -143,7 +143,7 @@ def test_console_image_must_be_pinned(image):
 def test_unpinned_image_is_fine_while_console_is_off():
     data = _console_data(image="x:latest")
     data["console"]["enabled"] = False
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
 
 
 def test_console_hostname_must_be_a_custom_domain():
@@ -232,7 +232,7 @@ def test_console_adds_console_db():
 def test_console_names_fit():
     data = _console_data()
     data["project"] = {"name": "llmaven-dev", "environment": "dev"}
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
     project, env = "llmaven-dev", "dev"
     names = [
         container_app_name(project, env, CONSOLE_WEB_APP_SUFFIX),
@@ -250,7 +250,7 @@ def test_console_names_too_long_are_refused():
     data = _console_data()
     data["project"] = {"name": "a-very-long-project-name", "environment": "dev"}
     with pytest.raises(ValueError, match="Shorten project.name"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_console_vault_name_too_long_is_refused_not_truncated():
@@ -258,7 +258,7 @@ def test_console_vault_name_too_long_is_refused_not_truncated():
     data = _console_data()
     data["project"] = {"name": "p" * 15, "environment": "dev"}
     with pytest.raises(ValueError, match="Key Vault"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_console_db_is_retained():

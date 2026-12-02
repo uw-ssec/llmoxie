@@ -9,8 +9,8 @@ from unittest.mock import Mock, patch
 import pytest
 import yaml
 
-from llmaven.infrastructure.resources import helpers
-from llmaven.infrastructure.resources.helpers import (
+from llmoxie.infrastructure.resources import helpers
+from llmoxie.infrastructure.resources.helpers import (
     SSO_ONLY_LOGIN_SETTING,
     apply_sso_only_login,
 )

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 LOGGER_PATH = (
-    Path(__file__).parents[2] / "src/llmaven/infrastructure/resources/adl_logger.py"
+    Path(__file__).parents[2] / "src/llmoxie/infrastructure/resources/adl_logger.py"
 )
 PROVIDER_KEY = "sk-provider-secret-0123456789"
 VIRTUAL_KEY = "sk-litellm-virtual-key-abcdef"

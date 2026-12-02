@@ -3,15 +3,14 @@ type: Architecture
 title: The Pulumi state store and resource group live outside the Pulumi program
 description: "Pre-deploy az calls create them and rewrite the config, so infra destroy can't remove them, and an unset state store creates another account."
 tags: [pulumi, azure, state]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:47Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:49:59Z" }
 status: stable
-code_refs:
-  - "src/llmaven/deployment/deploy.py"
+code_refs: [src/llmoxie/deployment/deploy.py]
 sources:
   - resource: "issues #73, #96"
   - resource: "PR #82"
-  - resource: "src/llmaven/deployment/deploy.py"
-  - resource: ".agents/rules/pulumi-state-recovery.md"
+  - resource: src/llmoxie/deployment/deploy.py
+  - resource: .agents/rules/pulumi-state-recovery.md
 ---
 
 **Status at e248584:** implemented; the gaps below are open.
@@ -24,4 +23,4 @@ State moved from local Pulumi state to Azure Blob so several administrators can 
 - **An unset `project.pulumi_state_store` creates another account,** even if the group already holds one, because the name is a fresh UUID. Stacks can end up spread across stores. #96 proposes finding the existing account; that isn't implemented. Keep the field set for any existing deployment.
 - **Shell variables beat the config (inferred from the code).** `get_stack` uses `os.environ.setdefault` for `PULUMI_BACKEND_URL` and `AZURE_STORAGE_ACCOUNT` and skips the key lookup if `AZURE_STORAGE_KEY` is set. The state-recovery runbook tells operators to export these, so unset them before deploying a different config.
 
-**Sources:** issues #73, #96; PR #82; src/llmaven/deployment/deploy.py; .agents/rules/pulumi-state-recovery.md
+**Sources:** issues #73, #96; PR #82; src/llmoxie/deployment/deploy.py; .agents/rules/pulumi-state-recovery.md

@@ -6,11 +6,11 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from llmaven.deployment import validate as validate_mod
-from llmaven.deployment.validate import validate_config
-from llmaven.infrastructure.config.schema import (
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.deployment.validate import validate_config
+from llmoxie.infrastructure.config.schema import (
     CONTAINER_APP_NAME_MAX,
-    LLMavenConfig,
+    LLMoxieConfig,
     is_reserved_realm_env,
     container_app_name,
     edge_app_name,
@@ -63,12 +63,12 @@ def _data(keycloak=None, litellm=None, mlflow=None, project=None) -> dict:
     return data
 
 
-def _config(**kwargs) -> LLMavenConfig:
-    return LLMavenConfig.model_validate(_data(**kwargs))
+def _config(**kwargs) -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(_data(**kwargs))
 
 
 def test_keycloak_is_off_by_default():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.keycloak.enabled is False
     assert config.mlflow.login.enabled is False
     assert config.litellm.login.enabled is False
@@ -87,7 +87,7 @@ def test_keycloak_needs_the_edge():
     data = _data()
     data["edge"] = {"enabled": False}
     with pytest.raises(ValueError, match=r"edge\.enabled"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_keycloak_hostname_must_be_an_edge_domain_and_distinct():
@@ -106,7 +106,7 @@ def test_login_needs_keycloak():
         data = _data(**{app: {"login": {"enabled": True}}})
         data["keycloak"]["enabled"] = False
         with pytest.raises(ValueError, match=rf"{app}\.login\.enabled"):
-            LLMavenConfig.model_validate(data)
+            LLMoxieConfig.model_validate(data)
 
 
 def test_keycloak_db_is_added_to_databases():
@@ -114,14 +114,14 @@ def test_keycloak_db_is_added_to_databases():
     assert config.database.databases.count("keycloak_db") == 1
     data = _data()
     data["database"] = {"databases": ["llmaven", "keycloak_db"]}
-    again = LLMavenConfig.model_validate(data)
+    again = LLMoxieConfig.model_validate(data)
     assert again.database.databases.count("keycloak_db") == 1
 
 
 def test_databases_are_untouched_with_keycloak_off():
     data = _data()
     data["keycloak"]["enabled"] = False
-    config = LLMavenConfig.model_validate(data)
+    config = LLMoxieConfig.model_validate(data)
     assert config.database.databases == ["llmaven", "mlflow_db", "litellm_db"]
 
 
@@ -167,7 +167,7 @@ def test_long_project_name_is_rejected_per_resource():
     data = _data(litellm={"login": {"enabled": True}}, project=project)
     assert len(edge_app_name("a" * 16, "dev")) == CONTAINER_APP_NAME_MAX
     with pytest.raises(ValueError) as error:
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
     message = str(error.value)
     assert container_app_name("a" * 16, "dev", "llm-auth") in message
     assert "33" in message and "32" in message
@@ -197,7 +197,7 @@ def test_logins_off_do_not_check_their_names():
     # The edge is exactly 32 characters, so only Keycloak's names would be over.
     data = _data(project={"name": "a" * 16, "environment": "dev"})
     data["keycloak"]["enabled"] = False
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
 
 
 @pytest.mark.parametrize("project, env", [("llmaven-iss", "prod"), ("llmaven", "dev")])
@@ -238,7 +238,7 @@ def test_empty_keycloak_admin_ips_warns(tmp_path, capsys):
 def test_unpinned_images_are_ignored_with_keycloak_off():
     data = _data(keycloak={"config_cli_image": "x:latest"})
     data["keycloak"]["enabled"] = False
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
 
 
 @pytest.mark.parametrize(
@@ -289,7 +289,7 @@ def test_keycloak_image_needs_a_digest_when_enabled():
 
 def test_unpinned_keycloak_image_is_ignored_with_keycloak_off():
     # The default stays :latest because Keycloak is off by default.
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.keycloak.image.endswith(":latest")
 
 
@@ -326,7 +326,7 @@ def test_realm_secret_refs_accept_other_names():
 def test_login_needs_its_app_enabled(app):
     data = _data(**{app: {"enabled": False, "login": {"enabled": True}}})
     with pytest.raises(ValueError, match=rf"{app}\.login\.enabled.*{app}\.enabled"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_master_realm_is_rejected():

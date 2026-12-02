@@ -3,14 +3,14 @@ type: Architecture
 title: Backup storage is a separate Pulumi stack; the backup job stays in the main stack
 description: "Scheduled pg_dump is a safety net because deleting the server deletes native backups, so storage lives in its own stack while the job runs in the VNet with the main stack."
 tags: [backup, postgres, pulumi]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T23:05:01Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure_backup/main.py, src/llmaven/deployment/deploy_backup.py, src/llmaven/infrastructure/resources/secrets_manager.py, scripts/backup_postgres.py, docker/dockerfiles/backup.dockerfile]
+code_refs: [src/llmoxie/infrastructure_backup/main.py, src/llmoxie/deployment/deploy_backup.py, src/llmoxie/infrastructure/resources/secrets_manager.py, scripts/backup_postgres.py, docker/dockerfiles/backup.dockerfile]
 sources:
   - resource: "PRs #125, #127"
   - resource: "issue #219"
-  - resource: src/llmaven/infrastructure_backup/README.md
-  - resource: src/llmaven/infrastructure_backup/main.py
+  - resource: src/llmoxie/infrastructure_backup/README.md
+  - resource: src/llmoxie/infrastructure_backup/main.py
   - resource: scripts/backup_postgres.py
   - resource: docker/dockerfiles/backup.dockerfile
 ---
@@ -25,7 +25,7 @@ Rotating the backup storage key means re-exporting the connection string and red
 
 The dump streams from `pg_dump` stdout to blob storage with no local disk writes. `backup_postgres.py` accepts only `az://` or `abfs://` destinations, which supersedes #125's mention of S3, and the image ships only `adlfs`.
 
-**Sources:** PRs #125, #127; src/llmaven/infrastructure_backup/README.md; src/llmaven/infrastructure_backup/main.py; scripts/backup_postgres.py; docker/dockerfiles/backup.dockerfile
+**Sources:** PRs #125, #127; src/llmoxie/infrastructure_backup/README.md; src/llmoxie/infrastructure_backup/main.py; scripts/backup_postgres.py; docker/dockerfiles/backup.dockerfile
 
 # Related Concepts
 - [The Pulumi state store and resource group live outside the Pulumi program](pulumi-state-store-bootstrap.md): The main stack's group and state store are bootstrapped differently

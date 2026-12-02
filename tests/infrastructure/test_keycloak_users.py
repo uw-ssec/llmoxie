@@ -10,8 +10,8 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from llmaven.cli import app
-from llmaven.deployment.keycloak_users import (
+from llmoxie.cli import app
+from llmoxie.deployment.keycloak_users import (
     open_admin_client,
     KeycloakUsersError,
     _AdminAuth,
@@ -129,7 +129,7 @@ def _cli_env(handler):
     realm = "llmoxie"
     return (
         patch(
-            "llmaven.deployment.keycloak_users.open_admin_client",
+            "llmoxie.deployment.keycloak_users.open_admin_client",
             return_value=(_client(handler), realm),
         ),
         config,
@@ -338,9 +338,9 @@ def _patch_open(cfg, outputs, az_calls):
         return type("R", (), {"stdout": ADMIN_PASSWORD + "\n"})()
 
     return (
-        patch("llmaven.infrastructure.config.loader.load_config", return_value=cfg),
-        patch("llmaven.deployment.deploy.get_stack", return_value=stack),
-        patch("llmaven.deployment.deploy._run_az_command", side_effect=az),
+        patch("llmoxie.infrastructure.config.loader.load_config", return_value=cfg),
+        patch("llmoxie.deployment.deploy.get_stack", return_value=stack),
+        patch("llmoxie.deployment.deploy._run_az_command", side_effect=az),
     )
 
 

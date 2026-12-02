@@ -22,7 +22,7 @@ infrastructure that can be installed on cloud and HPC systems:
 
 - **Type:** Python package (`src/` layout, hatchling) plus deployment code
 - **Language:** Python 3.12 (`requires-python = ">=3.12"`)
-- **CLI:** `llmaven` (Typer, `src/llmaven/cli.py`)
+- **CLI:** `llmaven` (Typer, `src/llmoxie/cli.py`)
 - **Infrastructure:** Pulumi Automation API targeting Azure
 - **Package manager:** Pixi (see [pixi-environments.md](pixi-environments.md))
 
@@ -47,7 +47,7 @@ infrastructure that can be installed on cloud and HPC systems:
 │   └── .env.example             # Copy to docker/.env (gitignored)
 ├── knowledge/                   # OKF project memory, managed by the okf CLI
 ├── scripts/                     # Postgres backup/export helpers
-├── src/llmaven/
+├── src/llmoxie/
 │   ├── cli.py                   # Typer CLI: infra, backup-infra
 │   ├── data/                    # Request-log download and session grouping
 │   ├── deployment/              # `llmaven infra init|validate|deploy` logic

@@ -7317,7 +7317,7 @@ packages:
   size: 433687
   timestamp: 1786599629846
 - pypi: ./
-  name: llmaven
+  name: llmoxie
   requires_dist:
   - httpx>=0.27.0
   - pydantic>=2.12.4

@@ -9,9 +9,9 @@ import pulumi
 import pytest
 import yaml
 
-from llmaven.infrastructure.config.schema import edge_app_base_name
-from llmaven.infrastructure.main import create_pulumi_program
-from llmaven.infrastructure.resources import console, helpers, keycloak, knowledge_hub
+from llmoxie.infrastructure.config.schema import edge_app_base_name
+from llmoxie.infrastructure.main import create_pulumi_program
+from llmoxie.infrastructure.resources import console, helpers, keycloak, knowledge_hub
 
 from .test_edge_app import _isolated_mocks
 

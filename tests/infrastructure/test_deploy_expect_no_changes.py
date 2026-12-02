@@ -13,9 +13,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 from typer.testing import CliRunner
 
-from llmaven.cli import app
-from llmaven.deployment import deploy
-from llmaven.deployment.deploy import DeploymentError, _raise_if_changes
+from llmoxie.cli import app
+from llmoxie.deployment import deploy
+from llmoxie.deployment.deploy import DeploymentError, _raise_if_changes
 
 
 def _config(resource_group="rg-test", state_store="pulumistatetest"):
@@ -123,7 +123,7 @@ class TestDeployExpectNoChanges:
 
 
 class TestCliFlag:
-    @patch("llmaven.deployment.deploy.deploy_infrastructure")
+    @patch("llmoxie.deployment.deploy.deploy_infrastructure")
     def test_flag_is_passed_through(self, mock_deploy):
         result = CliRunner().invoke(
             app, ["infra", "deploy", "--yes", "--expect-no-changes"]
@@ -132,7 +132,7 @@ class TestCliFlag:
         assert result.exit_code == 0
         assert mock_deploy.call_args.kwargs["expect_no_changes"] is True
 
-    @patch("llmaven.deployment.deploy.deploy_infrastructure")
+    @patch("llmoxie.deployment.deploy.deploy_infrastructure")
     def test_flag_defaults_to_false(self, mock_deploy):
         result = CliRunner().invoke(app, ["infra", "deploy", "--yes"])
 

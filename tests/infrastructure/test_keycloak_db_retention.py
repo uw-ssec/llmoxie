@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pulumi
 
-from llmaven.infrastructure.resources import database
+from llmoxie.infrastructure.resources import database
 
 
 def _create(names: list[str]) -> dict:

@@ -5,7 +5,7 @@ description: "LiteLLM runs migrations at boot and needs a long probe budget, app
 tags: [container-apps, litellm, pulumi]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure/resources/container_apps.py, src/llmaven/infrastructure/main.py]
+code_refs: [src/llmoxie/infrastructure/resources/container_apps.py, src/llmoxie/infrastructure/main.py]
 sources:
   - resource: "PR #120"
 ---

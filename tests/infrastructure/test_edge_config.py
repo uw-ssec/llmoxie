@@ -7,9 +7,9 @@ import pytest
 import yaml
 from pydantic import ValidationError as PydanticValidationError
 
-from llmaven.deployment import validate as validate_mod
-from llmaven.deployment.validate import ValidationError, validate_config
-from llmaven.infrastructure.config.schema import LLMavenConfig, edge_app_name
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.deployment.validate import ValidationError, validate_config
+from llmoxie.infrastructure.config.schema import LLMoxieConfig, edge_app_name
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -49,12 +49,12 @@ def _data(edge: dict | None = None, litellm: dict | None = None, mlflow=None) ->
     }
 
 
-def _config(**kwargs) -> LLMavenConfig:
-    return LLMavenConfig.model_validate(_data(**kwargs))
+def _config(**kwargs) -> LLMoxieConfig:
+    return LLMoxieConfig.model_validate(_data(**kwargs))
 
 
 def test_edge_is_off_by_default():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.edge.enabled is False
     assert config.litellm.hostname is None
     assert config.mlflow.hostname is None
@@ -64,13 +64,13 @@ def test_trusted_proxy_ips_are_required_when_the_edge_is_on():
     data = _data()
     del data["edge"]["trusted_proxy_ips"]
     with pytest.raises(ValueError, match=r"edge\.trusted_proxy_ips.*#229"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_trusted_proxy_ips_error_names_the_ranges():
     data = _data(edge={"trusted_proxy_ips": None})
     with pytest.raises(ValueError) as error:
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
     message = str(error.value)
     assert "100.100.0.0/17" in message
     assert "100.100.192.0/19" in message
@@ -87,7 +87,7 @@ def test_explicit_trusted_proxy_ips_are_kept():
 
 
 def test_edge_off_needs_no_trusted_proxy_ips():
-    config = LLMavenConfig.model_validate({"edge": {"enabled": False}})
+    config = LLMoxieConfig.model_validate({"edge": {"enabled": False}})
     assert config.edge.trusted_proxy_ips is None
 
 
@@ -95,16 +95,16 @@ def test_edge_needs_a_hostname_per_enabled_backend():
     data = _data()
     del data["litellm"]["hostname"]
     with pytest.raises(ValueError, match=r"litellm\.hostname"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
     data = _data()
     del data["mlflow"]["hostname"]
     with pytest.raises(ValueError, match=r"mlflow\.hostname"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
     data = _data(litellm={"enabled": False})
     del data["litellm"]["hostname"]
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
 
 
 def test_edge_needs_an_enabled_backend():
@@ -159,9 +159,9 @@ def test_edge_needs_health_paths():
 )
 def test_invalid_hostname_is_rejected(hostname):
     with pytest.raises(PydanticValidationError):
-        LLMavenConfig.model_validate({"litellm": {"hostname": hostname}})
+        LLMoxieConfig.model_validate({"litellm": {"hostname": hostname}})
     with pytest.raises(PydanticValidationError):
-        LLMavenConfig.model_validate({"mlflow": {"hostname": hostname}})
+        LLMoxieConfig.model_validate({"mlflow": {"hostname": hostname}})
 
 
 def test_duplicate_edge_custom_domains_are_rejected():
@@ -172,16 +172,16 @@ def test_duplicate_edge_custom_domains_are_rejected():
 
 
 def test_existing_sidecar_config_still_validates():
-    config = LLMavenConfig.model_validate({"litellm": {"proxy": {"enabled": True}}})
+    config = LLMoxieConfig.model_validate({"litellm": {"proxy": {"enabled": True}}})
     assert config.edge.enabled is False
     assert config.litellm.proxy.enabled is True
 
 
 def test_new_litellm_fields_reuse_the_proxy_validation():
     with pytest.raises(PydanticValidationError):
-        LLMavenConfig.model_validate({"litellm": {"admin_allowed_ips": ["nope"]}})
+        LLMoxieConfig.model_validate({"litellm": {"admin_allowed_ips": ["nope"]}})
     with pytest.raises(PydanticValidationError):
-        LLMavenConfig.model_validate({"litellm": {"public_paths": ["v1/x"]}})
+        LLMoxieConfig.model_validate({"litellm": {"public_paths": ["v1/x"]}})
 
 
 def _run_validate(tmp_path: Path, min_replicas: int, strict: bool) -> None:
@@ -337,20 +337,20 @@ def test_edge_suffix_budget_follows_the_project_name():
     data["project"] = {"name": "llmaven-iss", "environment": "prod"}
     # "llmaven-iss-prod-traefik-prod" is 29 chars, leaving 13.
     with pytest.raises(ValueError, match="at most 13 characters"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
     data["edge"]["revision_suffix"] = "x" * 13
-    LLMavenConfig.model_validate(data)
+    LLMoxieConfig.model_validate(data)
 
 
 def test_edge_suffix_is_not_checked_without_the_edge():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {"edge": {"enabled": False, "revision_suffix": "x" * 60}}
     )
     assert config.edge.enabled is False
 
 
 def test_disabled_edge_ignores_those_checks():
-    config = LLMavenConfig.model_validate(
+    config = LLMoxieConfig.model_validate(
         {"edge": {"enabled": False, "env_vars": {"A": "b"}, "min_replicas": 0}}
     )
     assert config.edge.enabled is False

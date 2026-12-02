@@ -12,8 +12,8 @@ import yaml
 from google.protobuf import json_format
 from pulumi.runtime.rpc import _special_secret_sig, _special_sig_key
 
-from llmaven.infrastructure.main import create_pulumi_program
-from llmaven.infrastructure.resources import helpers
+from llmoxie.infrastructure.main import create_pulumi_program
+from llmoxie.infrastructure.resources import helpers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ENV = "LLMAVEN_SECRETS_BACKUP_STORAGE_CONNECTION_STRING"

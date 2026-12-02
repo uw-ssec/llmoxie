@@ -6,7 +6,7 @@ tags: [litellm, secrets, encryption]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T01:51:45Z" }
 status: draft
 governance: constraint
-code_refs: [docker/config.yaml, docker/.env.example, src/llmaven/infrastructure/config/schema.py, src/llmaven/infrastructure/resources/secrets_manager.py]
+code_refs: [docker/config.yaml, docker/.env.example, src/llmoxie/infrastructure/config/schema.py, src/llmoxie/infrastructure/resources/secrets_manager.py]
 sources:
   - resource: "issues #193, #200"
   - resource: "PR #148"

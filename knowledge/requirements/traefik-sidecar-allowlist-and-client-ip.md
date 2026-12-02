@@ -3,14 +3,14 @@ type: Requirement
 title: Path-level access control uses a Traefik edge (or sidecar) with an allowlist
 description: "A standalone Traefik edge (or the older sidecar) enforces path allowlists because Container Apps restricts by IP per app; the edge requires an explicit trusted peer range, observed on ISS, and other environments are unproven."
 tags: [traefik, litellm, security, container-apps]
-generated: { by: "claude-code:claude-sonnet-5-5", at: "2026-11-13T22:08:00Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:07Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure/resources/traefik.py, src/llmaven/infrastructure/resources/helpers.py, src/llmaven/infrastructure/resources/container_apps.py, tests/infrastructure/test_litellm_proxy.py, tests/infrastructure/test_edge_config.py, tests/infrastructure/test_edge_routing.py, tests/infrastructure/test_edge_app.py, tests/infrastructure/test_edge_program.py]
+code_refs: [src/llmoxie/infrastructure/resources/traefik.py, src/llmoxie/infrastructure/resources/helpers.py, src/llmoxie/infrastructure/resources/container_apps.py, tests/infrastructure/test_litellm_proxy.py, tests/infrastructure/test_edge_config.py, tests/infrastructure/test_edge_routing.py, tests/infrastructure/test_edge_app.py, tests/infrastructure/test_edge_program.py]
 stale_after: 2027-05-01
 sources:
   - resource: "issue #214"
   - resource: "PR #217"
-  - resource: src/llmaven/infrastructure/resources/traefik.py
+  - resource: src/llmoxie/infrastructure/resources/traefik.py
   - resource: tests/infrastructure/test_litellm_proxy.py
   - resource: "https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers"
 ---
@@ -44,7 +44,7 @@ Behind the edge LiteLLM gets `PROXY_BASE_URL=https://<litellm.hostname>` (an ope
 
 Traefik rate limits are per replica and in memory, so they aren't global the way Redis-backed LiteLLM limits are. Per-host rules were left out of the sidecar. The `LITELLM_HOST` value in the config defaults has no effect.
 
-**Sources:** issue #214; PR #217; src/llmaven/infrastructure/resources/traefik.py; tests/infrastructure/test_litellm_proxy.py; docs/superpowers/specs/2026-11-13-keycloak-azure-design.md; https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers
+**Sources:** issue #214; PR #217; src/llmoxie/infrastructure/resources/traefik.py; tests/infrastructure/test_litellm_proxy.py; docs/superpowers/specs/2026-11-13-keycloak-azure-design.md; https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers
 
 # Related Concepts
 - [Production-readiness gaps are tracked in #193, and some settings do less than they suggest](../facts/production-readiness-gaps.md): Addresses the public-surface item in #193

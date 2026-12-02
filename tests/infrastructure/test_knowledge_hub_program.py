@@ -6,8 +6,8 @@ import pulumi
 import pulumi_azure_native as azure_native
 import pytest
 
-from llmaven.infrastructure import resources
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure import resources
+from llmoxie.infrastructure.config.schema import (
     KNOWLEDGE_HUB_APP_SUFFIX,
     KNOWLEDGE_HUB_DB,
     KNOWLEDGE_HUB_MASTER_KEY_ENV,
@@ -17,8 +17,8 @@ from llmaven.infrastructure.config.schema import (
     knowledge_hub_storage_account_name,
     realm_job_name,
 )
-from llmaven.infrastructure.resources import console as console_module
-from llmaven.infrastructure.resources import knowledge_hub
+from llmoxie.infrastructure.resources import console as console_module
+from llmoxie.infrastructure.resources import knowledge_hub
 
 from .test_console_program import _console
 from .test_edge_program import _run

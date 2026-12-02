@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.infrastructure.config.defaults import get_config_template_yaml
-from llmaven.infrastructure.config.loader import (
+from llmoxie.infrastructure.config.defaults import get_config_template_yaml
+from llmoxie.infrastructure.config.loader import (
     ConfigLoadError,
     update_config_fields,
 )

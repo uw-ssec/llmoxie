@@ -11,14 +11,14 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from llmaven.deployment import validate as validate_mod
-from llmaven.infrastructure.config.defaults import get_config_template_yaml
-from llmaven.infrastructure.config.litellm_models import missing_foundry_deployments
-from llmaven.infrastructure.config.loader import load_config
-from llmaven.infrastructure.config.schema import (
+from llmoxie.deployment import validate as validate_mod
+from llmoxie.infrastructure.config.defaults import get_config_template_yaml
+from llmoxie.infrastructure.config.litellm_models import missing_foundry_deployments
+from llmoxie.infrastructure.config.loader import load_config
+from llmoxie.infrastructure.config.schema import (
     FoundryConfig,
     FoundryDeploymentConfig,
-    LLMavenConfig,
+    LLMoxieConfig,
     foundry_secret_collisions,
 )
 
@@ -72,7 +72,7 @@ def _write_configs(
 
 
 def test_foundry_defaults_disabled_bring_your_own_endpoint():
-    config = LLMavenConfig()
+    config = LLMoxieConfig()
     assert config.foundry.enabled is False
     assert config.foundry.deployments == []
 
@@ -329,7 +329,7 @@ class _Mocks(pulumi.runtime.Mocks):
 
 
 def _run_program(config_path: Path, monkeypatch) -> list:
-    from llmaven.infrastructure.main import create_pulumi_program
+    from llmoxie.infrastructure.main import create_pulumi_program
 
     for key in list(os.environ):
         if key.startswith("LLMAVEN_SECRETS_"):
@@ -409,7 +409,7 @@ def test_program_chains_deployments_and_litellm_waits_for_them(tmp_path, monkeyp
     )
     import pulumi_azure_native as azure_native
 
-    import llmaven.infrastructure.resources as resources_mod
+    import llmoxie.infrastructure.resources as resources_mod
 
     captured = []
     real_create_litellm_app = resources_mod.create_litellm_app
@@ -457,7 +457,7 @@ def test_program_with_foundry_redis_and_proxy_keeps_all_three(tmp_path, monkeypa
     }
     path.write_text(yaml.safe_dump(config))
 
-    import llmaven.infrastructure.resources as resources_mod
+    import llmoxie.infrastructure.resources as resources_mod
 
     captured = []
     real_create_litellm_app = resources_mod.create_litellm_app
@@ -516,7 +516,7 @@ def test_program_without_foundry_adds_nothing(tmp_path, monkeypatch):
 def test_program_rejects_user_secret_that_foundry_manages(tmp_path, monkeypatch):
     path = _write_configs(tmp_path, True)
     monkeypatch.setenv("LLMAVEN_SECRETS_AZURE_API_KEY", "user-key")
-    from llmaven.infrastructure.main import create_pulumi_program
+    from llmoxie.infrastructure.main import create_pulumi_program
 
     pulumi.runtime.set_mocks(_Mocks(), preview=False)
     with pytest.raises(ValueError, match="azure-api-key"):
@@ -532,7 +532,7 @@ def test_program_rejects_model_without_deployment(tmp_path, monkeypatch):
     for key in list(os.environ):
         if key.startswith("LLMAVEN_SECRETS_"):
             monkeypatch.delenv(key)
-    from llmaven.infrastructure.main import create_pulumi_program
+    from llmoxie.infrastructure.main import create_pulumi_program
 
     pulumi.runtime.set_mocks(_Mocks(), preview=False)
     with pytest.raises(ValueError, match="gpt-5"):

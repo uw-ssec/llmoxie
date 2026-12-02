@@ -6,14 +6,14 @@ from unittest.mock import Mock, patch
 
 import pulumi
 
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     KNOWLEDGE_HUB_APP_SUFFIX,
     KNOWLEDGE_HUB_PORT,
-    LLMavenConfig,
+    LLMoxieConfig,
     container_app_name,
 )
-from llmaven.infrastructure.resources import container_apps, knowledge_hub
-from llmaven.infrastructure.resources.knowledge_hub import (
+from llmoxie.infrastructure.resources import container_apps, knowledge_hub
+from llmoxie.infrastructure.resources.knowledge_hub import (
     create_knowledge_hub_app,
     hub_url,
 )
@@ -76,7 +76,7 @@ def test_hub_url_is_the_apps_internal_fqdn():
 
 def _create_app(**hub):
     """Run the creator against a stubbed helper; return its kwargs, env resolved."""
-    config = LLMavenConfig.model_validate(_hub_data(**hub))
+    config = LLMoxieConfig.model_validate(_hub_data(**hub))
     captured: dict = {"secrets": _secrets()}
 
     @pulumi.runtime.test
@@ -167,7 +167,7 @@ def test_the_secrets_are_only_the_three_vault_references():
 
 def test_the_probes_check_healthz_and_allow_two_minutes_to_start():
     """Container Apps ignores the image's HEALTHCHECK, so the app sets probes."""
-    config = LLMavenConfig.model_validate(_hub_data())
+    config = LLMoxieConfig.model_validate(_hub_data())
     with (
         patch.object(
             container_apps.azure_native.app,

@@ -6,17 +6,17 @@ import pytest
 from rich.console import Console
 from typer.testing import CliRunner
 
-from llmaven.cli import app
-from llmaven.deployment.deploy_backup import DeploymentError
+from llmoxie.cli import app
+from llmoxie.deployment.deploy_backup import DeploymentError
 
 
 @pytest.mark.parametrize("option", ["--name", "--secret"])
 @pytest.mark.parametrize("width", [20, 80])
 def test_backup_output_preserves_raw_value(monkeypatch, option, width):
     value = "https://example.test/" + "a" * 180 + "?[red]=true\tend"
-    monkeypatch.setattr("llmaven.cli.console", Console(width=width))
+    monkeypatch.setattr("llmoxie.cli.console", Console(width=width))
     with patch(
-        "llmaven.deployment.deploy_backup.get_backup_stack_output", return_value=value
+        "llmoxie.deployment.deploy_backup.get_backup_stack_output", return_value=value
     ) as get_output:
         result = CliRunner().invoke(app, ["backup-infra", "output", option, "output"])
 
@@ -31,7 +31,7 @@ def test_backup_output_preserves_raw_value(monkeypatch, option, width):
 )
 def test_backup_output_failure_goes_to_stderr(error):
     with patch(
-        "llmaven.deployment.deploy_backup.get_backup_stack_output", side_effect=error
+        "llmoxie.deployment.deploy_backup.get_backup_stack_output", side_effect=error
     ):
         result = CliRunner().invoke(app, ["backup-infra", "output", "--name", "output"])
 

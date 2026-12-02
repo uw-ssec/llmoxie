@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.infrastructure.config.litellm_models import missing_salt_key
-from llmaven.infrastructure.config.schema import LiteLLMConfig, LLMavenConfig
+from llmoxie.infrastructure.config.litellm_models import missing_salt_key
+from llmoxie.infrastructure.config.schema import LiteLLMConfig, LLMoxieConfig
 
 REPO_CONFIG = Path(__file__).resolve().parents[2] / "docker" / "config.yaml"
 
 
-def _config(litellm_config: Path, **litellm) -> LLMavenConfig:
-    return LLMavenConfig(
+def _config(litellm_config: Path, **litellm) -> LLMoxieConfig:
+    return LLMoxieConfig(
         litellm=LiteLLMConfig(config_file=str(litellm_config), **litellm)
     )
 

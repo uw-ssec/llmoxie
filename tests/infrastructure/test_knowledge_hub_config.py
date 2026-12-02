@@ -3,9 +3,9 @@
 import pytest
 from pydantic import ValidationError
 
-from llmaven.infrastructure.config.schema import (
+from llmoxie.infrastructure.config.schema import (
     CONTAINER_APP_NAME_MAX,
-    LLMavenConfig,
+    LLMoxieConfig,
     KEY_VAULT_NAME_MAX,
     console_job_name,
     knowledge_hub_storage_account_name,
@@ -25,18 +25,18 @@ def _hub_data(**hub) -> dict:
 
 
 def test_the_hub_is_off_by_default():
-    assert LLMavenConfig.model_validate(_console_data()).knowledge_hub.enabled is False
+    assert LLMoxieConfig.model_validate(_console_data()).knowledge_hub.enabled is False
 
 
 def test_on_with_pinned_image_validates():
-    assert LLMavenConfig.model_validate(_hub_data()).knowledge_hub.enabled is True
+    assert LLMoxieConfig.model_validate(_hub_data()).knowledge_hub.enabled is True
 
 
 def test_on_without_the_console_is_refused():
     data = _hub_data()
     data["console"]["enabled"] = False
     with pytest.raises(ValidationError, match=r"console\.enabled"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_on_without_keycloak_is_refused():
@@ -46,13 +46,13 @@ def test_on_without_keycloak_is_refused():
     data["console"]["enabled"] = False
     data["knowledge_hub"]["enabled"] = True
     with pytest.raises(ValidationError, match=r"keycloak\.enabled"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_on_with_a_moving_tag_is_refused():
     data = _hub_data(image="ghcr.io/uw-ssec/okf-hub:latest")
     with pytest.raises(ValidationError, match=r"knowledge_hub\.image.*sha256"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 def test_the_vault_name_fits():

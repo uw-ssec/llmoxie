@@ -1,4 +1,4 @@
-"""Unit and integration tests for llmaven.data.group_sessions."""
+"""Unit and integration tests for llmoxie.data.group_sessions."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from llmaven.data.group_sessions import (
+from llmoxie.data.group_sessions import (
     _adls_record_to_spend_log_shape,
     _epoch_to_iso,
     _iter_raw_records,
@@ -18,7 +18,7 @@ from llmaven.data.group_sessions import (
     build_sessions,
     main,
 )
-from llmaven.data.reader import load_messages_from_records
+from llmoxie.data.reader import load_messages_from_records
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

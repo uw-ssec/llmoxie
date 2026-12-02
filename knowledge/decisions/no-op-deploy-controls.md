@@ -3,13 +3,13 @@ type: Decision
 title: "Making a deploy a true no-op: revisions, probes and the preview gate"
 description: "deploy --expect-no-changes previews first because Pulumi's own flag errors only after applying; REFRESH_TRIGGER defaults to the current time, and only LiteLLM and the Traefik edge can pin it."
 tags: [deploy, pulumi, container-apps]
-generated: { by: "claude-code:claude-sonnet-5-5", at: "2026-11-13T21:05:00Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
-code_refs: [src/llmaven/deployment/deploy.py, src/llmaven/infrastructure/resources/container_apps.py, src/llmaven/infrastructure/resources/helpers.py, tests/infrastructure/test_deploy_expect_no_changes.py]
+code_refs: [src/llmoxie/deployment/deploy.py, src/llmoxie/infrastructure/resources/container_apps.py, src/llmoxie/infrastructure/resources/helpers.py, tests/infrastructure/test_deploy_expect_no_changes.py]
 sources:
   - resource: "PRs #49, #170, #171, #172, #212"
   - resource: tests/infrastructure/test_deploy_expect_no_changes.py
-  - resource: src/llmaven/infrastructure/main.py
+  - resource: src/llmoxie/infrastructure/main.py
 ---
 
 **Status at e248584:** implemented, with an open MLflow gap.
@@ -24,7 +24,7 @@ To reconcile a stack that lags main: branch from the deployed commit, add config
 
 Enabling Redis on an existing stack reports changes once.
 
-**Sources:** PRs #49, #170, #171, #172, #212; tests/infrastructure/test_deploy_expect_no_changes.py; src/llmaven/infrastructure/main.py
+**Sources:** PRs #49, #170, #171, #172, #212; tests/infrastructure/test_deploy_expect_no_changes.py; src/llmoxie/infrastructure/main.py
 
 # Related Concepts
 - [The Pulumi state store and resource group live outside the Pulumi program](../architecture/pulumi-state-store-bootstrap.md): The preview gate refuses when bootstrap would change Azure

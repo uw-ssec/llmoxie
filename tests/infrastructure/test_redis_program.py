@@ -9,8 +9,8 @@ import pulumi
 import pytest
 import yaml
 
-from llmaven.infrastructure.main import create_pulumi_program
-from llmaven.infrastructure.resources import helpers
+from llmoxie.infrastructure.main import create_pulumi_program
+from llmoxie.infrastructure.resources import helpers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

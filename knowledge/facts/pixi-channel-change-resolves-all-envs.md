@@ -3,7 +3,7 @@ type: Fact
 title: Changing workspace channels re-solves every Pixi environment
 description: "Dropping the pytorch channel in #189 made every lock section stale and would have moved Pulumi and azure-native, so infra and backup were restored by hand."
 tags: [pixi, lockfile, dependencies]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: stable
 code_refs: [pixi.toml, pixi.lock]
 sources:
@@ -20,7 +20,7 @@ The same re-solve forced pins that look arbitrary:
 
 - `typer <0.25`, because 0.25+ drops `CliRunner.isolated_filesystem`.
 - `importlib-metadata <9`, for mlflow-skinny 3.10.0.
-- Explicit `pandas` and `tqdm`, because `llmaven.data` imports them and they used to arrive transitively.
+- Explicit `pandas` and `tqdm`, because `llmoxie.data` imports them and they used to arrive transitively.
 
 **Sources:** PRs #189, #212; issue #176; pixi.toml
 

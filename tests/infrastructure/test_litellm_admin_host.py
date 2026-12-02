@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources.keycloak_realm import build_realm_document
-from llmaven.infrastructure.resources.traefik import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources.keycloak_realm import build_realm_document
+from llmoxie.infrastructure.resources.traefik import (
     LOGIN_COOKIE,
     render_edge_dynamic_config,
 )
@@ -34,7 +34,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def _config(
     admin=ADMIN, *, keycloak=True, mlflow_login=True, litellm_login=True, **litellm
-) -> LLMavenConfig:
+) -> LLMoxieConfig:
     data = _data(litellm={"admin_allowed_ips": ["203.0.113.0/24"], **litellm})
     data["edge"]["custom_domains"] += [
         {"name": KEYCLOAK_HOST, "certificate_name": "cert-kc"},
@@ -51,7 +51,7 @@ def _config(
     data["litellm"]["login"] = {"enabled": litellm_login}
     if admin is not None:
         data["litellm"]["admin_hostname"] = admin
-    return LLMavenConfig.model_validate(data)
+    return LLMoxieConfig.model_validate(data)
 
 
 # Golden renders captured from the code before admin_hostname existed (commit
@@ -129,7 +129,7 @@ def test_admin_host_without_login_is_the_ip_allowlisted_catch_all():
 def test_admin_hostname_must_be_a_custom_domain():
     data = _data(litellm={"admin_hostname": "elsewhere.example.org"})
     with pytest.raises(ValidationError, match="edge.custom_domains"):
-        LLMavenConfig.model_validate(data)
+        LLMoxieConfig.model_validate(data)
 
 
 @pytest.mark.parametrize("other", ["litellm", "mlflow", "keycloak"])
@@ -175,12 +175,12 @@ CONSOLE_PATHS = [
 ]
 
 
-def _console_config(**litellm) -> LLMavenConfig:
+def _console_config(**litellm) -> LLMoxieConfig:
     from .test_console_config import _console_data
 
     data = _console_data()
     data["litellm"].update(litellm)
-    return LLMavenConfig.model_validate(data)
+    return LLMoxieConfig.model_validate(data)
 
 
 @pytest.mark.parametrize("path", CONSOLE_PATHS)

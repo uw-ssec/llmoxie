@@ -3,14 +3,14 @@ type: Decision
 title: The llmoxie rebrand must not rename identifiers that carry live state
 description: "Pulumi project, project.name, Postgres names, blob containers and the compose volume identify live resources; renaming them orphans state or replaces data."
 tags: [rebrand, pulumi, azure]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-01T23:39:58Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:06Z" }
 status: draft
 governance: constraint
-code_refs: [src/llmaven/deployment/deploy.py, src/llmaven/deployment/deploy_backup.py, src/llmaven/infrastructure/config/schema.py, docker/docker-compose.yml]
+code_refs: [src/llmoxie/deployment/deploy.py, src/llmoxie/deployment/deploy_backup.py, src/llmoxie/infrastructure/config/schema.py, docker/docker-compose.yml]
 sources:
   - resource: "issue #187 (body and audit comments)"
-  - resource: src/llmaven/deployment/deploy.py
-  - resource: src/llmaven/deployment/deploy_backup.py
+  - resource: src/llmoxie/deployment/deploy.py
+  - resource: src/llmoxie/deployment/deploy_backup.py
 ---
 
 **Status at e248584:** the identifiers are unchanged and the rebrand is open. This is the #187 audits' recommendation, and the "Rename plan agreed" box in #187 is unticked.
@@ -23,4 +23,4 @@ The backup stack differs: its Pulumi project comes from config `project.name` (`
 
 Any real migration of live names is a separate blue/green effort with a data copy.
 
-**Sources:** issue #187 (body and audit comments); src/llmaven/deployment/deploy.py; src/llmaven/deployment/deploy_backup.py
+**Sources:** issue #187 (body and audit comments); src/llmoxie/deployment/deploy.py; src/llmoxie/deployment/deploy_backup.py

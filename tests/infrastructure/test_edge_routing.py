@@ -2,8 +2,8 @@
 
 import yaml
 
-from llmaven.infrastructure.config.schema import LLMavenConfig
-from llmaven.infrastructure.resources.traefik import (
+from llmoxie.infrastructure.config.schema import LLMoxieConfig
+from llmoxie.infrastructure.resources.traefik import (
     EDGE_PING_ENTRYPOINT,
     EDGE_PING_PATH,
     build_edge_dynamic_config,
@@ -22,7 +22,7 @@ BACKENDS = {
 }
 
 
-def _cfg(admin_ips=("203.0.113.0/24",), **kwargs) -> LLMavenConfig:
+def _cfg(admin_ips=("203.0.113.0/24",), **kwargs) -> LLMoxieConfig:
     litellm = {"admin_allowed_ips": list(admin_ips), **kwargs.pop("litellm", {})}
     return _config(litellm=litellm, **kwargs)
 
@@ -150,13 +150,13 @@ def test_edge_digest_changes_with_policy():
     assert digests[0] != digests[1]
 
 
-def _hub_edge_config(enabled: bool) -> LLMavenConfig:
+def _hub_edge_config(enabled: bool) -> LLMoxieConfig:
     data = _hub_data()
     data["knowledge_hub"]["enabled"] = enabled
-    return LLMavenConfig.model_validate(data)
+    return LLMoxieConfig.model_validate(data)
 
 
-def _public_rule(config: LLMavenConfig) -> str:
+def _public_rule(config: LLMoxieConfig) -> str:
     backends = {
         **BACKENDS,
         "keycloak": "https://keycloak.internal.env.test",

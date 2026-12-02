@@ -42,7 +42,7 @@ backup = { features = [
 # === LLMaven API dependencies and tasks ===
 
 [feature.llmaven.pypi-dependencies]
-llmaven = { path = ".", editable = true, extras = [
+llmoxie = { path = ".", editable = true, extras = [
     "test",
     "deploy",
     "loadtest",

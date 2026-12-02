@@ -5,7 +5,7 @@ description: "A hostname not in custom_domains is removed by the next deploy, an
 tags: [azure, container-apps, tls]
 generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-05T22:22:48Z" }
 status: stable
-code_refs: [src/llmaven/infrastructure/resources/container_apps.py, src/llmaven/infrastructure/config/schema.py, tests/infrastructure/test_custom_domains.py]
+code_refs: [src/llmoxie/infrastructure/resources/container_apps.py, src/llmoxie/infrastructure/config/schema.py, tests/infrastructure/test_custom_domains.py]
 sources:
   - resource: "PR #204"
   - resource: "issue #193 (custom-domains comment)"
