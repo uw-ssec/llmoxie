@@ -61,7 +61,7 @@ Backup job settings live in the main config (`llmaven-config.yaml`) under
 ```yaml
 backup_job:
   enabled: true
-  image: ghcr.io/uw-ssec/llmaven-backup:latest
+  image: ghcr.io/uw-ssec/llmoxie-backup:latest
   schedule: "0 2 * * *" # daily at 2am UTC
   destination: "az://pg-backups/llmaven/"
   keep_last_n: 7 # retain the 7 most recent dumps, delete older ones

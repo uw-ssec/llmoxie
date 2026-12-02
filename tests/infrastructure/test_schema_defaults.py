@@ -65,3 +65,26 @@ def test_validator_still_rejects_enabled_with_unknown_database():
             backup_job=BackupJobConfig(enabled=True, database="not_a_real_db")
         )
     assert "not_a_real_db" in str(exc.value)
+
+
+# CI publishes ghcr.io/uw-ssec/llmoxie-<service> (build-services.yml names
+# images after the repository). The llmaven-* packages stopped receiving builds
+# at the repo rename, so a default pointing there deploys a frozen image.
+PUBLISHED_IMAGE_PREFIX = "ghcr.io/uw-ssec/llmoxie-"
+
+
+@pytest.mark.parametrize("environment", ["dev", "staging", "prod"])
+def test_default_images_are_the_published_llmoxie_images(environment):
+    for config in (LLMavenConfig(), generate_default_config(environment)):
+        assert config.mlflow.image.startswith(PUBLISHED_IMAGE_PREFIX)
+        assert config.litellm.image.startswith(PUBLISHED_IMAGE_PREFIX)
+        assert config.backup_job.image.startswith(PUBLISHED_IMAGE_PREFIX)
+
+
+@pytest.mark.parametrize("environment", ["dev", "staging", "prod"])
+def test_config_template_names_no_frozen_llmaven_image(environment):
+    # `llmaven infra init` writes this template; it must not hand out a frozen
+    # image or the never-published llmaven-api one.
+    template = get_config_template_yaml(environment)
+    assert "ghcr.io/uw-ssec/llmaven-" not in template
+    assert "llmaven_api" not in template
