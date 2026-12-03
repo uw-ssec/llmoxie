@@ -14,28 +14,35 @@ observability, and storage solutions.
 6. [The Console Stack](#the-console-stack)
 7. [Configuration](#configuration)
 8. [Usage](#usage)
-9. [Pixi Integration](#pixi-integration)
-10. [Monitoring and Logging](#monitoring-and-logging)
-11. [Troubleshooting](#troubleshooting)
-12. [Advanced Topics](#advanced-topics)
-13. [Resources](#resources)
+9. [Docker Compose Infrastructure](#docker-compose-infrastructure)
+10. [Pixi Integration](#pixi-integration)
+11. [Monitoring and Logging](#monitoring-and-logging)
+12. [Troubleshooting](#troubleshooting)
+13. [Advanced Topics](#advanced-topics)
+14. [Resources](#resources)
 
 ## Overview
 
-This Docker setup provides a production-ready infrastructure for LLMoxie that
-includes:
+This Docker Compose setup is a local development stack for LLMoxie. Every secret
+in it is a development value. `docker-compose.yml` defines 16 services:
 
-- **LiteLLM Proxy**: Unified interface for 100+ LLMs with load balancing,
-  fallbacks, and cost tracking
-- **MLflow**: Experiment tracking and model registry for machine learning
-  workflows
-- **PostgreSQL**: Relational database for storing configurations, metrics, and
-  experiment data
-- **Azurite**: Local Azure Blob Storage emulator for MLflow artifacts and
-  LiteLLM request logs
+- **LiteLLM Proxy** (`litellm`): Unified interface for 100+ LLMs with load
+  balancing, fallbacks, and cost tracking
+- **MLflow** (`mlflow`): Traces of LiteLLM requests, experiment tracking and
+  model registry
+- **PostgreSQL** (`db`): The databases of LiteLLM, MLflow, the console and the
+  knowledge hub
+- **Azurite** (`azurite`): Local Azure Blob Storage emulator for MLflow
+  artifacts, LiteLLM request logs and the knowledge hub's files
+- **The console and what it needs**: Traefik, Keycloak, two oauth2-proxy logins,
+  Mailpit, the knowledge hub, the console's three services, the one-shot setup
+  jobs, and the console's test suite; see
+  [The Console Stack](#the-console-stack)
 
 All services are orchestrated using Docker Compose and can be managed either
 directly with `docker-compose` commands or through convenient Pixi tasks.
+`docker-compose` (which the `llmoxie` Pixi environment installs) and
+`docker compose` both work.
 
 ### Directory Structure
 
@@ -43,12 +50,19 @@ directly with `docker-compose` commands or through convenient Pixi tasks.
 docker/
 ├── docker-compose.yml          # Main orchestration file
 ├── .env.example                # Template for environment variables
-├── config.yaml                 # LiteLLM proxy configuration
+├── config.yaml                 # LiteLLM proxy configuration (also the base of Azure's)
+├── local_litellm_config.py     # Adds the local-only LiteLLM settings at start
 ├── create_service_dbs.sql      # PostgreSQL database initialization
 ├── ensure_blob_container.py    # Creates the MLflow blob container in Azurite
 ├── dockerfiles/
-│   ├── litellm.dockerfile      # Custom LiteLLM image with mlflow
-│   └── mlflow.dockerfile       # Custom MLflow image with dependencies
+│   ├── litellm.dockerfile      # LiteLLM image: the uw-ssec fork plus mlflow-skinny
+│   ├── mlflow.dockerfile       # Custom MLflow image with dependencies
+│   ├── keycloak.dockerfile     # Built by CI for Azure; not used by compose
+│   └── backup.dockerfile       # Built by CI for Azure; not used by compose
+├── keycloak/
+│   └── realm-litellm.json      # Keycloak realm, imported when the container is created
+├── traefik/
+│   └── dynamic.yml             # Traefik's routes, by hostname
 └── README.md                   # This file
 ```
 
@@ -59,53 +73,94 @@ before starting services.
 
 ```mermaid
 graph TB
-    subgraph "LLMoxie Docker Stack"
-        subgraph "Application Layer"
-            LiteLLM["🤖 LiteLLM Proxy<br/>Port 4000<br/><br/>OpenAI-compatible API<br/>Multi-provider support<br/>Request logging"]
-            MLflow["📊 MLflow Tracking<br/>Port 8080<br/><br/>Experiment tracking<br/>Model registry<br/>Metrics visualization"]
+    Browser["Browser"]
+    Apps["Applications<br/>Python SDK, cURL, LangChain"]
+    Providers["LLM providers<br/>Azure OpenAI, OpenAI, Anthropic"]
+
+    subgraph net["llmoxie-network"]
+        Traefik["traefik<br/>127.0.0.1:8000<br/>routes by hostname"]
+
+        subgraph signin["Sign-in"]
+            Keycloak["keycloak<br/>realm litellm"]
+            LiteLLMAuth["litellm-auth<br/>oauth2-proxy"]
+            MLflowAuth["mlflow-auth<br/>oauth2-proxy"]
         end
 
-        subgraph "Data Layer"
-            PostgreSQL["🗄️ PostgreSQL<br/>Port 5432<br/><br/>Databases:<br/>• mlflow_db<br/>• litellm_db<br/>• llmaven"]
-            Azurite["💾 Azurite Blob Storage<br/>Port 10000<br/><br/>Containers:<br/>• mlflow (artifacts)<br/>• litellm-logs (request logs)"]
+        subgraph consoleapp["Console"]
+            Web["console-web"]
+            Broker["console-broker"]
         end
 
-        subgraph "External"
-            Apps["📱 Applications<br/><br/>Python SDK<br/>cURL<br/>LangChain"]
-            Providers["☁️ LLM Providers<br/><br/>Azure OpenAI<br/>OpenAI<br/>Anthropic"]
+        LiteLLM["litellm<br/>port 4000"]
+        MLflow["mlflow<br/>port 8080"]
+        Hub["hub<br/>knowledge hub"]
+        Mailpit["mailpit"]
+
+        subgraph data["Data"]
+            PostgreSQL["db: PostgreSQL, port 5432<br/>llmaven, litellm_db, mlflow_db,<br/>console_db, okf_hub"]
+            Azurite["azurite, port 10000<br/>mlflow, litellm-logs,<br/>okf-hub, pg-backups"]
         end
+
+        subgraph oneshot["One-shot jobs"]
+            DbInit["db-init"]
+            ConsoleDb["console-db"]
+            ConsoleInit["console-init"]
+        end
+
+        Tests["console-tests<br/>test profile only"]
     end
 
-    Apps -->|"Chat Completions<br/>HTTP POST"| LiteLLM
-    LiteLLM -->|"Route requests"| Providers
-    LiteLLM -->|"Log requests/<br/>responses"| MLflow
-    LiteLLM -->|"Store config<br/>& metrics"| PostgreSQL
-    LiteLLM -->|"Write request<br/>logs"| Azurite
-    MLflow -->|"Store artifacts<br/>(models, plots)"| Azurite
-    MLflow -->|"Store metadata<br/>(runs, params)"| PostgreSQL
-
-    style LiteLLM fill:#e1f5ff,stroke:#01579b,stroke-width:2px
-    style MLflow fill:#fff3e0,stroke:#e65100,stroke-width:2px
-    style PostgreSQL fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
-    style Azurite fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
-    style Apps fill:#fff,stroke:#666,stroke-width:2px,stroke-dasharray: 5 5
-    style Providers fill:#fff,stroke:#666,stroke-width:2px,stroke-dasharray: 5 5
+    Browser --> Traefik
+    Apps -->|"gateway.localhost:8000"| Traefik
+    Apps -->|"localhost:4000"| LiteLLM
+    Traefik --> Web
+    Traefik --> Keycloak
+    Traefik --> LiteLLMAuth
+    Traefik --> MLflowAuth
+    Traefik --> LiteLLM
+    Traefik --> MLflow
+    Traefik --> Mailpit
+    Web --> Broker
+    Broker --> LiteLLM
+    Broker --> Keycloak
+    Broker --> Hub
+    Broker --> Mailpit
+    Broker --> PostgreSQL
+    Keycloak --> Mailpit
+    LiteLLM -->|"route requests"| Providers
+    LiteLLM -->|"traces"| MLflow
+    LiteLLM -->|"MCP tools"| Hub
+    LiteLLM --> PostgreSQL
+    LiteLLM -->|"request logs"| Azurite
+    MLflow --> PostgreSQL
+    MLflow -->|"artifacts"| Azurite
+    Hub --> PostgreSQL
+    Hub --> Azurite
+    DbInit --> PostgreSQL
+    ConsoleDb --> PostgreSQL
+    ConsoleInit -->|"makes the broker's admin key"| LiteLLM
+    Tests --> Traefik
 ```
 
 ### Data Flow
 
-1. **LLM Requests**: Applications send chat completion requests to LiteLLM Proxy
-   (port 4000) using OpenAI-compatible API
+1. **LLM Requests**: Applications send chat completion requests to LiteLLM
+   through Traefik at `http://gateway.localhost:8000`, which passes only
+   LiteLLM's AI paths and `/mcp`, or directly to port 4000, using the
+   OpenAI-compatible API
 2. **Request Routing**: LiteLLM routes requests to configured LLM providers
    (Azure OpenAI, OpenAI, Anthropic, etc.)
-3. **Automatic Logging**: All requests and responses are automatically logged to
-   MLflow for experiment tracking and analysis, and written as JSON request logs
-   to the Azurite `litellm-logs` blob container
+3. **Automatic Logging**: LiteLLM sends a trace of each request to MLflow, and
+   writes each successful request as a JSON file, with credentials removed, to
+   the Azurite `litellm-logs` blob container
 4. **Artifact Storage**: MLflow stores model artifacts, plots, and experiment
    data in the Azurite `mlflow` blob container (real Azure Blob Storage in
    production)
 5. **Metadata Storage**: Configuration, metrics, and run metadata are stored in
    PostgreSQL databases (mlflow_db, litellm_db)
+6. **Console and sign-in**: Browsers reach the console, Keycloak, LiteLLM's UI,
+   MLflow and Mailpit through Traefik on `127.0.0.1:8000`; see
+   [The Console Stack](#the-console-stack)
 
 ## Prerequisites
 
@@ -113,6 +168,9 @@ graph TB
 
 - **Docker**: Version 20.10 or higher
 - **Docker Compose**: Version 2.0 or higher
+- **amd64 emulation on Apple Silicon**: the knowledge hub image and the LiteLLM
+  fork that the LiteLLM image builds on are published for `linux/amd64` only, so
+  on an arm64 Mac Docker has to run them under amd64 emulation
 
 ### Optional Software
 
@@ -144,19 +202,29 @@ cd docker
 cp .env.example .env
 ```
 
-Edit `.env` and configure at minimum:
+Add LiteLLM's master key and the knowledge hub's key, which the stack does not
+start without. Run this once, in `docker/`:
 
 ```bash
-# Required: Azure OpenAI credentials
+echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)" >> .env
+echo "OKF_HUB_MASTER_KEY_HEX=$(openssl rand -hex 32)" >> .env
+```
+
+Keep both values once the stack has run: see
+[LiteLLM Configuration](#litellm-configuration) and
+[Knowledge Hub](#knowledge-hub) for what changing them means.
+
+Then edit `.env` for anything else you need. The stack and the console's suite
+run with the placeholder Azure values; set real ones only to call the
+`gpt-5-mini` model in `config.yaml`:
+
+```bash
+# Azure OpenAI credentials, needed only to call gpt-5-mini
 AZURE_API_KEY=your-azure-api-key
 AZURE_API_BASE=https://your-resource.openai.azure.com/
 AZURE_API_VERSION=2024-12-01-preview
 
-# Required: LiteLLM's master key and the knowledge hub's key
-echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)" >> .env
-echo "OKF_HUB_MASTER_KEY_HEX=$(openssl rand -hex 32)" >> .env
-
-# Optional: Change default passwords (recommended for production)
+# Optional: Change the default database password
 POSTGRES_PASSWORD=your-secure-password
 ```
 
@@ -178,9 +246,13 @@ pixi run -e llmoxie up
 docker-compose up -d
 ```
 
-**Note**: The first time you run this command, Docker will build custom images
-for LiteLLM and MLflow. This may take a few minutes. Subsequent starts will be
-much faster.
+**Note**: The first time you run this command, Docker builds the LiteLLM, MLflow
+and console images (`llmoxie-litellm:dev`, `llmoxie-mlflow:dev`,
+`llmoxie-console:dev`) and pulls Postgres, Azurite, Keycloak, Traefik,
+oauth2-proxy, Mailpit and the knowledge hub. This may take a few minutes.
+Subsequent starts will be much faster. Neither command passes `--build`, so
+after changes to the console or to a Dockerfile, rebuild with
+`docker-compose up -d --build` from `docker/`.
 
 ### 3. Verify Services
 
@@ -194,7 +266,10 @@ pixi run -e llmoxie status
 docker-compose ps
 ```
 
-Expected output should show all services as "healthy" or "running".
+Expected output should show the long-running services as "healthy" or "running".
+`db-init`, `console-db` and `console-init` are one-shot jobs: they run once per
+start and exit with code 0, so `docker-compose ps` does not list them.
+`docker-compose ps -a` shows them as "Exited (0)".
 
 ### 4. Access Services
 
@@ -203,10 +278,16 @@ Once all services are healthy:
 - **Console**: http://console.localhost:8000 (sign in as `alice` / `alice123`)
 - **LiteLLM UI**: http://litellm.localhost:8000/ui, through a Keycloak sign-in
   (`alice`); the UI no longer takes the master key
-- **LiteLLM API Documentation**: http://localhost:4000/docs
-- **MLflow UI**: http://localhost:8080
+- **MLflow UI**: http://analysis.localhost:8000, through a Keycloak sign-in
+  (`alice`)
+- **LiteLLM API Documentation**: http://localhost:4000/docs (direct port)
+- **MLflow UI, direct port**: http://localhost:8080
 - **Azurite Blob endpoint**: http://127.0.0.1:10000/devstoreaccount1 (no web UI;
   see [Managing Storage with Azurite](#managing-storage-with-azurite))
+
+The direct ports 4000 and 8080 skip the Keycloak sign-ins and the gateway's path
+filter: port 4000 serves LiteLLM's full API (callers still need a LiteLLM key),
+and port 8080 serves MLflow with no sign-in at all.
 
 ## Services
 
@@ -216,7 +297,11 @@ Once all services are healthy:
 
 **Image**: Custom build from `dockerfiles/litellm.dockerfile`
 
-- Base image: `ghcr.io/berriai/litellm:v1.108.6` (pinned by digest)
+- Base image: `ghcr.io/uw-ssec/llmoxie-litellm-fork`, pinned by digest. It is
+  the uw-ssec fork of LiteLLM: upstream v1.108.6 with the 5-user cap on Admin UI
+  single sign-on removed, so more than five people can sign in to the UI through
+  Keycloak. It is built for amd64 only, and the build fails if the base image is
+  not the fork.
 - Pre-installed packages: `mlflow-skinny==3.6.0`
 
 **Ports**:
@@ -227,14 +312,18 @@ Once all services are healthy:
 
 - OpenAI-compatible API interface
 - Support for 100+ LLM providers
-- Request/response logging to MLflow
+- Request traces to MLflow
 - Cost tracking and usage monitoring
 - Load balancing and fallback support
 - API key management with master key authentication
 
 **Configuration**: `config.yaml` in the docker directory
 
-- Copied into the image at build time at `/app/config.yaml`
+- Bind-mounted at `/app/config.yaml`, not copied into the image, so a config
+  change needs a restart (`docker-compose restart litellm`), not a rebuild
+- Also mounted: `adl_logger.py` and `spend_logger.py` from
+  `src/llmoxie/infrastructure/resources/` (at `/app/`), and
+  `local_litellm_config.py` (read-only, at `/opt/llmoxie/`)
 
 **Container Name**: `llmoxie_litellm`
 
@@ -243,9 +332,12 @@ Once all services are healthy:
 **Dependencies**: Waits for PostgreSQL (healthy), MLflow (healthy), and Azurite
 (healthy)
 
-**Startup Command**:
+**Startup Command**: The compose file overrides the entrypoint. It first runs
+`local_litellm_config.py`, which writes `config.yaml` plus the local-only
+settings (the `fake-gpt` mock model and Keycloak-only login to the UI) to
+`/app/local-config.yaml`, then starts LiteLLM with:
 
-- `litellm --config /app/config.yaml`
+- `--config /app/local-config.yaml`
 
 **Restart Policy**: Not explicitly set (defaults to `no` - doesn't restart
 automatically)
@@ -266,6 +358,10 @@ automatically)
 - `MLFLOW_TRACKING_URI`: MLflow server endpoint for logging
 - `AZURE_STORAGE_CONNECTION_STRING`: Azurite connection for request logs
 - `ADLS_CONTAINER`: Blob container for request logs (default: `litellm-logs`)
+- Set in `docker-compose.yml` for the Keycloak sign-in to LiteLLM's UI:
+  `PROXY_BASE_URL` (`http://litellm.localhost:8000`), the `GENERIC_*` OIDC
+  settings (client `litellm`; realm role `litellm-admin` maps to `proxy_admin`)
+  and `AUTO_REDIRECT_UI_LOGIN_TO_SSO`
 
 ### MLflow
 
@@ -348,11 +444,19 @@ the `mlflow` blob container if it is missing, then `exec mlflow server` with:
 - `llmaven`: Main database (default)
 - `mlflow_db`: MLflow backend storage
 - `litellm_db`: LiteLLM proxy storage
+- `console_db`: The console's database
+- `okf_hub`: The knowledge hub's database
 
-**Initialization**: Automatically runs `docker/create_service_dbs.sql` on first
-startup
+**Initialization**: Postgres runs `docker/create_service_dbs.sql` when it
+creates an empty data volume, and the one-shot `db-init` service runs it again
+on every start. The script is idempotent, so a volume made before a database was
+added to it gets that database too. `console-db` then creates the console's and
+the hub's roles and the console's schema.
 
 **Data Persistence**: Uses named volume `llmaven_postgres_data`
+
+The volume names, `POSTGRES_DB=llmaven` and `POSTGRES_USER=llmaven-admin` keep
+the project's old name on purpose, so existing local data keeps working.
 
 **Container Name**: `llmoxie_db`
 
@@ -388,6 +492,9 @@ Storage.
   `ensure_blob_container.py` before MLflow starts
 - `litellm-logs`: LiteLLM request logs (`ADLS_CONTAINER`), created by the
   LiteLLM ADLS logger on startup
+- `okf-hub`: The knowledge hub's files (`BLOB_CONTAINER` of the `hub` service)
+- `pg-backups`: Database dumps, created by `scripts/backup_postgres_dev.sh` when
+  you run it
 
 **Ports**:
 
@@ -428,9 +535,9 @@ compose hostname `azurite`.
 ## The Console Stack
 
 `docker-compose.yml` also runs the
-[LLMoxie console](https://github.com/uw-ssec/llmoxie/tree/main/services/console)
-and everything it needs, so the console can be tried and its end-to-end suite
-run on one machine. CI runs that suite the same way (the `console-e2e` job in
+[LLMoxie console](https://llmoxie.readthedocs.io/en/latest/console/) and
+everything it needs, so the console can be tried and its end-to-end suite run on
+one machine. CI runs that suite the same way (the `console-e2e` job in
 `.github/workflows/ci.yml`). It is a stopgap until the Helm chart (#236)
 replaces docker-compose as the laptop and CI stack.
 
@@ -484,6 +591,14 @@ pixi run -e llmoxie console-test   # build the suite's image and run it against 
 The suite creates organizations, teams and accounts with a random suffix on
 every run and leaves them in place. `pixi run -e llmoxie clean` removes them
 along with every other volume.
+
+`console-test` builds the suite's image, not the console images the running
+stack uses, and `up` does not rebuild images. After changing the console,
+rebuild and restart the stack from `docker/` before running the suite:
+
+```bash
+docker-compose up -d --build
+```
 
 A database volume made before the console was added gets its databases from
 `db-init`, which runs on every start.
@@ -591,7 +706,7 @@ deletes all local Postgres data).
 #### LLM Provider API Keys
 
 ```bash
-# Azure OpenAI (Required for default config.yaml)
+# Azure OpenAI (needed only to call gpt-5-mini from config.yaml)
 AZURE_API_KEY=your-azure-api-key
 AZURE_API_BASE=https://your-resource.openai.azure.com/
 AZURE_API_VERSION=2024-12-01-preview
@@ -601,6 +716,23 @@ AZURE_API_VERSION=2024-12-01-preview
 
 # Anthropic (Optional)
 # ANTHROPIC_API_KEY=your-anthropic-api-key
+```
+
+The stack and the console's suite start with the placeholder Azure values; CI
+runs the suite that way.
+
+#### Knowledge Hub
+
+```bash
+OKF_HUB_MASTER_KEY_HEX=   # Required, see below
+```
+
+The knowledge hub encrypts the secrets it stores with this key. Compose refuses
+to start the stack while it is unset or empty. Set it once and keep it: a new
+value cannot read what the old one wrote. Generate it before the first start:
+
+```bash
+echo "OKF_HUB_MASTER_KEY_HEX=$(openssl rand -hex 32)" >> .env
 ```
 
 ### LiteLLM Model Configuration
@@ -634,24 +766,25 @@ general_settings:
 
 #### Adding More Models
 
-To add additional models or providers, edit `config.yaml`:
+`config.yaml` is also the base of the LiteLLM config the Azure deploy writes, so
+a model you add there for local experiments would also be deployed. Add
+local-only models in `local_litellm_config.py` instead, next to `fake-gpt`, in
+the same shape as in `config.yaml`:
 
-```yaml
-model_list:
-  # Add OpenAI GPT-4
-  - model_name: gpt-4
-    litellm_params:
-      model: openai/gpt-4
-      api_key: os.environ/OPENAI_API_KEY
-
-  # Add Anthropic Claude
-  - model_name: claude-3-sonnet
-    litellm_params:
-      model: anthropic/claude-3-sonnet-20240229
-      api_key: os.environ/ANTHROPIC_API_KEY
+```python
+config.setdefault("model_list", []).append(
+    {
+        "model_name": "my-model",
+        "litellm_params": {
+            "model": "anthropic/<model-id>",
+            "api_key": "os.environ/ANTHROPIC_API_KEY",
+        },
+    }
+)
 ```
 
-Then add the corresponding API keys to your `.env` file.
+Then add the corresponding API keys to your `.env` file and recreate LiteLLM
+with `docker-compose up -d litellm` (a restart does not re-read `.env`).
 
 #### Request Logging to Azure Blob Storage
 
@@ -665,9 +798,12 @@ litellm_settings:
     [adl_logger.proxy_handler_instance, spend_logger.proxy_handler_instance]
 ```
 
-It writes one JSON file per request to the `ADLS_CONTAINER` blob container
-(default `litellm-logs`) using `AZURE_STORAGE_CONNECTION_STRING`, which points
-at Azurite locally.
+It writes one JSON file per successful request to the `ADLS_CONTAINER` blob
+container (default `litellm-logs`), at
+`logs/<yyyy>/<mm>/<dd>/<request_id>.json`, using
+`AZURE_STORAGE_CONNECTION_STRING`, which points at Azurite locally. Provider
+keys and the caller's key are removed from each record before it is written;
+prompts are kept. Failed requests are not written.
 
 #### Spend lines
 
@@ -713,24 +849,14 @@ file overrides it to run `ensure_blob_container.py` first.
 
 #### LiteLLM Dockerfile
 
-Located at `dockerfiles/litellm.dockerfile`:
-
-```dockerfile
-FROM ghcr.io/berriai/litellm:v1.108.6@sha256:c64fe10f82a1f77906f88574f954317c50f67c617e0c97b70ac8fc61b74d3ec3
-
-RUN python -m ensurepip \
- && python -m pip install --no-cache-dir \
-      "litellm==1.108.6" "mlflow-skinny==3.6.0" "azure-storage-blob>=12.0.0,<13" "azure-identity>=1.0.0,<2"
-```
-
-The base image has no `pip` executable, so the build bootstraps it with the
-bundled `ensurepip`. Pinning `litellm==1.108.6` again makes the build fail if
-the add-on packages would replace it. The image uses `mlflow-skinny` because the
-full `mlflow==3.6.0` package caps `cryptography<47`, which would downgrade the
-base image's patched `cryptography`.
-
-Pre-installs MLflow for logging integration and copies the LiteLLM configuration
-file into the image.
+[`dockerfiles/litellm.dockerfile`](https://github.com/uw-ssec/llmoxie/blob/main/docker/dockerfiles/litellm.dockerfile)
+builds on the uw-ssec LiteLLM fork (see [LiteLLM Proxy](#litellm-proxy)) and
+installs only `mlflow-skinny==3.6.0`, pinned back to the MLflow server's
+version; the fork already ships the Azure packages. It does not re-pin
+`litellm`, which would replace the fork's patched package with upstream's. Two
+checks fail the build: one if the base image is not the fork, and one if
+`mlflow` and LiteLLM's proxy do not import together. The image holds no config;
+compose mounts it at start.
 
 **Building the Images**: The images are automatically built when you run
 `docker-compose up` or `pixi run -e llmoxie up`. To rebuild after changes:
@@ -749,12 +875,16 @@ docker-compose build --no-cache
 
 ### Database Initialization
 
-The file `create_service_dbs.sql` automatically creates required databases on
-first startup:
+The file `create_service_dbs.sql` creates the required databases. Postgres runs
+it when it initializes an empty volume, and the `db-init` service runs it again
+on every start:
 
 - Creates `mlflow_db` for MLflow backend storage
 - Creates `litellm_db` for LiteLLM proxy data
-- Grants appropriate privileges to the configured user
+- Creates `console_db` and `okf_hub`, empty; `console-db` then creates their
+  roles and the console's schema
+- Grants appropriate privileges to the configured user on `mlflow_db` and
+  `litellm_db`
 - Script is idempotent (safe to run multiple times)
 
 ## Usage
@@ -825,12 +955,13 @@ print(response.content)
 
 ### Tracking Experiments with MLflow
 
-All LLM requests are automatically logged to MLflow. Access the UI at
-http://localhost:8080 to:
+LiteLLM sends each request to MLflow as a trace, not as a run. Open the
+experiment in the MLflow UI (http://analysis.localhost:8000, or the direct port
+http://localhost:8080) and use its **Traces** tab to:
 
 - View request/response history
 - Compare model performance
-- Track costs and token usage
+- Track token usage
 - Analyze response patterns
 
 **Note**: By default, LiteLLM logs to the "Default" experiment. You can
@@ -844,12 +975,10 @@ import mlflow
 # Set tracking URI
 mlflow.set_tracking_uri("http://localhost:8080")
 
-# Get experiment by name
-experiment = mlflow.get_experiment_by_name("Default")
-
-# Search runs
-runs = mlflow.search_runs(experiment_ids=[experiment.experiment_id])
-print(runs[["run_id", "metrics.total_cost", "params.model"]])
+# Search the traces in the "Default" experiment
+mlflow.set_experiment("Default")
+traces = mlflow.search_traces(max_results=10)
+print(traces[["trace_id", "request_time", "state", "request", "response"]])
 ```
 
 ### Managing Storage with Azurite
@@ -944,7 +1073,7 @@ their artifacts. Keep the old MinIO running separately if you need them.
 
 ### Volumes
 
-The Docker Compose setup uses two persistent volumes:
+The Docker Compose setup uses three persistent volumes:
 
 ```yaml
 volumes:
@@ -952,17 +1081,25 @@ volumes:
     name: llmaven_postgres_data # Named volume for Postgres data persistence
   azurite_data:
     name: llmaven_azurite_data # Named volume for Azurite blob data (MLflow artifacts, LiteLLM logs)
+  console_secrets:
+    name: llmaven_console_secrets # The broker's LiteLLM admin key, written by console-init
 ```
 
 - **llmaven_postgres_data**: Named volume for PostgreSQL database files
   - Persists database data across container restarts and recreations
   - Explicitly named as `llmaven_postgres_data`
-  - Contains all PostgreSQL databases (`llmaven`, `mlflow_db`, `litellm_db`)
+  - Contains all PostgreSQL databases (`llmaven`, `mlflow_db`, `litellm_db`,
+    `console_db`, `okf_hub`)
 
 - **llmaven_azurite_data**: Named volume for Azurite blob storage
   - Mounted at `/data` (Azurite `--location /data`)
-  - Persists blob data (MLflow artifacts, LiteLLM request logs)
-  - Contains the `mlflow` and `litellm-logs` blob containers
+  - Persists blob data (MLflow artifacts, LiteLLM request logs, the knowledge
+    hub's files, database dumps)
+  - Contains the `mlflow`, `litellm-logs` and `okf-hub` blob containers, and
+    `pg-backups` once `scripts/backup_postgres_dev.sh` has run
+
+- **llmaven_console_secrets**: Holds the LiteLLM admin key that `console-init`
+  creates for `console-broker`, mounted at `/run/console`
 
 ### Networks
 
@@ -980,22 +1117,55 @@ networks:
   - Services can reference each other by service name (e.g., `db`, `azurite`,
     `mlflow`, `litellm`)
   - Internal DNS resolution provided by Docker
-  - Isolated from host network for security
+
+Ports published on the host:
+
+| Port    | Service   | Bound to                              |
+| ------- | --------- | ------------------------------------- |
+| `5432`  | `db`      | All host interfaces (`POSTGRES_PORT`) |
+| `8080`  | `mlflow`  | All host interfaces (`MLFLOW_PORT`)   |
+| `4000`  | `litellm` | All host interfaces                   |
+| `10000` | `azurite` | All host interfaces                   |
+| `8000`  | `traefik` | `127.0.0.1` only                      |
+
+Only Traefik is limited to this machine. The other four ports are reachable from
+other machines on your network unless a firewall stops them, and ports 4000 and
+8080 skip the Keycloak sign-ins and the gateway's path filter. No other service
+publishes a port.
 
 ### Service Dependencies
 
-The services have the following startup order enforced by `depends_on`:
+`depends_on` enforces this start order. An arrow points from a service to the
+one it waits for; "done" means the one-shot job exited with code 0:
 
-1. **PostgreSQL (`db`)**: Starts first (no dependencies)
-2. **Azurite (`azurite`)**: Starts first, in parallel with PostgreSQL (no
-   dependencies)
-3. **MLflow (`mlflow`)**: Waits for PostgreSQL (healthy) and Azurite (healthy);
-   creates the `mlflow` blob container before the server starts
-4. **LiteLLM (`litellm`)**: Waits for PostgreSQL (healthy), MLflow (healthy),
-   and Azurite (healthy)
+```mermaid
+graph LR
+    mlflow -->|healthy| db
+    mlflow -->|healthy| azurite
+    litellm -->|healthy| db
+    litellm -->|healthy| mlflow
+    litellm -->|healthy| azurite
+    dbinit["db-init"] -->|healthy| db
+    consoledb["console-db"] -->|done| dbinit
+    keycloak -->|healthy| mailpit
+    litellmauth["litellm-auth"] -->|healthy| keycloak
+    mlflowauth["mlflow-auth"] -->|healthy| keycloak
+    hub -->|done| consoledb
+    hub -->|healthy| keycloak
+    hub -->|healthy| azurite
+    consoleinit["console-init"] -->|healthy| litellm
+    broker["console-broker"] -->|done| consoleinit
+    broker -->|done| consoledb
+    broker -->|healthy| keycloak
+    broker -->|healthy| mailpit
+    broker -->|healthy| hub
+    web["console-web"] -->|healthy| broker
+    tests["console-tests"] -->|healthy| web
+```
 
-This dependency chain ensures all required infrastructure is ready before
-dependent services start.
+`db`, `azurite`, `mailpit` and `traefik` wait for nothing. `mlflow` creates the
+`mlflow` blob container before its server starts. `console-tests` runs only
+under the `test` profile.
 
 ## Pixi Integration
 
@@ -1023,6 +1193,9 @@ pixi run -e llmoxie status
 # Restart all services
 pixi run -e llmoxie restart
 
+# Run the console's end-to-end suite against the running stack
+pixi run -e llmoxie console-test
+
 # Clean up (stops services and removes volumes - WARNING: deletes data)
 pixi run -e llmoxie clean
 ```
@@ -1038,6 +1211,7 @@ down = { cmd = "docker-compose down", cwd = "docker" }
 logs = { cmd = "docker-compose logs -f", cwd = "docker" }
 status = { cmd = "docker-compose ps", cwd = "docker" }
 restart = { cmd = "docker-compose restart", cwd = "docker" }
+console-test = { cmd = "docker-compose --profile test run --rm --build console-tests", cwd = "docker" }
 clean = { cmd = "docker-compose down -v", cwd = "docker" }
 ```
 
@@ -1053,17 +1227,15 @@ curl -fsSL https://pixi.sh/install.sh | bash
 
 # Or using Homebrew (macOS)
 brew install pixi
-
-# Windows
-iwr -useb https://pixi.sh/install.ps1 | iex
 ```
 
-After installation, initialize the environment:
+The workspace supports `linux-64` and `osx-arm64` only. After installation,
+initialize the environment:
 
 ```bash
 # Navigate to the project root
 cd path/to/llmoxie
-pixi install
+pixi install -e llmoxie
 ```
 
 ## Monitoring and Logging
@@ -1149,17 +1321,15 @@ docker-compose logs --tail=100 litellm
 
 ### MLflow Experiment Tracking
 
-All LiteLLM requests are automatically logged to MLflow:
+LiteLLM sends each request to MLflow as a trace:
 
-1. Open MLflow UI: http://localhost:8080
+1. Open MLflow UI: http://analysis.localhost:8000 (or the direct port
+   http://localhost:8080)
 2. Navigate to the experiment (default: "Default", or custom name set via
    `MLFLOW_EXPERIMENT_NAME`)
-3. View runs showing:
-   - Model used
+3. Open the **Traces** tab, which shows for each request:
    - Prompt and completion
-   - Token counts
    - Response time
-   - Estimated cost
 
 ## Troubleshooting
 
@@ -1185,11 +1355,16 @@ docker-compose logs <service-name>
    # Check port usage
    lsof -i :4000
    lsof -i :5432
+   lsof -i :8000
    lsof -i :8080
    lsof -i :10000
    ```
 
-   **Solution**: Stop conflicting services or change ports in `.env`
+   **Solution**: Stop conflicting services. Only the PostgreSQL and MLflow ports
+   are read from `.env` (`POSTGRES_PORT`, `MLFLOW_PORT`); ports 4000, 8000 and
+   10000 are fixed in `docker-compose.yml`. `POSTGRES_PORT` is also the port in
+   the connection strings that MLflow and LiteLLM use inside the network, where
+   Postgres always listens on 5432, so changing it alone breaks them.
 
 2. **Missing environment variables**: Required variables not set in `.env`
 
@@ -1307,10 +1482,13 @@ docker-compose exec db psql -U llmaven-admin -d llmaven -c "SELECT 1;"
 
 3. **Database not initialized**: Service databases not created
 
-   **Solution**: Check initialization logs:
+   **Solution**: `db-init` creates the databases on every start and `console-db`
+   creates the console's and the hub's roles and schema. Check their logs and
+   exit codes:
 
    ```bash
-   docker-compose logs db | grep -A 10 "create_service_dbs"
+   docker-compose ps -a db-init console-db
+   docker-compose logs db-init console-db
    ```
 
 ### Complete Reset
@@ -1324,22 +1502,47 @@ pixi run -e llmoxie clean
 # Or using Docker Compose
 docker-compose down -v
 
-# Remove any orphaned volumes
-docker volume prune
-
 # Start fresh
 pixi run -e llmoxie up
 ```
 
 **WARNING**: This deletes all data including:
 
-- PostgreSQL databases
+- PostgreSQL databases (LiteLLM, MLflow, the console, the knowledge hub)
 - MLflow experiments
-- Azurite blob data (MLflow artifacts, LiteLLM request logs)
+- Azurite blob data (MLflow artifacts, LiteLLM request logs, the knowledge hub's
+  files, database dumps)
+- The console broker's LiteLLM admin key (`console-init` makes a new one)
+
+`docker volume prune` is not needed here, and it would also remove unused
+volumes that belong to other Docker projects.
+
+### The Console Stack Does Not Start
+
+- **`set OKF_HUB_MASTER_KEY_HEX in docker/.env`**: Compose stops before starting
+  anything while the hub's key is unset or empty. Set it as in
+  [Knowledge Hub](#knowledge-hub).
+- **LiteLLM does not become healthy**: check that `LITELLM_MASTER_KEY` is set;
+  see [LiteLLM Configuration](#litellm-configuration).
+- **`console-init` fails**: it needs LiteLLM healthy and a master key LiteLLM
+  accepts. Check `docker-compose logs console-init`; the broker and the web app
+  do not start until it succeeds.
+- **Accounts or Keycloak settings disappear**: Keycloak keeps no volume. Its
+  realm is imported from `keycloak/realm-litellm.json` each time the container
+  is created, so anything changed in the running Keycloak is lost when the
+  container is recreated.
+- **A `*.localhost` address does not resolve**: browsers send these names to
+  this machine on their own; some other tools do not. Add the names you need to
+  `/etc/hosts`, for example `127.0.0.1 console.localhost`.
+- **The hub or LiteLLM will not run on Apple Silicon**: both images are amd64
+  only, so Docker needs amd64 emulation (see [Prerequisites](#prerequisites)).
 
 ## Advanced Topics
 
 ### Production Deployment Considerations
+
+This stack is for local development. For a deployment, see the
+[Azure deployment guide](https://llmoxie.readthedocs.io/en/latest/azure-deployment/).
 
 #### Security Hardening
 
@@ -1391,12 +1594,17 @@ pixi run -e llmoxie up
 1. **PostgreSQL Backup**:
 
    ```bash
-   # Backup all databases
-   docker-compose exec db pg_dumpall -U llmaven-admin > backup_$(date +%Y%m%d).sql
+   # Backup all databases (-T keeps carriage returns out of the dump)
+   docker-compose exec -T db pg_dumpall -U llmaven-admin > backup_$(date +%Y%m%d).sql
 
    # Restore
-   docker-compose exec -T db psql -U llmaven-admin < backup_20240101.sql
+   docker-compose exec -T db psql -U llmaven-admin -d postgres < backup_20240101.sql
    ```
+
+   `scripts/backup_postgres_dev.sh` runs the same backup job as Azure
+   (`scripts/backup_postgres.py`) against this stack: it dumps `litellm_db` into
+   the Azurite `pg-backups` container and downloads the dump to the current
+   directory. It needs the Azure CLI (`az`) and the `backup` Pixi environment.
 
 2. **Azurite Backup**:
 
@@ -1416,7 +1624,8 @@ pixi run -e llmoxie up
 #### Adding Local LLaMA Model
 
 1. Download model weights
-2. Update `config.yaml`:
+2. Add the model in `local_litellm_config.py`, as in
+   [Adding More Models](#adding-more-models), with these parameters:
 
    ```yaml
    model_list:
@@ -1441,7 +1650,8 @@ pixi run -e llmoxie up
 
 #### Adding HuggingFace Model
 
-Update `config.yaml`:
+Add the model in `local_litellm_config.py`, as in
+[Adding More Models](#adding-more-models), with these parameters:
 
 ```yaml
 model_list:
@@ -1455,11 +1665,16 @@ Add `HUGGINGFACE_API_KEY` to `.env`.
 
 ### Custom Logging and Callbacks
 
-LiteLLM supports multiple callback integrations. Edit `config.yaml`:
+LiteLLM supports multiple callback integrations. For local experiments, set them
+in `local_litellm_config.py` rather than `config.yaml`, which is also the base
+of the Azure config. Add to the lists `config.yaml` already has instead of
+replacing them, and keep `callbacks` (`adl_logger.proxy_handler_instance`,
+`spend_logger.proxy_handler_instance`), or the request logs and spend lines
+stop. The settings in LiteLLM's terms:
 
 ```yaml
 litellm_settings:
-  # Multiple callbacks
+  # Multiple callbacks, added to the existing "mlflow"
   success_callback: ["mlflow", "s3", "langfuse"]
   failure_callback: ["mlflow", "s3"]
 
@@ -1502,7 +1717,8 @@ db:
 
 #### LiteLLM Caching
 
-Enable Redis caching in `config.yaml`:
+Enable Redis caching in `local_litellm_config.py` (not `config.yaml`, which is
+also the base of the Azure config), with these settings:
 
 ```yaml
 litellm_settings:
@@ -1529,50 +1745,18 @@ redis:
 
 ### Integration with LLMoxie Applications
 
-#### Environment Variables for Applications
-
-When running LLMoxie applications that need to connect to these services (with
-`LITELLM_MASTER_KEY` exported as in
-[LiteLLM Configuration](#litellm-configuration)):
+Applications reach the services at these host addresses. Nothing in this
+repository reads `LITELLM_*` variables for them; pass the LiteLLM address and
+key to your client directly, as in [Usage](#usage). The agentic RAG application
+that used this stack now lives in
+[uw-ssec/llmoxie-rag](https://github.com/uw-ssec/llmoxie-rag).
 
 ```bash
-# LiteLLM Proxy
-export LITELLM_API_BASE=http://localhost:4000
-export LITELLM_API_KEY="$LITELLM_MASTER_KEY"
-
 # MLflow Tracking
 export MLFLOW_TRACKING_URI=http://localhost:8080
 
 # Azurite Blob Storage (host endpoint, well-known Azurite account key)
 export AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
-```
-
-#### Using with Jupyter Notebooks
-
-```python
-import os
-
-# Configure environment
-os.environ["LITELLM_API_BASE"] = "http://localhost:4000"
-os.environ["LITELLM_API_KEY"] = os.environ["LITELLM_MASTER_KEY"]
-os.environ["MLFLOW_TRACKING_URI"] = "http://localhost:8080"
-
-from openai import OpenAI
-import mlflow
-
-# Use LiteLLM
-client = OpenAI(
-    base_url=os.environ["LITELLM_API_BASE"], api_key=os.environ["LITELLM_API_KEY"]
-)
-
-# Track with MLflow
-mlflow.set_tracking_uri(os.environ["MLFLOW_TRACKING_URI"])
-with mlflow.start_run():
-    response = client.chat.completions.create(
-        model="gpt-5-mini", messages=[{"role": "user", "content": "Hello!"}]
-    )
-    mlflow.log_param("model", "gpt-5-mini")
-    mlflow.log_metric("response_length", len(response.choices[0].message.content))
 ```
 
 ## Resources
