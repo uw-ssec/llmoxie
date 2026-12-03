@@ -427,9 +427,10 @@ compose hostname `azurite`.
 
 ## The Console Stack
 
-`docker-compose.yml` also runs the [LLMoxie console](../services/console) and
-everything it needs, so the console can be tried and its end-to-end suite run on
-one machine. CI runs that suite the same way (the `console-e2e` job in
+`docker-compose.yml` also runs the
+[LLMoxie console](https://github.com/uw-ssec/llmoxie/tree/main/services/console)
+and everything it needs, so the console can be tried and its end-to-end suite
+run on one machine. CI runs that suite the same way (the `console-e2e` job in
 `.github/workflows/ci.yml`). It is a stopgap until the Helm chart (#236)
 replaces docker-compose as the laptop and CI stack.
 
@@ -1611,4 +1612,4 @@ with mlflow.start_run():
 
 **Note**: This documentation is for the LLMoxie Docker infrastructure. For
 information about the main LLMoxie application and features, see the
-[root README](../README.md).
+[root README](https://github.com/uw-ssec/llmoxie/blob/main/README.md).

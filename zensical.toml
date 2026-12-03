@@ -1,0 +1,43 @@
+[project]
+site_name = "LLMoxie"
+site_description = "An AI Powered Tool library for Scientific Discovery"
+# Zensical can't read READTHEDOCS_CANONICAL_URL, so the Read the Docs URL is set here.
+site_url = "https://llmoxie.readthedocs.io/en/latest/"
+repo_url = "https://github.com/uw-ssec/llmoxie"
+repo_name = "uw-ssec/llmoxie"
+docs_dir = "docs"
+site_dir = "site"
+
+# docs/ also holds the agents' internal plans and specs, which are not site pages.
+exclude_docs = """
+/superpowers/
+"""
+
+# The pages pull in the READMEs where they live, so each has one source.
+nav = [
+    { "Home" = "index.md" },
+    { "Guides" = [
+        { "Local stack" = "local-stack.md" },
+        { "Console" = "console.md" },
+        { "Request-log tools" = "data-tools.md" },
+        { "Testing" = "testing.md" },
+    ] },
+    { "Contributing" = [
+        { "Contributing" = "contributing.md" },
+        { "Code of conduct" = "code-of-conduct.md" },
+        { "AI policy" = "ai-policy.md" },
+    ] },
+]
+
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+check_paths = true
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+
+[project.plugins.api-autonav]
+modules = ["src/llmoxie"]

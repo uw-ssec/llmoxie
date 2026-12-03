@@ -1,0 +1,1 @@
+--8<-- "services/console/README.md"
