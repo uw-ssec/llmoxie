@@ -38,6 +38,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      # Only the scheduled run opens, updates and closes the tracking issue.
+      issues: write
 
     steps:
       - name: Checkout repository
@@ -62,6 +64,7 @@ jobs:
           restore-keys: lychee-
 
       - name: Check links
+        id: lychee
         env:
           # Authenticated requests get GitHub's higher rate limit.
           GITHUB_TOKEN: ${{ github.token }}
@@ -71,7 +74,48 @@ jobs:
           status=$?
           set -e
           cat "$RUNNER_TEMP/lychee.md" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$status" -ne 0 ]; then
-            echo "::error::Broken external links; see the job summary. Fix the URL, or add it to the exclude list in lychee.toml with a reason."
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # The weekly run keeps one open issue while links are broken: it opens it,
+      # refreshes its report on later failures, and closes it once a run passes.
+      # Push and manual runs only fail the job (a failed run notifies whoever
+      # triggered it), so a typo in one commit doesn't open an issue.
+      - name: Open, update or close the tracking issue
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.lychee.outputs.status }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{
+            github.run_id }}
+          TITLE: Broken external links
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "\"$TITLE\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$STATUS" -eq 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+                --comment "The weekly link check passed again: $RUN_URL"
+            fi
+            exit 0
           fi
-          exit "$status"
+          {
+            echo "The weekly link check found broken external links. Fix the URL,"
+            echo "or add it to the exclude list in \`lychee.toml\` with a reason."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            cat "$RUNNER_TEMP/lychee.md"
+          } > "$RUNNER_TEMP/issue.md"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"
+          fi
+
+      - name: Fail on broken links
+        if: steps.lychee.outputs.status != '0'
+        run: |
+          echo "::error::Broken external links; see the job summary. Fix the URL, or add it to the exclude list in lychee.toml with a reason."
+          exit 1
