@@ -1,7 +1,8 @@
 name: Publish
 
 # A merge to main publishes a CalVer dev build (YYYY.M.MICRO.devN) to
-# TestPyPI. A published GitHub Release publishes that release to PyPI.
+# TestPyPI. A published GitHub Release publishes that release to PyPI, unless
+# it is marked as a pre-release.
 # Both use PyPI trusted publishing: no tokens are stored in the repository.
 on:
   push:
@@ -35,6 +36,8 @@ jobs:
         with:
           pixi-version: ${{ env.PIXI_VERSION }}
           environments: build
+          # No cache: a cache another run saved must not feed a PyPI upload.
+          cache: false
 
       # hatch-vcs reads the version from the git tag. For main, pin it to the
       # CalVer dev version so a new month starts at YYYY.M.0.devN.
@@ -95,7 +98,9 @@ jobs:
           skip-existing: true # a re-run of the same commit is not an error
 
   publish-pypi:
-    if: github.event_name == 'release'
+    # A pre-release would otherwise reach PyPI as a final version, which PyPI
+    # never lets us reuse.
+    if: github.event_name == 'release' && !github.event.release.prerelease
     needs: build
     runs-on: ubuntu-latest
     environment:

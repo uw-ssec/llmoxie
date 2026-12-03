@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 # No zero padding anywhere: docker/metadata-action's type=semver skips a tag
 # like v2027.01.0, so build-services.yml would publish no versioned images.
@@ -56,11 +56,15 @@ def _git(*args: str) -> str:
 
 
 def _commits_since_last_tag() -> int:
-    try:
-        last = _git("describe", "--tags", "--abbrev=0", "--match", "v*")
-    except subprocess.CalledProcessError:  # no tags yet
+    """Commits since the nearest CalVer release tag (any other v* tag is ignored)."""
+    releases = [
+        tag
+        for tag in _git("tag", "--merged", "HEAD", "--list", "v*").split()
+        if CALVER_TAG.match(tag)
+    ]
+    if not releases:
         return int(_git("rev-list", "--count", "HEAD"))
-    return int(_git("rev-list", "--count", f"{last}..HEAD"))
+    return min(int(_git("rev-list", "--count", f"{tag}..HEAD")) for tag in releases)
 
 
 def check_tag(tag: str) -> None:
@@ -72,15 +76,19 @@ def check_tag(tag: str) -> None:
 
 
 def check_dist(tag: str, dist: Path) -> list[str]:
-    """Fail unless dist/ holds an sdist and a wheel, all versioned as the tag."""
+    """Fail unless dist/ holds exactly one sdist and one wheel, versioned as the tag."""
     expected = Version(tag.removeprefix("v"))
     names = sorted(p.name for p in dist.iterdir() if p.suffix in {".whl", ".gz"})
-    kinds = {name.endswith(".whl") for name in names}
-    if kinds != {True, False}:
+    wheels = sum(name.endswith(".whl") for name in names)
+    if (wheels, len(names) - wheels) != (1, 1):
         raise SystemExit(f"expected one sdist and one wheel in {dist}, found {names}")
     for name in names:
         m = DIST_NAME.match(name)
-        if not m or Version(m.group("version")) != expected:
+        try:
+            matches = bool(m) and Version(m.group("version")) == expected
+        except InvalidVersion:
+            matches = False
+        if not matches:
             raise SystemExit(f"{name} is not version {expected} (tag {tag!r})")
     return names
 

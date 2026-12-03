@@ -115,6 +115,46 @@ def test_check_dist_rejects_wrong_or_missing_version(tmp_path: Path) -> None:
         rv.check_dist("v2026.12.0", wheel_only)
 
 
+def test_check_dist_rejects_extra_distributions(tmp_path: Path) -> None:
+    dist = _dist(
+        tmp_path,
+        "llmoxie-2026.12.0.tar.gz",
+        "llmoxie-2026.12.0-py3-none-any.whl",
+        "llmoxie-2026.12.0-py312-none-any.whl",
+    )
+    with pytest.raises(SystemExit, match="one sdist and one wheel"):
+        rv.check_dist("v2026.12.0", dist)
+
+
+def test_check_dist_reports_non_pep440_names_cleanly(tmp_path: Path) -> None:
+    dist = _dist(
+        tmp_path, "llmoxie-0.0.0_local.tar.gz", "llmoxie-2026.12.0-py3-none-any.whl"
+    )
+    with pytest.raises(SystemExit, match="is not version"):
+        rv.check_dist("v2026.12.0", dist)
+
+
+def test_dev_count_ignores_non_calver_tags(tmp_path: Path, monkeypatch) -> None:
+    import subprocess
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.email", "test@example.com")
+    git("config", "user.name", "test")
+    git("config", "commit.gpgsign", "false")
+    git("config", "tag.gpgSign", "false")
+    for n in range(5):
+        git("commit", "-q", "--allow-empty", "-m", f"c{n}")
+        if n == 0:
+            git("tag", "v2026.11.7")
+        if n == 3:
+            git("tag", "v2026.12.0-test")  # not a CalVer release
+    monkeypatch.chdir(tmp_path)
+    assert rv._commits_since_last_tag() == 4
+
+
 def test_publish_workflow_routes_main_to_testpypi_and_release_to_pypi() -> None:
     wf = yaml.safe_load(
         (REPO_ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
@@ -129,6 +169,7 @@ def test_publish_workflow_routes_main_to_testpypi_and_release_to_pypi() -> None:
     test_job, prod_job = jobs["publish-testpypi"], jobs["publish-pypi"]
     assert "push" in test_job["if"] and test_job["environment"]["name"] == "testpypi"
     assert "release" in prod_job["if"] and prod_job["environment"]["name"] == "pypi"
+    assert "!github.event.release.prerelease" in prod_job["if"]
     assert test_job["environment"]["url"] == "https://test.pypi.org/p/llmoxie"
     assert prod_job["environment"]["url"] == "https://pypi.org/p/llmoxie"
     for job in (test_job, prod_job):
@@ -146,6 +187,8 @@ def test_publish_workflow_routes_main_to_testpypi_and_release_to_pypi() -> None:
     checkout = next(s for s in build_steps if "checkout" in s.get("uses", ""))
     assert checkout["with"]["fetch-depth"] == 0
     assert checkout["with"]["persist-credentials"] is False
+    pixi = next(s for s in build_steps if "setup-pixi" in s.get("uses", ""))
+    assert pixi["with"]["cache"] is False  # no cache feeds a PyPI upload
     build_runs = "\n".join(s.get("run", "") for s in build_steps)
     assert "release_version.py dev" in build_runs
     assert "SETUPTOOLS_SCM_PRETEND_VERSION" in build_runs
