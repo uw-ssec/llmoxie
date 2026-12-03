@@ -13,6 +13,7 @@ welcomes contributions from the community.
 - [Building the Docs](#building-the-docs)
 - [Submitting a Pull Request](#submitting-a-pull-request)
 - [Code Style](#code-style)
+- [Releases](#releases)
 - [Reporting Issues](#reporting-issues)
 
 ## Getting Started
@@ -142,6 +143,67 @@ Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `ci`.
   `pixi.toml`. Do not add a package to both unless there is a specific reason.
 - **Comments:** only when the _why_ is non-obvious. Avoid restating what the
   code already says.
+
+## Releases
+
+### Version format
+
+Releases use calendar versioning with a 4-digit year and an unpadded month:
+`vYYYY.M.MICRO`.
+
+- The first release of a month is `vYYYY.M.0`, for example `v2026.12.0`.
+- Each further release in the same month bumps MICRO: `v2026.12.1`,
+  `v2026.12.2`, … MICRO counts releases, not days.
+- Always three parts, and never zero-padded: `v2027.1.0`, not `v2027.01.0` or
+  `v2027.1`. `build-services.yml` tags images with `docker/metadata-action`
+  `type=semver`, which skips tags that aren't valid semver, so a padded or
+  two-part tag would publish no versioned images.
+- Existing tags stay as they are. `v2026.11.7` is read as "November 2026,
+  release 7", so the next November release would be `v2026.11.8`.
+
+The package version comes from the tag through hatch-vcs, so a release needs no
+version-bump commit. A checkout of a tag reports that version (`llmoxie version`
+prints `2026.12.0`). A commit after a tag reports a pre-release of the next
+MICRO, `YYYY.M.MICRO.devN`, where N counts commits since the tag, and never
+carries a `+g<sha>` local part. A build without git metadata falls back to
+`0.0.0`; set `SETUPTOOLS_SCM_PRETEND_VERSION` to override it.
+
+### Cutting a release
+
+1. Make sure `main` is green, and pick the next version from the rules above.
+2. Move the **Unreleased** entries in [CHANGELOG.md](CHANGELOG.md) under a new
+   `vYYYY.M.MICRO` heading, with **Upgrade notes** for anything that breaks
+   configs, commands or deployments. Merge that through a normal PR.
+3. Create the GitHub release on that commit of `main`, which also creates the
+   tag:
+
+   ```bash
+   gh release create v2026.12.0 --target main --generate-notes
+   ```
+
+   Publishing the release runs two workflows:
+   - `build-services.yml` pushes the service images tagged `2026.12.0` and
+     `2026.12`.
+   - `publish.yml` checks the tag is `vYYYY.M.MICRO`, builds the sdist and wheel
+     with `pixi run -e build build-dist`, checks both carry the tag's version,
+     and uploads them to [PyPI](https://pypi.org/p/llmoxie) through the `pypi`
+     environment. A bad tag fails the workflow before anything is uploaded, and
+     a release marked as a pre-release is built but not uploaded.
+
+Merges to `main` also run `publish.yml`, which uploads a dev build to
+[TestPyPI](https://test.pypi.org/p/llmoxie). Runs don't overlap: when several
+merges queue behind a running publish, only the newest of them runs, so not
+every merge gets its own dev build. Its version is the next release of the
+current month, `YYYY.M.MICRO.devN` (from `tools/release_version.py dev`), so the
+first merge in December after `v2026.11.7` publishes `2026.12.0.devN`. Both
+uploads use PyPI trusted publishing, so the repository stores no tokens.
+
+To check a build locally:
+
+```bash
+pixi run -e build build-dist          # dist/llmoxie-<version>.tar.gz and .whl
+pixi run -e build python tools/release_version.py dev
+```
 
 ## Reporting Issues
 

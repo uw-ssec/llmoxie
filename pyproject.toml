@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
@@ -27,6 +27,15 @@ dependencies = [
     "rich>=13.0.0,<14.0",
     "pydantic>=2.12.4",
     "httpx>=0.27.0",
+    "python-dotenv>=1.1.1,<2",
+    "pyyaml>=6.0.0",
+    # `llmoxie infra deploy` and friends; the Pulumi CLI itself is installed separately.
+    "pulumi>=3.100.0",
+    "pulumi-azure-native>=3.29.0,<4",
+    "pulumi-azuread>=5.0.0",
+    "pulumi-random>=4.0.0",
+    "grpcio>=1.66.2",
+    "grpcio-status==1.60.1",
 ]
 
 [project.optional-dependencies]
@@ -34,18 +43,18 @@ test = [
     "pytest>=8.0.0",
     "httpx>=0.27.0",
 ]
-deploy = [
-    "pulumi>=3.100.0",
-    "pulumi-azure-native>=3.29.0,<4",
-    "pulumi-azuread>=5.0.0",
-    "pulumi-random>=4.0.0",
-    "pyyaml>=6.0.0",
-    "grpcio>=1.66.2",
-    "grpcio-status==1.60.1"
-]
 loadtest = [
     "locust>=2.31.0",
+    "gevent>=24.11.1",
     "matplotlib>=3.8",
+]
+# `llmoxie infra extract` and the llmoxie.data readers.
+data = [
+    "mlflow>=3.10.0,<4",
+    "jsonlines>=3.1.0,<4.0.0",
+    "pandas>=2.2.2,<3",
+    "pyarrow>=19.0.0",
+    "tqdm>=4.66.5,<5",
 ]
 
 [project.scripts]
@@ -58,11 +67,28 @@ Homepage = "https://github.com/uw-ssec/llmoxie"
 Repository = "https://github.com/uw-ssec/llmoxie.git"
 Issues = "https://github.com/uw-ssec/llmoxie/issues"
 
+# The version comes from the latest vYYYY.M.MICRO git tag via hatch-vcs (see
+# CONTRIBUTING.md). A build of tag v2026.12.0 is 2026.12.0, and a later commit
+# is a .devN pre-release of the next version, so releases need no bump commit.
 [tool.hatch.version]
-path = "src/llmoxie/__init__.py"
+source = "vcs"
 
+[tool.hatch.version.raw-options]
+# PyPI rejects local versions (+g<sha>), so dev builds are YYYY.M.MICRO.devN.
+local_scheme = "no-local-version"
+# Used only when there is no git metadata at all (e.g. an archive download);
+# SETUPTOOLS_SCM_PRETEND_VERSION overrides it.
+fallback_version = "0.0.0"
+
+# Keep the sdist to the package and the top-level docs (tests stay out, as
+# before); hatchling otherwise ships every tracked file (docs, knowledge, ...).
 [tool.hatch.build.targets.sdist]
-exclude = ["tests/"]
+include = [
+    "/src/llmoxie",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
 
 [tool.ruff]
 exclude = ["pixi.lock", "*.ipynb"]

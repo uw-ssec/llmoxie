@@ -6,6 +6,9 @@
 * **Update**: Linked `facts/zensical-docs-build-traps.md` to `decisions/docs-site-zensical-on-readthedocs.md` (The traps met while building the site this decision chose).
 * **Creation**: Documented concept `decisions/docs-site-zensical-on-readthedocs.md` (The docs site is Zensical on Read the Docs, with pages that include the READMEs).
 * **Creation**: Documented concept `facts/zensical-docs-build-traps.md` (Zensical build traps: strict misses snippet links, api-autonav HTML leaks into llms.txt).
+* **Update**: Linked `requirements/pyproject-runtime-deps-gap.md` to `requirements/secret-loading-logs-use-pulumi-log.md` (secrets.py keeps pulumi.log when Pulumi is installed and prints the same stderr lines without it).
+* **Update**: Updated concept `requirements/pyproject-runtime-deps-gap.md`.
+* **Update**: Updated concept `decisions/calver-with-hatch-vcs.md`.
 
 ## 2026-12-02
 * **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.

@@ -2,7 +2,6 @@
 
 [workspace]
 name = "LLMoxie"
-version = "0.1.0"
 description = "An AI Powered Tool library for Scientific Discovery"
 authors = ["UW SSEC Team"]
 requires-pixi = ">=0.85.0"
@@ -51,13 +50,14 @@ backup = { features = [
 docs = { features = [
     "docs",
 ], solve-group = "docs", no-default-feature = true }
+# Minimal environment for building the sdist and wheel (used by publish.yml)
+build = { features = ["build"], no-default-feature = true }
 
 # === LLMoxie API dependencies and tasks ===
 
 [feature.llmoxie.pypi-dependencies]
 llmoxie = { path = ".", editable = true, extras = [
     "test",
-    "deploy",
     "loadtest",
 ] }
 mlflow = "==3.10.0"
@@ -167,3 +167,15 @@ pyyaml = ">=6.0"
 
 [feature.backup.tasks]
 backup = { cmd = "python scripts/backup_postgres.py --config llmoxie-backup-config.yaml", description = "Run PostgreSQL backup to cloud storage" }
+
+# === Build dependencies and tasks (sdist and wheel for PyPI) ===
+
+[feature.build.dependencies]
+python = "3.12.*"
+python-build = ">=1.2"
+hatchling = ">=1.26"
+hatch-vcs = ">=0.4"
+twine = ">=6.0"
+
+[feature.build.tasks]
+build-dist = { cmd = "rm -rf dist && python -m build --no-isolation && twine check --strict dist/*", description = "Build and check the sdist and wheel into dist/" }

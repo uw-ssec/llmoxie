@@ -15,7 +15,11 @@ ones. `deploy --expect-no-changes` refuses to run when those aren't set.
 
 ## Prerequisites
 
-- Pulumi CLI: `pixi run -e llmoxie install-pulumi`
+- Pulumi CLI: `pixi run -e llmoxie install-pulumi` in the dev environment, or
+  `llmoxie infra install-pulumi` from a pip install. Deploy commands use a
+  usable `pulumi` on PATH, else the one that command installed in
+  `~/.pulumi/versions/<sdk-version>`; they never download it themselves.
+  `infra validate` checks for it.
 - Azure CLI authenticated: `az login`
 - A config file, `llmoxie-config.yaml` by default. It is gitignored and holds
   secrets; never commit it. Real environment configs live in the private
@@ -30,6 +34,7 @@ the config file.
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `init`           | Writes a config with defaults (`-e dev\|staging\|prod`, `-o <path>`, `--no-interactive`)   |
 | `validate`       | Checks the config (`--strict` fails on warnings, `--env-file` for secrets)                 |
+| `install-pulumi` | Installs the Pulumi CLI the other commands drive (`--root`, `--version`)                   |
 | `deploy`         | Deploys (`--preview`, `--yes`, `--expect-no-changes`, `--env-file`)                        |
 | `status`         | Shows the deployed stack's status                                                          |
 | `refresh`        | Refreshes Pulumi state from Azure (`--yes`)                                                |
