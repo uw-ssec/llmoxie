@@ -80,8 +80,15 @@ local_scheme = "no-local-version"
 # SETUPTOOLS_SCM_PRETEND_VERSION overrides it.
 fallback_version = "0.0.0"
 
+# Keep the sdist to the package and the top-level docs (tests stay out, as
+# before); hatchling otherwise ships every tracked file (docs, knowledge, ...).
 [tool.hatch.build.targets.sdist]
-exclude = ["tests/"]
+include = [
+    "/src/llmoxie",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
 
 [tool.ruff]
 exclude = ["pixi.lock", "*.ipynb"]

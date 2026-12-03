@@ -157,8 +157,29 @@ carries a `+g<sha>` local part. A build without git metadata falls back to
    gh release create v2026.12.0 --target main --generate-notes
    ```
 
-   Publishing the release runs `build-services.yml`, which pushes the service
-   images tagged `2026.12.0` and `2026.12`.
+   Publishing the release runs two workflows:
+   - `build-services.yml` pushes the service images tagged `2026.12.0` and
+     `2026.12`.
+   - `publish.yml` checks the tag is `vYYYY.M.MICRO`, builds the sdist and wheel
+     with `pixi run -e build build-dist`, checks both carry the tag's version,
+     and uploads them to [PyPI](https://pypi.org/p/llmoxie) through the `pypi`
+     environment. A bad tag fails the workflow before anything is uploaded, and
+     a release marked as a pre-release is built but not uploaded.
+
+Merges to `main` also run `publish.yml`, which uploads a dev build to
+[TestPyPI](https://test.pypi.org/p/llmoxie). Runs don't overlap: when several
+merges queue behind a running publish, only the newest of them runs, so not
+every merge gets its own dev build. Its version is the next release of the
+current month, `YYYY.M.MICRO.devN` (from `tools/release_version.py dev`), so the
+first merge in December after `v2026.11.7` publishes `2026.12.0.devN`. Both
+uploads use PyPI trusted publishing, so the repository stores no tokens.
+
+To check a build locally:
+
+```bash
+pixi run -e build build-dist          # dist/llmoxie-<version>.tar.gz and .whl
+pixi run -e build python tools/release_version.py dev
+```
 
 ## Reporting Issues
 
