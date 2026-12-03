@@ -3,7 +3,7 @@ type: Fact
 title: "Zensical build traps: strict misses snippet links, api-autonav HTML leaks into llms.txt"
 description: "zensical build --strict passes with dead repo-relative links in snippet-included READMEs; api-autonav's nav prefix HTML lands in llms.txt titles; site_url can't read Read the Docs' variables."
 tags: [docs, zensical, mkdocstrings, readthedocs]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T04:38:12Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T04:44:27Z" }
 status: stable
 governance: constraint
 code_refs: [zensical.toml, README.md, CONTRIBUTING.md, docker/README.md, services/console/README.md, src/llmoxie/data/README.md, scripts/testing.md, CODE_OF_CONDUCT.md, AI_POLICY.md]
@@ -24,6 +24,7 @@ sources:
 - **Mixed docstring styles:** the handler is set to Google style, which most modules use. A numpy-style section (`Parameters` over a dashed line) renders as plain text. `llmoxie/data/reader.py` and `llmoxie/data/group_sessions.py`, the only numpy-style modules, were converted in #283. A tuple return documented as `name: description` lines renders one named row per element, with each type taken from the annotation.
 - **Google `Returns:` parsing traps** (griffe's default `returns_named_value`): a first line shaped like `Columns: a, b, c` is read as a return value named `Columns`. A continuation line at the same indent as the first starts another return row, so wrapped lines need one extra indent. Both showed up as one table row per wrapped line.
 - **Docstring cross-references:** Sphinx roles such as `:func:` show as literal text. They link only in autorefs form, `` [`name`][llmoxie.full.dotted.path] ``. Unlike snippet links, an unresolved autoref fails `--strict`. An object without a docstring gets no entry and so no link target, because mkdocstrings' `show_if_no_docstring` is off. That's why `LoadTestResults` was given a docstring in #283 rather than turning the option on for the whole site.
+- **Mermaid needs a superfences custom fence and loads from unpkg.** Zensical renders ```` ```mermaid ```` blocks without a plugin, but only once `[project.markdown_extensions.pymdownx.superfences]` has `custom_fences` with a `mermaid` entry (Zensical's diagrams page documents that part). Without it, `docker/README.md`'s diagram showed as raw code and `--strict` passed. Not on that page (Zensical's offline-usage page wasn't checked): its bundled JavaScript fetches `https://unpkg.com/mermaid@12/dist/mermaid.min.js` at page load, so diagrams don't render for readers offline or blocked from unpkg. In the rendered page the diagram sits in a closed shadow root under `<div class="mermaid">`, so a DOM dump shows an empty div; check it with a screenshot.
 - **The `griffe:` lines in the build output** (missing annotations in `deployment/deploy.py` and `infrastructure/main.py`) are notes and don't fail `--strict`.
 - **Confirmed on Read the Docs:** the build image `ubuntu-26.04`, copied from Read the Docs' guide, and `asdf install pixi 0.85.0` with an exact version both work; the PR builds of #283 passed with them.
 
