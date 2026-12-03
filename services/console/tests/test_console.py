@@ -389,7 +389,7 @@ def test_lead_rotates_a_key_without_ever_seeing_it():
     assert "Key rotated" in said(rotated) and set(rotated.json()) == {"message"}
     after = lead.api_get(f"/teams/{team}/manage")
     assert [k["waiting"] for k in after.json()["keys"] if k["id"] == str(key_id)] == [True]  # "rotated, not collected yet"
-    assert "sk-" not in re.sub(r"sk-\.\.\.\w+", "", after.text)    # no key in the lead's data, only masked hints
+    assert "sk-" not in re.sub(r"sk-\.\.\.[\w-]+", "", after.text)    # no key in the lead's data, only masked hints
     assert chat(old_key, f"orga-{RUN}/m1").status_code == 401            # stopped at once
     assert lead.api_post(f"/teams/{team}/keys/{key_id}/rotate").status_code == 404   # nothing left to rotate
     notice = httpx.get(f"{os.environ['MAILPIT_URL']}/api/v1/search", params={"query": f'to:{email("p2")} subject:rotated'})
