@@ -171,9 +171,10 @@ carries a `+g<sha>` local part. A build without git metadata falls back to
 ### Cutting a release
 
 1. Make sure `main` is green, and pick the next version from the rules above.
-2. Move the **Unreleased** entries in [CHANGELOG.md](CHANGELOG.md) under a new
-   `vYYYY.M.MICRO` heading, with **Upgrade notes** for anything that breaks
-   configs, commands or deployments. Merge that through a normal PR.
+2. Move the **Unreleased** entries in
+   [CHANGELOG.md](https://github.com/uw-ssec/llmoxie/blob/main/CHANGELOG.md)
+   under a new `vYYYY.M.MICRO` heading, with **Upgrade notes** for anything that
+   breaks configs, commands or deployments. Merge that through a normal PR.
 3. Create the GitHub release on that commit of `main`, which also creates the
    tag:
 
