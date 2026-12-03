@@ -1,6 +1,5 @@
 # Azure deployment
 
-
 The local Docker services map directly to Azure managed equivalents, deployed
 via Pulumi Automation API:
 

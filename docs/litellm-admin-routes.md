@@ -1,10 +1,9 @@
 # Restricting LiteLLM admin routes
 
-
 With `edge.enabled`, a standalone Traefik app is the only public entry point and
 LiteLLM and MLflow move to internal ingress. It replaces the sidecar described
-in the Sidecar section below, which stays for stacks that have not moved. Setting both
-`edge.enabled` and `litellm.proxy.enabled` is refused.
+in the Sidecar section below, which stays for stacks that have not moved.
+Setting both `edge.enabled` and `litellm.proxy.enabled` is refused.
 
 ```yaml
 edge:
