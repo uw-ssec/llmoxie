@@ -169,7 +169,7 @@ def validate_secret_name(secret_name: str) -> bool:
     Validate Key Vault secret name.
 
     Key Vault secret names must:
-    - Be 1-127 characters long
+    - Be 2-127 characters long
     - Contain only alphanumeric characters and hyphens
     - Start with a letter
     - End with a letter or digit
@@ -401,6 +401,11 @@ def get_required_secrets_for_config(config_dict: dict) -> set[str]:
     Parses the configuration to find all secrets that need to be provided
     via environment variables (excludes auto-generated secrets).
 
+    Only enabled ``mlflow`` and ``litellm`` sections count, and only their
+    ``secrets`` lists. The current configuration schema has no ``secrets``
+    key (services use ``key_vault_secret_refs``), so a parsed
+    llmoxie-config.yaml yields an empty set.
+
     Args:
         config_dict: Configuration dictionary (parsed from llmoxie-config.yaml)
 
@@ -409,11 +414,17 @@ def get_required_secrets_for_config(config_dict: dict) -> set[str]:
 
     Example:
         >>> config = {
-        ...     "mlflow": {"secrets": ["db-connection-string", "storage-account-key"]},
-        ...     "litellm": {"secrets": ["litellm-master-key", "azure-openai-api-key"]}
+        ...     "mlflow": {
+        ...         "enabled": True,
+        ...         "secrets": ["db-connection-string-mlflow-db", "storage-account-key"],
+        ...     },
+        ...     "litellm": {
+        ...         "enabled": True,
+        ...         "secrets": ["litellm-master-key", "anthropic-api-key"],
+        ...     },
         ... }
-        >>> get_required_secrets_for_config(config)
-        {'litellm-master-key', 'azure-openai-api-key'}
+        >>> sorted(get_required_secrets_for_config(config))
+        ['anthropic-api-key', 'litellm-master-key']
     """
     # Auto-generated secrets that don't need to be in environment
     auto_generated_secrets = {

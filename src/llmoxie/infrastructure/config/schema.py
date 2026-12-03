@@ -705,8 +705,9 @@ class MLflowConfig(ContainerAppConfig):
         return self.hostname
 
 
-# LiteLLM v1.106.6 inference routes that stay public behind the proxy, with
-# their aliases. Exact paths only: broad prefixes such as /v1/ would also expose
+# LiteLLM inference routes that stay public behind the proxy, with their
+# aliases. Listed from v1.106.6; the image now pins v1.108.6 and the list was
+# not rechecked for it. Exact paths only: broad prefixes such as /v1/ would also expose
 # LiteLLM's management routes. Everything else needs an allowlisted client IP.
 DEFAULT_PUBLIC_PATHS = [
     "/v1/chat/completions",

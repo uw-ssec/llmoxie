@@ -176,7 +176,7 @@ def deploy_backup_storage(
 def get_backup_stack_output(
     config_path: Path, output_name: str, reveal_secret: bool = False
 ) -> str:
-    """Print a specific stack output value.
+    """Return a specific stack output value.
 
     Args:
         config_path: Path to llmoxie-backup-config.yaml
@@ -185,6 +185,10 @@ def get_backup_stack_output(
 
     Returns:
         Output value string
+
+    Raises:
+        DeploymentError: If the stack has no output named output_name, or the
+            output is secret and reveal_secret is False.
     """
     cfg = _load_backup_config(config_path)
     if not cfg.get("project", {}).get("enable_passphrase", False):

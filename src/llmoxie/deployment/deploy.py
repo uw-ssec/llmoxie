@@ -153,10 +153,10 @@ def initialize_azure_infra(config_path: Path) -> None:
         config_path: Path to LLMoxie configuration file
 
     Raises:
-        DeploymentError: If Azure CLI commands fail or storage creation fails
-            Examples:
-                - Azure CLI not installed or not authenticated
-                - Storage account name already exists in Azure or does not meet naming requirements
+        DeploymentError: If Azure CLI commands fail or storage creation fails,
+            for example when the Azure CLI is not installed or not
+            authenticated, or the storage account name already exists in Azure
+            or does not meet naming requirements.
     """
 
     config = load_config(config_path)
@@ -294,8 +294,10 @@ def delete_resource_group(config_path: str) -> None:
 
     Args:
         config_path: Path to LLMoxie configuration file
+
     Raises:
-        CalledProcessError: If deletion fails
+        AttributeError: If deletion fails. The az helper raises DeploymentError,
+            and the handler then reads its missing ``stderr`` attribute.
     """
     config = load_config(config_path)
     rg_name = config.azure.resource_group

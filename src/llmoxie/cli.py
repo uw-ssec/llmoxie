@@ -1,6 +1,7 @@
-"""CLI for LLMoxie API.
+"""Command-line interface for LLMoxie.
 
-This module provides command-line interface functionality for the LLMoxie project.
+This module defines the `llmoxie` command and its `infra` and `backup-infra`
+command groups.
 """
 
 from __future__ import annotations

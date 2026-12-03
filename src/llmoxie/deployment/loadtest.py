@@ -1,3 +1,11 @@
+"""Load test a LiteLLM proxy by replaying historical requests.
+
+This module provides the implementation for the 'llmoxie infra loadtest'
+command. It sends each Anthropic Messages entry from a JSONL file of LiteLLM
+proxy log entries once to ``/v1/messages`` with Locust, and reports latency,
+throughput, errors, token counts and fallback use.
+"""
+
 from __future__ import annotations
 
 import csv
