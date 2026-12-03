@@ -209,8 +209,6 @@ def validate(
         )
     except ValidationError:
         raise typer.Exit(code=1)
-    except ModuleNotFoundError:
-        raise  # main() names the extra to install
     except Exception as e:
         console_err.print(f"[red]✗[/red] Validation failed: {e}")
         raise typer.Exit(code=1)
@@ -1650,9 +1648,6 @@ def version() -> None:
 
 # Top-level modules that only an optional extra installs.
 _EXTRA_FOR_MODULE = {
-    "pulumi": "deploy",
-    "pulumi_azure_native": "deploy",
-    "pulumi_random": "deploy",
     "mlflow": "data",
     "jsonlines": "data",
     "locust": "loadtest",

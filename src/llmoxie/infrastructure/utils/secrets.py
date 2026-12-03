@@ -7,28 +7,14 @@ This module provides utilities for secure secrets handling, including:
 - Secret name transformation
 """
 
-from __future__ import annotations
-
 import os
 import re
 import secrets
 import string
-import sys
 from pathlib import Path
-from types import SimpleNamespace
 
-try:
-    import pulumi
-    from pulumi import Output
-except ModuleNotFoundError:
-    # The base install has no deploy extra, so no Pulumi engine runs; outside
-    # one, pulumi.log prints to stderr, and this stand-in does the same.
-    def _stderr_log(prefix: str):
-        return lambda msg: print(prefix + msg, file=sys.stderr)
-
-    pulumi = SimpleNamespace(
-        log=SimpleNamespace(info=_stderr_log("info: "), warn=_stderr_log("warning: "))
-    )
+import pulumi
+from pulumi import Output
 
 SECRETS_PREFIX = "LLMOXIE_SECRETS_"
 # Deprecated: still read for one release so existing .env files and shells keep

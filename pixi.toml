@@ -54,7 +54,6 @@ backup = { features = [
 [feature.llmoxie.pypi-dependencies]
 llmoxie = { path = ".", editable = true, extras = [
     "test",
-    "deploy",
     "loadtest",
 ] }
 mlflow = "==3.10.0"
