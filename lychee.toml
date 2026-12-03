@@ -1,0 +1,38 @@
+# External link check (check-links.yml). The docs build checks internal
+# cross-references, so lychee only follows web URLs.
+scheme = ["https", "http"]
+
+# Generated environments, caches and build output, and the local Claude Code
+# skills symlink to .agents/skills.
+exclude_path = [
+    "^\\./\\.pixi/",
+    "^\\./\\.git/",
+    "^\\./\\.claude/",
+    "^\\./node_modules/",
+    "^\\./site/",
+]
+
+# Allowlist: URLs that are placeholders or block automated requests.
+# Add a comment with the reason for each new entry.
+exclude = [
+    # Placeholders in examples.
+    "^https?://(www\\.)?example\\.(com|org)",
+    "^https?://localhost",
+    "^https?://127\\.0\\.0\\.1",
+    "^https?://0\\.0\\.0\\.0",
+]
+exclude_loopback = true
+exclude_private = true
+
+# 429 (rate limited), 403 (publishers and Q&A sites refusing bots), and 503
+# (github.com's blob-render endpoint throttling under load) all mean the
+# server answered; failing on them would make the check flaky.
+accept = ["200..=299", "403", "429", "503"]
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+max_concurrency = 16
+
+# Reuse results between runs (the workflow caches .lycheecache).
+cache = true
+max_cache_age = "1d"
