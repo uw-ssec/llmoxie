@@ -46,6 +46,7 @@ testing, and verification.
 | `llmaven`   | same as `llmoxie`, same solve-group                           | Deprecated alias, kept for one release        |
 | `infra`     | `infra`                                                       | Pulumi/Azure tooling                          |
 | `backup`    | `backup`                                                      | `pixi run -e backup backup` (Postgres backup) |
+| `links`     | `links`                                                       | `pixi run -e links links-check` (lychee)      |
 | `default`   | top-level `[dependencies]` only (legacy notebook/panel stack) | Not for development work                      |
 
 ## Adding Dependencies

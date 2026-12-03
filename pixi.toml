@@ -50,6 +50,8 @@ backup = { features = [
 docs = { features = [
     "docs",
 ], solve-group = "docs", no-default-feature = true }
+# External link check (lychee), used by check-links.yml
+links = { features = ["links"], solve-group = "links", no-default-feature = true }
 # Minimal environment for building the sdist and wheel (used by publish.yml)
 build = { features = ["build"], no-default-feature = true }
 
@@ -156,6 +158,16 @@ docs-serve = { cmd = "zensical serve", description = "Preview the documentation 
 docs-build = { cmd = "zensical build --clean --strict", description = "Build the documentation site into site/, failing on warnings" }
 
 # === End documentation site ===
+
+# === External link check (lychee) ===
+
+[feature.links.dependencies]
+lychee = "0.24.2.*"
+
+[feature.links.tasks]
+links-check = { cmd = "lychee --config lychee.toml --no-progress --hidden --extensions md .", description = "Check external URLs in Markdown (set GITHUB_TOKEN to avoid GitHub rate limits)" }
+
+# === End external link check ===
 
 # === Backup dependencies and tasks ===
 
