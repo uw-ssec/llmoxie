@@ -16,7 +16,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
 ]
@@ -66,6 +65,8 @@ llmaven = "llmoxie.cli:legacy_main"
 Homepage = "https://github.com/uw-ssec/llmoxie"
 Repository = "https://github.com/uw-ssec/llmoxie.git"
 Issues = "https://github.com/uw-ssec/llmoxie/issues"
+Documentation = "https://llmoxie.readthedocs.io/en/latest/"
+Changelog = "https://github.com/uw-ssec/llmoxie/blob/main/CHANGELOG.md"
 
 # The version comes from the latest vYYYY.M.MICRO git tag via hatch-vcs (see
 # CONTRIBUTING.md). A build of tag v2026.12.0 is 2026.12.0, and a later commit

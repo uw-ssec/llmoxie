@@ -39,10 +39,10 @@ LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
    curl -fsSL https://pixi.sh/install.sh | bash
    ```
 
-2. **Install project dependencies:**
+2. **Install project dependencies** into the `llmoxie` development environment:
 
    ```bash
-   pixi install
+   pixi install -e llmoxie
    ```
 
 3. **Activate the development environment:**
@@ -58,6 +58,10 @@ LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
    ```
 
 5. **Verify your setup** by running the test suite (see below).
+
+If you use an AI assistant, read the
+[AI policy](https://github.com/uw-ssec/llmoxie/blob/main/AI_POLICY.md) first: it
+covers disclosure on pull requests and the `Assisted-by:` commit trailer.
 
 ## Running Tests
 
@@ -102,45 +106,58 @@ GitHub URLs, or they break on the site.
 
 3. **Write or update tests** for any code you change.
 
-4. **Run the full test suite** and ensure it passes.
-
-5. **Run pre-commit** to catch formatting and lint issues:
+4. **Run `verify`** and make sure it passes. It runs every pre-commit hook on
+   all files, `okf validate` and the full test suite, and the PR template asks
+   for it:
 
    ```bash
-   pre-commit run --all-files
+   pixi run -e llmoxie verify
    ```
 
-6. **Push your branch** and open a pull request against `main`:
+5. **Push your branch** and open a pull request against `main`:
 
    ```bash
    git push origin your-branch-name
    ```
 
-7. **Fill in the PR template** — link the issue your PR closes with
+6. **Fill in the PR template** — link the issue your PR closes with
    `Closes #<issue-number>` in the description.
 
-8. **Respond to review feedback** promptly. A maintainer will review your PR and
+7. **Respond to review feedback** promptly. A maintainer will review your PR and
    may request changes before merging.
 
 ### Commit message format
 
-Follow the conventional commits style used in this repo:
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/),
+with the subject in the imperative mood:
 
 ```
-<type>: short summary (#issue-number)
+<type>(<scope>): short summary
 
 Optional longer explanation.
 ```
 
-Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `ci`.
+Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `perf`, `chore`,
+`ci`, `build`. The scope is optional and names the area, such as `infra`, `cli`,
+`docker` or `docs`. Don't add the PR number yourself: the squash merge appends
+it. If an AI assistant helped, end the message with an
+`Assisted-by: <harness>:<model>` trailer, as the
+[AI policy](https://github.com/uw-ssec/llmoxie/blob/main/AI_POLICY.md)
+describes.
 
 ## Code Style
 
 - **Formatter:** [ruff](https://docs.astral.sh/ruff/) (enforced via pre-commit)
 - **Linter:** ruff (enforced via pre-commit)
+- **Markdown, YAML, JSON, HTML, CSS and JavaScript:** formatted by prettier with
+  `--prose-wrap=always`, so Markdown prose is rewrapped to the line width.
+- **Spelling:** codespell checks it, and a hook rejects "GitHub" written with a
+  lowercase "h".
 - **Type hints:** encouraged throughout; required for public API surfaces
 - **Dependencies:** runtime deps go in `pyproject.toml`; dev-only tools go in
-  `pixi.toml`. Do not add a package to both unless there is a specific reason.
+  `pixi.toml`. Do not add a package to both unless there is a specific reason,
+  such as `pixi.toml` pinning a runtime dependency more tightly for the
+  development environment.
 - **Comments:** only when the _why_ is non-obvious. Avoid restating what the
   code already says.
 
@@ -167,6 +184,12 @@ prints `2026.12.0`). A commit after a tag reports a pre-release of the next
 MICRO, `YYYY.M.MICRO.devN`, where N counts commits since the tag, and never
 carries a `+g<sha>` local part. A build without git metadata falls back to
 `0.0.0`; set `SETUPTOOLS_SCM_PRETEND_VERSION` to override it.
+
+The version is written into the package metadata when the package is installed,
+so the editable install in the `llmoxie` environment reports the version from
+when Pixi last installed it, not the current commit. It also counts from the
+last tag (`2026.11.8.devN` after `v2026.11.7`), while TestPyPI dev builds use
+the month-rolled version described below (`2026.12.0.devN`).
 
 ### Cutting a release
 
@@ -217,5 +240,7 @@ pixi run -e build python tools/release_version.py dev
 
 This project follows the
 [Contributor Covenant Code of Conduct](https://github.com/uw-ssec/llmoxie/blob/main/CODE_OF_CONDUCT.md).
-By participating, you agree to uphold its standards. Please report unacceptable
-behaviour to the maintainers.
+By participating, you agree to uphold its standards. To report unacceptable
+behaviour, follow its
+[Enforcement](https://github.com/uw-ssec/llmoxie/blob/main/CODE_OF_CONDUCT.md#enforcement)
+section.

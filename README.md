@@ -4,6 +4,7 @@
 [![BSD License](https://badgen.net/badge/license/BSD-3-Clause/blue)](https://github.com/uw-ssec/llmoxie/blob/main/LICENSE)
 [![pre-commit.ci status](https://results.pre-commit.ci/badge/github/uw-ssec/llmoxie/main.svg)](https://results.pre-commit.ci/latest/github/uw-ssec/llmoxie/main)
 [![CI](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml/badge.svg)](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml)
+[![Documentation](https://readthedocs.org/projects/llmoxie/badge/?version=latest)](https://llmoxie.readthedocs.io/en/latest/)
 
 An open-source AI control plane developed under NSF NAIRR award
 [#240292](https://nairrpilot.org/projects/awarded?_requestNumber=NAIRR240292) by
@@ -20,29 +21,37 @@ Research Software Engineering.
 
 ## Overview
 
-LLMoxie leverages CLI and Pulumi-based Infrastructure as Code configurations
-into a single workflow. A local stack utilizing docker mirrors the cloud
-architecture: the same databases, object storage, AI gateway, and experiment
-tracking services run locally. AI harness that defines coding subagents and
-skills are developed, now, as the savvy Claude Code plugins on top of this
-infrastructure.
+LLMoxie combines a CLI and Pulumi-based Infrastructure as Code configurations
+into a single workflow. A local Docker stack mirrors the cloud architecture: the
+same databases, object storage, AI gateway, and experiment tracking services run
+locally. The AI harness that defines coding subagents and skills is now
+developed as the savvy Claude Code plugins, on top of this infrastructure.
+
+Around the gateway, LLMoxie adds a web console, where organizations manage their
+own models, teams and API keys without touching LiteLLM itself; a knowledge hub
+that gives each organization a knowledge base, reached as MCP tools through the
+gateway; and Keycloak sign-in in front of the console, the LiteLLM UI and
+MLflow. Each is optional in the Azure deploy and runs in the local stack. See
+[Console](https://llmoxie.readthedocs.io/en/latest/console/),
+[Local stack](https://llmoxie.readthedocs.io/en/latest/local-stack/) and
+[Azure deployment](https://llmoxie.readthedocs.io/en/latest/azure-deployment/).
 
 Key Components
 
 The architecture has three layers:
 
-Layer 1 — Inference Engine: The inference engine is provided by each cloud
-provider or HPC. Azure via Microsoft Foundry Models, AWS via Amazon Bedrock, and
-GCP via Vertex AI. For local inference in HPC GPU nodes, users can utilize vLLM.
-This is the compute layer.
+Layer 1 — Inference Engine: The models come from any provider LiteLLM supports,
+such as Microsoft Foundry Models on Azure, Amazon Bedrock, GCP Vertex AI, or
+vLLM on HPC GPU nodes. The Infrastructure as Code in this repository deploys to
+Azure. This is the compute layer.
 
-Layer 2 — API Gateway (LiteLLM + MLFlow): A lightweight proxy that provides
+Layer 2 — API Gateway (LiteLLM + MLflow): A lightweight proxy that provides
 unified access to the various models from the inference engine. It provides a
 single OpenAI-compatible endpoint for all researchers, handling authentication,
-rate limiting (RPM/TPM), per-user and per-team budgets, spend tracking, PII
-masking via Microsoft Presidio, and request logging to PostgreSQL as well as
-MLFlow. The MLFlow application allows for evaluations of AI Agents and
-observability. This is the main control plane layer that llmoxie provides.
+rate limiting (RPM/TPM), per-user and per-team budgets, spend tracking, and
+request logging to PostgreSQL as well as MLflow. The MLflow application allows
+for evaluations of AI agents and observability. This is the main control plane
+layer that llmoxie provides.
 
 Layer 3 — [savvy](https://github.com/uw-ssec/savvy): Claude Code plugins for
 domain-specific research workflows. This is the application augmentation layer
@@ -71,16 +80,20 @@ decision-making phases while following community best practices.
 │  PostgreSQL (request logs, metadata) · Blob (artifacts)        │
 ├─────────────────────────────────────────────────────────────────┤
 │  Layer 1 — Inference Engine (Compute)                           │
-│  Azure Foundry Models · AWS Bedrock · GCP Vertex AI · vLLM    │
+│  Any LiteLLM provider: Azure Foundry Models, AWS Bedrock,       │
+│  GCP Vertex AI, vLLM (the IaC here deploys to Azure)            │
 └─────────────────────────────────────────────────────────────────┘
 
          CLI (Typer)                    Docker Compose
     llmoxie infra [init|               (local dev stack)
      validate|deploy]        mirrors
                             ←──────→   PostgreSQL:5432
-    deployment/                        MLflow:8080
-    infrastructure/                    LiteLLM:4000
-      (Pulumi → Azure)                Azurite:10000
+    src/llmoxie/                       MLflow:8080
+      deployment/                      LiteLLM:4000
+      infrastructure/                  Azurite:10000
+      (Pulumi → Azure)                 Traefik:8000 → console,
+                                         Keycloak, sign-in, Mailpit
+                                       Knowledge hub (via LiteLLM)
 ```
 
 ## Quick Start
@@ -94,12 +107,32 @@ decision-making phases while following community best practices.
   `llmoxie infra install-pulumi`, or `pixi run -e llmoxie install-pulumi` in the
   dev environment
 
+### Install the CLI
+
+The `llmoxie` package needs Python 3.12 or later. It is not on PyPI yet: the
+first release publishes it there, through
+[`publish.yml`](https://github.com/uw-ssec/llmoxie/blob/main/.github/workflows/publish.yml),
+and from then on `pip install llmoxie` installs the CLI. Until then, each merge
+to `main` publishes a dev build to [TestPyPI](https://test.pypi.org/p/llmoxie):
+
+```bash
+pip install --pre --index-url https://test.pypi.org/simple/ \
+  --extra-index-url https://pypi.org/simple/ llmoxie
+llmoxie infra install-pulumi   # the Pulumi CLI that the infra commands drive
+```
+
+`llmoxie infra extract` needs the `data` extra and `llmoxie infra loadtest` the
+`loadtest` extra, for example `llmoxie[data]`.
+
 ### Installation
+
+To work on LLMoxie or run the local stack, clone the repository and install the
+`llmoxie` development environment:
 
 ```bash
 git clone https://github.com/uw-ssec/llmoxie.git
 cd llmoxie
-pixi install
+pixi install -e llmoxie
 ```
 
 ### Start Local Services
@@ -109,7 +142,9 @@ The Docker Compose stack provides a full local development environment:
 ```bash
 # Copy and configure environment variables
 cp docker/.env.example docker/.env
-# Edit docker/.env with your API keys
+# Edit docker/.env with your API keys, then generate the two required keys
+echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)" >> docker/.env
+echo "OKF_HUB_MASTER_KEY_HEX=$(openssl rand -hex 32)" >> docker/.env
 
 # Start all services
 pixi run -e llmoxie up
@@ -126,36 +161,45 @@ pixi run -e llmoxie down
 
 ### Upgrading an existing checkout
 
-Coming from a RAG-era or MinIO-era checkout?
+Coming from a RAG-era or MinIO-era checkout, from before the LLMaven to LLMoxie
+rename, or from before the console joined the local stack?
 [Upgrading an existing checkout](https://llmoxie.readthedocs.io/en/latest/upgrading/)
 has the steps for each.
 
 ## Docker Services
 
 The local stack runs PostgreSQL, MLflow, Azurite (blob storage) and LiteLLM on a
-shared bridge network. The services, ports, startup order and UIs are in
+shared bridge network, plus the console stack: the console, Keycloak, the
+knowledge hub, Mailpit, sign-in proxies and one-shot setup jobs. Browsers reach
+the stack through Traefik on `127.0.0.1:8000`, for example
+http://console.localhost:8000. The services, ports, startup order and UIs are in
 [Local stack](https://llmoxie.readthedocs.io/en/latest/local-stack/)
 (`docker/README.md`).
 
 ## CLI Reference
 
-LLMoxie provides a CLI built with Typer:
+LLMoxie provides a CLI built with Typer. Run any command with `--help` for its
+options.
 
 ```bash
-llmoxie version                           # Show version
+llmoxie version                  # Show the version
 
 # Infrastructure commands
-llmoxie infra init --environment dev      # Generate llmoxie-config.yaml
-llmoxie infra validate --config llmoxie-config.yaml  # Validate config + cost estimate
-llmoxie infra deploy --preview            # Dry run (may still create the resource group and state storage)
-llmoxie infra deploy --yes                # Deploy to Azure
-llmoxie infra status                      # View deployment status
-llmoxie infra extract --from 2026-01-01 --to 2026-01-31  # Logs/traces to a JSONL zip
-llmoxie infra destroy --yes               # Tear down resources
+llmoxie infra init               # Generate llmoxie-config.yaml
+llmoxie infra validate           # Validate the config and estimate cost
+llmoxie infra install-pulumi     # Install the Pulumi CLI the infra commands drive
+llmoxie infra deploy             # Deploy to Azure (--preview is a dry run, but may still create the resource group and state storage)
+llmoxie infra status             # Show deployment status and outputs
+llmoxie infra refresh            # Refresh stack state from the cloud resources
+llmoxie infra cancel             # Cancel an in-progress stack operation
+llmoxie infra destroy            # Tear down resources
+llmoxie infra keycloak-users     # Create Keycloak accounts for invitees from a CSV
+llmoxie infra extract            # Logs/traces to a JSONL zip (data extra)
+llmoxie infra loadtest           # Load test LiteLLM with historical requests (loadtest extra)
 
 # Backup storage commands
-llmoxie backup-infra deploy --yes         # Deploy the backup storage infrastructure
-llmoxie backup-infra output --name <key>  # Print a backup stack output value
+llmoxie backup-infra deploy      # Deploy the backup storage infrastructure
+llmoxie backup-infra output      # Print a backup stack output value
 ```
 
 ## Azure Infrastructure Deployment
@@ -172,12 +216,11 @@ for the optional Traefik edge.
 ## Development
 
 ```bash
-# Run tests
-pixi shell -e llmoxie
-pytest
+# Run every check that gates a commit or PR: pre-commit, okf validate, tests
+pixi run -e llmoxie verify
 
-# Run pre-commit hooks
-pre-commit run --all-files
+# Run only the tests
+pixi run -e llmoxie test
 
 # Docker lifecycle
 pixi run -e llmoxie up        # Start services
@@ -188,9 +231,13 @@ pixi run -e llmoxie clean     # Stop + delete all data volumes
 ## Contributing
 
 Contributions are welcome! Please fork the repository, create a feature branch,
-and submit a pull request.
+and submit a pull request; run `pixi run -e llmoxie verify` before you open it.
 
 See
+[CONTRIBUTING.md](https://github.com/uw-ssec/llmoxie/blob/main/CONTRIBUTING.md)
+for the workflow,
+[AI_POLICY.md](https://github.com/uw-ssec/llmoxie/blob/main/AI_POLICY.md) if you
+use AI assistance, and
 [CODE_OF_CONDUCT.md](https://github.com/uw-ssec/llmoxie/blob/main/CODE_OF_CONDUCT.md)
 for community guidelines.
 
@@ -211,7 +258,8 @@ BSD License - see
 
 - [savvy](https://github.com/uw-ssec/savvy) - Claude Code plugins for research
   software engineering workflows
-- [AGENTS.md](https://github.com/uw-ssec/llmoxie/blob/main/AGENTS.md) -
-  Technical reference for developers and AI assistants
+- [AGENTS.md](https://github.com/uw-ssec/llmoxie/blob/main/AGENTS.md) - Entry
+  point for AI assistants; the detailed rules are under
+  [`.agents/rules/`](https://github.com/uw-ssec/llmoxie/tree/main/.agents/rules)
 - [GitHub Issues](https://github.com/uw-ssec/llmoxie/issues)
 - [SSEC Tutorials](https://github.com/uw-ssec/tutorials)
