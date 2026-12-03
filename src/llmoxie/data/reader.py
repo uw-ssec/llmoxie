@@ -216,7 +216,7 @@ def load_messages_from_records(
 ) -> pd.DataFrame:
     """Flatten an iterable of already-parsed LiteLLM spend-log records into a tidy DataFrame.
 
-    Same output as :func:`load_messages`, but takes record dicts directly
+    Same output as [`load_messages`][llmoxie.data.reader.load_messages], but takes record dicts directly
     instead of reading them from a ``.jsonl`` file on disk — useful for
     records read from a zip member in memory, or adapted from another
     source format.
@@ -273,7 +273,7 @@ def last_request_per_session(df: pd.DataFrame) -> pd.DataFrame:
     one. Ties are broken by ``start_time`` (latest wins).
 
     Args:
-        df: DataFrame produced by :func:`load_messages`.
+        df: DataFrame produced by [`load_messages`][llmoxie.data.reader.load_messages].
 
     Returns:
         Subset of *df* containing only rows from the longest request per
@@ -304,7 +304,7 @@ def deduplicate_messages(df: pd.DataFrame) -> pd.DataFrame:
     kept as-is.
 
     Args:
-        df: DataFrame produced by :func:`load_messages`.
+        df: DataFrame produced by [`load_messages`][llmoxie.data.reader.load_messages].
 
     Returns:
         Deduplicated DataFrame with one row per unique content block.
@@ -364,7 +364,7 @@ def inspect_keys(data: list[dict], keys: list[str]) -> None:
 
     Args:
         data: List of records (dicts) to inspect.
-        keys: Key path passed to :func:`get_value` for each record.
+        keys: Key path passed to [`get_value`][llmoxie.data.reader.get_value] for each record.
     """
     print(f"Keys: {keys}")
     values = set(flatten_value(get_value(record, keys)) for record in data)

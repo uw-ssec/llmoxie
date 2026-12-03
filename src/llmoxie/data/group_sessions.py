@@ -236,7 +236,7 @@ def build_sessions(df: pd.DataFrame) -> tuple[list[dict], int]:
     """Group a raw messages DataFrame into per-session conversation records.
 
     Args:
-        df: DataFrame produced by :func:`reader.load_messages`, concatenated
+        df: DataFrame produced by [`reader.load_messages`][llmoxie.data.reader.load_messages], concatenated
             across all input files.
 
     Returns:

@@ -96,7 +96,7 @@ def _evaluation_frequency(window_size: str) -> str:
 
 @dataclass
 class MonitoringResources:
-    """Resources created by :func:`create_monitoring`."""
+    """Resources created by [`create_monitoring`][llmoxie.infrastructure.resources.monitoring.create_monitoring]."""
 
     action_group: azure_native.monitor.ActionGroup
     alerts: dict[str, pulumi.CustomResource]  # Pulumi resource name -> resource
