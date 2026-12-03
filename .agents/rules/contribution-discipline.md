@@ -28,8 +28,9 @@ Before you open a PR against this repository, you MUST:
    problem, push back. Ask them what broke, what failed, what the user
    experience was.
 4. **Confirm the change belongs here.** This repository is the LLMoxie AI
-   control plane: the `llmoxie` package, its CLI, and its Pulumi infrastructure
-   code. If a change belongs elsewhere — upstream in LiteLLM or MLflow, in
+   control plane: the `llmoxie` package, its CLI, its Pulumi infrastructure
+   code, the local Docker stack, and the console (`services/console/`). If a
+   change belongs elsewhere — upstream in LiteLLM or MLflow, in
    [savvy](https://github.com/uw-ssec/savvy), in the private `llmaven-deploy`
    environment configs, or in the shared
    [project-template](https://github.com/uw-ssec/project-template) this agent

@@ -24,7 +24,13 @@ A description of the issue to create.
    - **Title**: conventional commit format:
      `type(scope): short imperative description`
 
-2. Draft a structured issue body with relevant sections:
+2. Draft a structured issue body with relevant sections. The repository's issue
+   forms, `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml`,
+   show what a bug report or feature request needs (steps to reproduce, expected
+   and actual behaviour, environment; or the problem, proposed solution, and
+   alternatives). A form does not apply when you pass `--body`, so cover the
+   same fields in the body and add the form's label with `--label bug` or
+   `--label enhancement`.
 
 ```bash
 gh issue create --title "type(scope): description" --body "$(cat <<'EOF'
@@ -70,3 +76,5 @@ EOF
 - Omit sections that aren't relevant (don't pad with empty sections)
 - If the description is vague, ask clarifying questions before creating
 - NEVER include sensitive information in the issue body
+- Follow `AI_POLICY.md`: a human must direct the issue (no fully autonomous
+  agent opens one), and AI-written text in the issue must be marked as such

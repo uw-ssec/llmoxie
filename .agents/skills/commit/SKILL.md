@@ -104,7 +104,7 @@ with `git commit -s` after reviewing every line.
 - On an AI-assisted commit, add an `Assisted-by: <harness>:<model>` trailer as
   shown in [AI Attribution](#ai-attribution); never `Co-Authored-By:` for a
   tool, and never `Signed-off-by:` from an agent
-- An `ai-assisted` label on the PR is an accepted companion or alternative — the
-  workflow takes a label and/or a trailer
+- An `ai-assisted` label on the PR is an accepted companion or alternative (see
+  `AI_POLICY.md`); no workflow reads the label
 - NEVER add "Generated with" or similar marketing lines. This is attribution,
   not promotion

@@ -21,13 +21,17 @@ pixi run -e llmoxie llmoxie version
 ```bash
 # Create the local env file (gitignored) and fill in API keys
 cp docker/.env.example docker/.env
+# Generate the two required keys; without them the stack does not start
+echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)" >> docker/.env
+echo "OKF_HUB_MASTER_KEY_HEX=$(openssl rand -hex 32)" >> docker/.env
 
-pixi run -e llmoxie up       # start PostgreSQL, MLflow, Azurite, LiteLLM
+pixi run -e llmoxie up       # start the stack (docker/README.md lists the services)
 pixi run -e llmoxie status   # check the containers
 pixi run -e llmoxie down     # stop them (keeps data)
 ```
 
-Service URLs: LiteLLM <http://localhost:4000>, MLflow <http://localhost:8080>.
+Service URLs: the console <http://console.localhost:8000> (sign in as `alice` /
+`alice123`), LiteLLM <http://localhost:4000>, MLflow <http://localhost:8080>.
 
 ## Where to Go Next
 

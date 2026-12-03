@@ -32,8 +32,7 @@ pixi install -e llmoxie
 ## Issue: Platform not supported
 
 `pixi.toml` supports `linux-64` and `osx-arm64` only. Adding a platform forces a
-full re-solve of every environment, including the CUDA wheel pinned under
-`[target.linux-64.pypi-dependencies]`; raise it with a maintainer rather than
+full re-solve of every environment; raise it with a maintainer rather than
 adding it in an unrelated PR.
 
 ## Issue: `pixi.lock` changed format or CI cannot read it
