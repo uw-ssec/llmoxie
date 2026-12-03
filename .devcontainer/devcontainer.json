@@ -1,4 +1,6 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// For format details, see https://aka.ms/devcontainer.json.
+// A CPU-only Ubuntu 24.04 container with Pixi and the Docker CLI. The Docker CLI
+// talks to the host's Docker daemon through the mounted socket.
 {
   "build": {
     "dockerfile": "./Dockerfile",
@@ -7,11 +9,7 @@
 
   "customizations": {
     "vscode": {
-      "extensions": [
-        "ms-toolsai.jupyter",
-        "ms-python.python",
-        "ms-azuretools.vscode-docker"
-      ]
+      "extensions": ["ms-python.python", "ms-azuretools.vscode-docker"]
     },
     "codespaces": {
       "openFiles": ["README.md"]
@@ -26,15 +24,15 @@
     "pixi-install": "pixi install -e llmoxie"
   },
   "postCreateCommand": {
-    "create-shell-hook": "pixi shell-hook --shell bash > /etc/profile.d/pixi.sh"
+    "create-shell-hook": "pixi shell-hook --shell bash > /etc/profile.d/pixi.sh",
+    "pre-commit-install": "pixi run -e llmoxie pre-commit-install"
   },
   "runArgs": [
     "--privileged", // Allow privileged mode for Docker
-    "--volume=/var/run/docker.sock:/var/run/docker.sock", // Bind Docker socket for host communication
-    "--gpus=all"
+    "--volume=/var/run/docker.sock:/var/run/docker.sock" // Bind Docker socket for host communication
   ],
   "securityOpt": [
     "seccomp=unconfined" // Relax security for Docker operations
   ],
-  "forwardPorts": [4000, 8080]
+  "forwardPorts": [4000, 8000, 8080]
 }
