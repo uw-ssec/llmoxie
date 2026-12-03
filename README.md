@@ -15,8 +15,8 @@ program.
 LLMoxie provides open, transparent, and useful AI-based software for scientific
 discovery by providing AI infrastructure that can be installed on cloud and HPC
 systems to access large language models, observability features, and an
-[agentic framework](https://github.com/uw-ssec/rse-plugins) for AI assisted
-coding for Research Software Engineering.
+[agentic framework](https://github.com/uw-ssec/savvy) for AI assisted coding for
+Research Software Engineering.
 
 ## Overview
 
@@ -24,7 +24,7 @@ LLMoxie leverages CLI and Pulumi-based Infrastructure as Code configurations
 into a single workflow. A local stack utilizing docker mirrors the cloud
 architecture: the same databases, object storage, AI gateway, and experiment
 tracking services run locally. AI harness that defines coding subagents and
-skills are developed, now, as Claude Code RSE-Plugins on top of this
+skills are developed, now, as the savvy Claude Code plugins on top of this
 infrastructure.
 
 Key Components
@@ -44,16 +44,16 @@ masking via Microsoft Presidio, and request logging to PostgreSQL as well as
 MLFlow. The MLFlow application allows for evaluations of AI Agents and
 observability. This is the main control plane layer that llmoxie provides.
 
-Layer 3 — [RSE-Plugins](https://github.com/uw-ssec/rse-plugins): Claude Code
-plugins for domain-specific research workflows. This is the application
-augmentation layer that emphasizes best research software engineering practices
-including reproducibility, testing rigor, and adherence to Scientific Python
-ecosystem conventions. RSE-Plugins provides specialized AI agents and reusable
-knowledge modules organized in a Plugin → Agent → Skill hierarchy — covering
-scientific Python development (packaging, pytest, pixi environments), scientific
-domain application (astronomy, climate science, Earth science), structured AI
-research workflows (/research, /plan, /implement, /validate), project management
-and onboarding, and HoloViz visualization. Together these give Claude Code the
+Layer 3 — [savvy](https://github.com/uw-ssec/savvy): Claude Code plugins for
+domain-specific research workflows. This is the application augmentation layer
+that emphasizes best research software engineering practices including
+reproducibility, testing rigor, and adherence to Scientific Python ecosystem
+conventions. savvy provides specialized AI agents and reusable knowledge modules
+organized in a Plugin → Agent → Skill hierarchy — covering scientific Python
+development (packaging, pytest, pixi environments), scientific domain
+application (astronomy, climate science, Earth science), structured AI research
+workflows (/research, /plan, /implement, /validate), project management and
+onboarding, and HoloViz visualization. Together these give Claude Code the
 context needed to guide complex feature development through documented
 decision-making phases while following community best practices.
 
@@ -61,7 +61,7 @@ decision-making phases while following community best practices.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Layer 3 — RSE-Plugins (Application)                            │
+│  Layer 3 — savvy (Application)                                  │
 │  Claude Code agents & skills for research workflows             │
 │  /research → /plan → /implement → /validate                    │
 ├─────────────────────────────────────────────────────────────────┤
@@ -557,8 +557,8 @@ BSD License - see
 
 ## Additional Resources
 
-- [RSE-Plugins](https://github.com/uw-ssec/rse-plugins) - Claude Code plugins
-  for research software engineering workflows
+- [savvy](https://github.com/uw-ssec/savvy) - Claude Code plugins for research
+  software engineering workflows
 - [AGENTS.md](https://github.com/uw-ssec/llmoxie/blob/main/AGENTS.md) -
   Technical reference for developers and AI assistants
 - [GitHub Issues](https://github.com/uw-ssec/llmoxie/issues)

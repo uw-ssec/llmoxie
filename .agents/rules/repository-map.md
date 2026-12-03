@@ -15,8 +15,8 @@ on cloud and HPC systems:
 - **Layer 2 — API gateway (this repo's core):** LiteLLM for a single
   OpenAI-compatible endpoint with auth, budgets, and spend tracking; MLflow for
   tracking and agent evaluation; PostgreSQL and object storage behind them.
-- **Layer 3 — RSE-Plugins:** Claude Code plugins, developed in
-  [uw-ssec/rse-plugins](https://github.com/uw-ssec/rse-plugins), not here.
+- **Layer 3 — savvy:** Claude Code plugins, developed in
+  [uw-ssec/savvy](https://github.com/uw-ssec/savvy), not here.
 
 **Repository Stats:**
 
