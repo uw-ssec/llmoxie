@@ -33,6 +33,16 @@ via Pulumi Automation API:
      databases: [llmaven, mlflow_db, litellm_db]
    ```
 
+   The `llmaven` values are the generated defaults, kept from the project's
+   earlier name on purpose. `project.name` isn't a display label: it is part of
+   the Azure resource names, such as the resource group
+   (`rg-<name>-<location>`), the PostgreSQL server, the storage account, the Key
+   Vaults and the container apps. The `llmaven` database name stays for the same
+   reason: it holds the existing data. A new deployment can choose any name.
+   Once deployed, keep it: Azure can't rename a resource group or PostgreSQL
+   server, so changing `project.name` makes the next `infra deploy` create new
+   resources and leaves the old ones, with their data, behind.
+
 3. **Set secrets** via environment variables:
 
    ```bash
