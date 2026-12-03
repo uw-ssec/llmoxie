@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+from importlib.metadata import version
+
+# Set at build time by hatch-vcs from the git tag (see pyproject.toml).
+__version__ = version("llmoxie")
 
 __all__ = ["__version__", "cli"]

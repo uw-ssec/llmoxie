@@ -1,6 +1,7 @@
 ## 2026-12-03
 * **Update**: Linked `requirements/pyproject-runtime-deps-gap.md` to `requirements/secret-loading-logs-use-pulumi-log.md` (secrets.py keeps pulumi.log when Pulumi is installed and prints the same stderr lines without it).
 * **Update**: Updated concept `requirements/pyproject-runtime-deps-gap.md`.
+* **Update**: Updated concept `decisions/calver-with-hatch-vcs.md`.
 
 ## 2026-12-02
 * **Update**: Updated concept `bugs/backup-config-not-gitignored.md`.
