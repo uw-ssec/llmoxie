@@ -1,4 +1,5 @@
 ## 2026-12-03
+* **Update**: Updated concept `facts/zensical-docs-build-traps.md`.
 * **Update**: Updated concept `decisions/docs-site-zensical-on-readthedocs.md`.
 * **Update**: Linked `decisions/docs-site-zensical-on-readthedocs.md` to `facts/image-builds-and-workflow-pinning.md` (Why docs.yml pins its actions to full SHAs).
 * **Update**: Linked `decisions/docs-site-zensical-on-readthedocs.md` to `facts/pixi-lock-hash-needs-ci-version.md` (Why the docs environment was locked with CI's Pixi 0.85.0).
