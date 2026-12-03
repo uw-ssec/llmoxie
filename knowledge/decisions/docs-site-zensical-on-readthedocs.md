@@ -3,7 +3,7 @@ type: Decision
 title: "The docs site is Zensical on Read the Docs, with pages that include the READMEs"
 description: "Zensical builds the site in its own pixi env and Read the Docs publishes it (the Pages host was dropped); pages pull READMEs in via snippets, api-autonav makes the API reference, llmstxt adds llms.txt."
 tags: [docs, zensical, readthedocs, pixi, ci]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T01:05:34Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T04:38:11Z" }
 status: draft
 code_refs: [zensical.toml, .readthedocs.yaml, .github/workflows/docs.yml, "docs/*.md", pixi.toml]
 sources:
@@ -12,10 +12,10 @@ sources:
   - resource: zensical.toml
   - resource: .readthedocs.yaml
   - resource: .github/workflows/docs.yml
-  - resource: https://docs.readthedocs.com/platform/stable/intro/zensical.html
+  - resource: "https://docs.readthedocs.com/platform/stable/intro/zensical.html"
 ---
 
-**Status at 1a5292c:** proposed in PR #283 (issue #281), not merged. The Read the Docs project isn't imported yet, so `.readthedocs.yaml` has only been run locally.
+**Status at 1c6674b:** proposed in PR #283 (issue #281), not merged. The Read the Docs project `llmoxie` exists, and its PR builds of #283 pass with `.readthedocs.yaml` as written (preview at https://llmoxie--283.org.readthedocs.build/en/283/).
 
 What the owner chose, and what was set aside:
 
@@ -26,7 +26,7 @@ What the owner chose, and what was set aside:
 - **`llms.txt` and `llms-full.txt`** come from Zensical's `llmstxt` plugin, with sections for the guides, the contributing pages and `reference/**/*.md`.
 - **A separate `docs` pixi environment with its own solve group**, so adding it only appended a `docs` section to `pixi.lock` and no existing environment re-solved. It was locked with Pixi 0.85.0, the version CI uses.
 
-Left for the owner: import the project on Read the Docs Community with the slug `llmoxie`, which is baked into `site_url`, and install the Read the Docs GitHub App.
+The project slug `llmoxie` is baked into `site_url`, so renaming the Read the Docs project means changing `zensical.toml` too. The build reports to the PR as the `docs/readthedocs.org:llmoxie` status check; no preview-link comment had appeared on #283 as of 1c6674b.
 
 **Sources:** issue #281; PR #283; zensical.toml; .readthedocs.yaml; .github/workflows/docs.yml; https://docs.readthedocs.com/platform/stable/intro/zensical.html; https://zensical.org/docs/compatibility/mkdocs/plugins/
 
