@@ -21,6 +21,7 @@ from ..infrastructure.config.schema import (
     foundry_secret_collisions,
 )
 from ..infrastructure.utils.secrets import get_llmoxie_secrets
+from . import pulumi_cli
 
 
 class ValidationError(Exception):
@@ -77,6 +78,23 @@ def check_azure_cli() -> tuple[bool, str]:
         return False, "Azure login check timed out"
 
     return True, "Azure CLI is installed and logged in"
+
+
+def check_pulumi_cli() -> tuple[bool, str]:
+    """Check that a usable Pulumi CLI is available to the deploy commands.
+
+    Looks where deploy looks: a usable `pulumi` on PATH, else the CLI that
+    `llmoxie infra install-pulumi` put at the default root. Fails when the CLI
+    is missing or older than the Pulumi SDK's minimum.
+
+    Returns:
+        Tuple of (success, message)
+    """
+    try:
+        command = pulumi_cli.resolve_pulumi_command()
+    except pulumi_cli.PulumiCLIError as e:
+        return False, str(e)
+    return True, f"{pulumi_cli.describe(command)} is usable"
 
 
 def check_subscription_access(subscription_id: str) -> tuple[bool, str]:
@@ -580,6 +598,14 @@ def validate_config(
         else:
             print(f"   ⚠️  {message}")
             warnings.append(message)
+
+    # Check Pulumi CLI, which every deploy command drives
+    success, message = check_pulumi_cli()
+    if success:
+        print(f"   ✓ {message}")
+    else:
+        print(f"   ✗ {message}")
+        errors.append(message)
 
     print()
 

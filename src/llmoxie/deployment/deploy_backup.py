@@ -15,7 +15,7 @@ from pathlib import Path
 from pulumi import automation as auto
 
 from ..infrastructure_backup.main import create_backup_storage_program
-from .deploy import DeploymentError, _get_storage_key
+from .deploy import DeploymentError, _get_storage_key, pulumi_workspace_options
 
 CONTAINER_NAME = "pulumi-state"
 PULUMI_BACKEND_URL = "azblob://{container}?storage_account={storage_account}"
@@ -54,6 +54,9 @@ def get_backup_stack(config_path: Path) -> auto.Stack:
             "azure.resource_group and project.pulumi_state_store must be set in the backup config."
         )
 
+    # Before any az call or stack access, so a missing CLI fails cleanly
+    opts = pulumi_workspace_options()
+
     os.environ.setdefault(
         "PULUMI_BACKEND_URL",
         PULUMI_BACKEND_URL.format(
@@ -74,6 +77,7 @@ def get_backup_stack(config_path: Path) -> auto.Stack:
             stack_name=stack_name,
             project_name=project_name,
             program=program,
+            opts=opts,
         )
     except Exception as e:
         raise DeploymentError(f"Failed to create or select backup stack: {e}")

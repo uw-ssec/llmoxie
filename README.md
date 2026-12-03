@@ -90,6 +90,9 @@ decision-making phases while following community best practices.
 - [Pixi](https://pixi.sh) package manager
 - Docker and Docker Compose
 - Azure CLI (for infrastructure deployment)
+- Pulumi CLI (for infrastructure deployment): run
+  `llmoxie infra install-pulumi`, or `pixi run -e llmoxie install-pulumi` in the
+  dev environment
 
 ### Installation
 
@@ -231,8 +234,8 @@ via Pulumi Automation API:
    export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-key"
    ```
 
-4. **Validate** configuration (runs 6 checks: syntax, security, Azure prereqs,
-   secrets, cost estimate, production readiness):
+4. **Validate** configuration (runs 6 checks: syntax, security, Azure and Pulumi
+   CLI prereqs, secrets, cost estimate, production readiness):
 
    ```bash
    llmoxie infra validate --strict
