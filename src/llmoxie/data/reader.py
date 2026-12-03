@@ -216,7 +216,7 @@ def load_messages_from_records(
 ) -> pd.DataFrame:
     """Flatten an iterable of already-parsed LiteLLM spend-log records into a tidy DataFrame.
 
-    Same output as :func:`load_messages`, but takes record dicts directly
+    Same output as [`load_messages`][llmoxie.data.reader.load_messages], but takes record dicts directly
     instead of reading them from a ``.jsonl`` file on disk — useful for
     records read from a zip member in memory, or adapted from another
     source format.
@@ -246,22 +246,18 @@ def load_messages(
     output (``response.choices[0].message``) are included, distinguished by
     the ``direction`` column (``"input"`` / ``"output"``).
 
-    Parameters
-    ----------
-    path:
-        Path to the ``.jsonl`` file.
-    include_thinking:
-        If *False* (default), blocks with ``type="thinking"`` are dropped.
-    include_tool_use:
-        If *False*, blocks with ``type="tool_use"`` are dropped.
+    Args:
+        path: Path to the ``.jsonl`` file.
+        include_thinking: If *False* (default), blocks with ``type="thinking"``
+            are dropped.
+        include_tool_use: If *False*, blocks with ``type="tool_use"`` are
+            dropped.
 
-    Returns
-    -------
-    pd.DataFrame
-        Columns: request_id, start_time, device_id, account_uuid, session_id,
-        model, spend, total_tokens, user_api_key, user_api_key_alias,
-        direction, msg_idx, block_idx, role, type, text, thinking, tool_name,
-        tool_input, tool_use_id, cache_control.
+    Returns:
+        A DataFrame with the columns request_id, start_time, device_id,
+            account_uuid, session_id, model, spend, total_tokens, user_api_key,
+            user_api_key_alias, direction, msg_idx, block_idx, role, type, text,
+            thinking, tool_name, tool_input, tool_use_id, cache_control.
     """
     with jsonlines.open(Path(path)) as reader:
         return load_messages_from_records(
@@ -276,16 +272,12 @@ def last_request_per_session(df: pd.DataFrame) -> pd.DataFrame:
     the request with the most input messages is the final (and most complete)
     one. Ties are broken by ``start_time`` (latest wins).
 
-    Parameters
-    ----------
-    df:
-        DataFrame produced by :func:`load_messages`.
+    Args:
+        df: DataFrame produced by [`load_messages`][llmoxie.data.reader.load_messages].
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Subset of *df* containing only rows from the longest request per
-        ``session_id``.
+            ``session_id``.
     """
     longest = (
         df[df["direction"] == "input"]
@@ -311,14 +303,10 @@ def deduplicate_messages(df: pd.DataFrame) -> pd.DataFrame:
     Output blocks (``direction="output"``) are unique per request and are
     kept as-is.
 
-    Parameters
-    ----------
-    df:
-        DataFrame produced by :func:`load_messages`.
+    Args:
+        df: DataFrame produced by [`load_messages`][llmoxie.data.reader.load_messages].
 
-    Returns
-    -------
-    pd.DataFrame
+    Returns:
         Deduplicated DataFrame with one row per unique content block.
     """
     input_deduped = (
@@ -337,14 +325,10 @@ def flatten_value(value: Any) -> Any:
 
     Leaves scalar values unchanged.
 
-    Parameters
-    ----------
-    value:
-        The value to flatten.
+    Args:
+        value: The value to flatten.
 
-    Returns
-    -------
-    Any
+    Returns:
         A comma-separated string for lists/dicts, or the original value otherwise.
     """
     if isinstance(value, list):
@@ -357,16 +341,11 @@ def flatten_value(value: Any) -> Any:
 def get_value(record: dict, keys: list[str]) -> Any:
     """Traverse a nested dict by a sequence of keys.
 
-    Parameters
-    ----------
-    record:
-        The top-level dict to traverse.
-    keys:
-        Ordered sequence of keys forming the path to the desired value.
+    Args:
+        record: The top-level dict to traverse.
+        keys: Ordered sequence of keys forming the path to the desired value.
 
-    Returns
-    -------
-    Any
+    Returns:
         The value at the end of the key path, or ``None`` if any key is missing.
     """
     current: Any = record
@@ -383,12 +362,9 @@ def inspect_keys(data: list[dict], keys: list[str]) -> None:
 
     Prints up to 10 unique values; truncates output when more are found.
 
-    Parameters
-    ----------
-    data:
-        List of records (dicts) to inspect.
-    keys:
-        Key path passed to :func:`get_value` for each record.
+    Args:
+        data: List of records (dicts) to inspect.
+        keys: Key path passed to [`get_value`][llmoxie.data.reader.get_value] for each record.
     """
     print(f"Keys: {keys}")
     values = set(flatten_value(get_value(record, keys)) for record in data)

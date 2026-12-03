@@ -47,6 +47,9 @@ infra = { features = [
 backup = { features = [
     "backup",
 ], solve-group = "backup", no-default-feature = true }
+docs = { features = [
+    "docs",
+], solve-group = "docs", no-default-feature = true }
 # Minimal environment for building the sdist and wheel (used by publish.yml)
 build = { features = ["build"], no-default-feature = true }
 
@@ -140,6 +143,19 @@ okf-agent-memory = ">=0.7.1,<0.8"
 okf-validate = { cmd = "okf validate --strict --drift", description = "Validate the OKF knowledge bundle in knowledge/" }
 
 # === End agent tooling ===
+
+# === Documentation site (Zensical) ===
+
+[feature.docs.dependencies]
+python = "3.12.*"
+zensical = ">=0.1.3,<0.2"
+mkdocstrings-python = ">=2.0.11,<3"
+
+[feature.docs.tasks]
+docs-serve = { cmd = "zensical serve", description = "Preview the documentation site at http://localhost:8000" }
+docs-build = { cmd = "zensical build --clean --strict", description = "Build the documentation site into site/, failing on warnings" }
+
+# === End documentation site ===
 
 # === Backup dependencies and tasks ===
 

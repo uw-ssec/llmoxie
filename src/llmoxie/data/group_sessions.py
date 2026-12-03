@@ -235,18 +235,14 @@ def _reconstruct_conversation(last_request_rows: pd.DataFrame) -> list[dict]:
 def build_sessions(df: pd.DataFrame) -> tuple[list[dict], int]:
     """Group a raw messages DataFrame into per-session conversation records.
 
-    Parameters
-    ----------
-    df:
-        DataFrame produced by :func:`reader.load_messages`, concatenated
-        across all input files.
+    Args:
+        df: DataFrame produced by [`reader.load_messages`][llmoxie.data.reader.load_messages], concatenated
+            across all input files.
 
-    Returns
-    -------
-    (sessions, n_requests_skipped)
-        ``sessions`` is a list of per-session dicts ready to serialise to
-        JSONL. ``n_requests_skipped`` is the count of requests with no
-        ``session_id`` that could not be grouped.
+    Returns:
+        sessions: A list of per-session dicts ready to serialise to JSONL.
+        n_requests_skipped: The count of requests with no ``session_id`` that
+            could not be grouped.
     """
     raw_input_df = df[df["direction"] == "input"]
     n_requests_skipped = raw_input_df.loc[
@@ -399,13 +395,11 @@ def _stream_to_parquet(
     reconstruction to the Parquet — all other columns go into the returned
     session_stats dict.
 
-    Returns
-    -------
-    (session_stats, last_request_ids, n_skipped)
-        session_stats maps session_id → aggregated stats dict.
-        last_request_ids is the set of request_ids that are the "last" (longest
-        input history, tie-broken by start_time) for their session.
-        n_skipped is the count of records with an unparsable session_id.
+    Returns:
+        session_stats: Maps session_id → aggregated stats dict.
+        last_request_ids: The set of request_ids that are the "last" (longest
+            input history, tie-broken by start_time) for their session.
+        n_skipped: The count of records with an unparsable session_id.
     """
     session_stats: dict[str, dict] = {}
     n_skipped = 0

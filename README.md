@@ -1,7 +1,7 @@
 # LLMoxie
 
 [![UW SSEC Project](https://img.shields.io/endpoint?url=https://uwssec.org/badges/uw-ssec.json&label=Project)](https://escience.washington.edu/software-engineering/ssec/)
-[![BSD License](https://badgen.net/badge/license/BSD-3-Clause/blue)](LICENSE)
+[![BSD License](https://badgen.net/badge/license/BSD-3-Clause/blue)](https://github.com/uw-ssec/llmoxie/blob/main/LICENSE)
 [![pre-commit.ci status](https://results.pre-commit.ci/badge/github/uw-ssec/llmoxie/main.svg)](https://results.pre-commit.ci/latest/github/uw-ssec/llmoxie/main)
 [![CI](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml/badge.svg)](https://github.com/uw-ssec/llmoxie/actions/workflows/ci.yml)
 
@@ -145,9 +145,10 @@ Your existing `docker/.env` still points MLflow at `s3://mlflow/`, and
 `pixi run -e llmoxie up` does not rebuild images. Until you update both, even
 new experiments get an `s3://` location that MLflow can no longer write to.
 Follow the ordered steps in
-[docker/README.md](docker/README.md#upgrading-from-minio): update `.env`,
-rebuild MLflow, create a new experiment and point LiteLLM at it. Experiments
-created before the switch, including `Default`, keep their old `s3://` location.
+[docker/README.md](https://github.com/uw-ssec/llmoxie/blob/main/docker/README.md#upgrading-from-minio):
+update `.env`, rebuild MLflow, create a new experiment and point LiteLLM at it.
+Experiments created before the switch, including `Default`, keep their old
+`s3://` location.
 
 ## Docker Services
 
@@ -537,11 +538,14 @@ pixi run -e llmoxie clean     # Stop + delete all data volumes
 Contributions are welcome! Please fork the repository, create a feature branch,
 and submit a pull request.
 
-See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
+See
+[CODE_OF_CONDUCT.md](https://github.com/uw-ssec/llmoxie/blob/main/CODE_OF_CONDUCT.md)
+for community guidelines.
 
 ## License
 
-BSD License - see [LICENSE](LICENSE) for details.
+BSD License - see
+[LICENSE](https://github.com/uw-ssec/llmoxie/blob/main/LICENSE) for details.
 
 ## Acknowledgments
 
@@ -555,6 +559,7 @@ BSD License - see [LICENSE](LICENSE) for details.
 
 - [RSE-Plugins](https://github.com/uw-ssec/rse-plugins) - Claude Code plugins
   for research software engineering workflows
-- [AGENTS.md](AGENTS.md) - Technical reference for developers and AI assistants
+- [AGENTS.md](https://github.com/uw-ssec/llmoxie/blob/main/AGENTS.md) -
+  Technical reference for developers and AI assistants
 - [GitHub Issues](https://github.com/uw-ssec/llmoxie/issues)
 - [SSEC Tutorials](https://github.com/uw-ssec/tutorials)

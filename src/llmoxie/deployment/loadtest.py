@@ -30,6 +30,8 @@ class LoadTestError(Exception):
 
 @dataclass
 class LoadTestResults:
+    """Results of one load-test run, as returned by `run_load_test`."""
+
     model: str
     total_requests: int
     failed_requests: int
@@ -382,8 +384,8 @@ def run_load_test(
         max_errors_logged: Maximum number of errors to log.
 
     Returns:
-        A :class:`LoadTestResults` dataclass with throughput, latency, and
-        token metrics.
+        A [`LoadTestResults`][llmoxie.deployment.loadtest.LoadTestResults]
+            dataclass with throughput, latency, and token metrics.
 
     Raises:
         LoadTestError: If no valid requests are found or the runner fails.

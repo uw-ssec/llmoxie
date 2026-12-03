@@ -10,6 +10,7 @@ welcomes contributions from the community.
 - [Getting Started](#getting-started)
 - [Development Setup](#development-setup)
 - [Running Tests](#running-tests)
+- [Building the Docs](#building-the-docs)
 - [Submitting a Pull Request](#submitting-a-pull-request)
 - [Code Style](#code-style)
 - [Releases](#releases)
@@ -63,6 +64,29 @@ LLMoxie uses [pixi](https://pixi.sh) to manage dependencies and environments.
 ```bash
 pixi run -e llmoxie pytest tests/
 ```
+
+## Building the Docs
+
+The documentation site is built with [Zensical](https://zensical.org/) in its
+own pixi environment. Its pages pull in the READMEs where they live, through
+snippets, and the API reference is generated from the docstrings in
+`src/llmoxie`.
+
+- **Preview** at <http://localhost:8000>, rebuilding as you edit:
+
+  ```bash
+  pixi run -e docs docs-serve
+  ```
+
+- **Build** into `site/`, failing on warnings, as CI does on every PR:
+
+  ```bash
+  pixi run -e docs docs-build
+  ```
+
+The site config is `zensical.toml`, and the pages are in `docs/`. Links in a
+README to repository files that aren't site pages, such as `LICENSE`, need full
+GitHub URLs, or they break on the site.
 
 ## Submitting a Pull Request
 
@@ -147,9 +171,10 @@ carries a `+g<sha>` local part. A build without git metadata falls back to
 ### Cutting a release
 
 1. Make sure `main` is green, and pick the next version from the rules above.
-2. Move the **Unreleased** entries in [CHANGELOG.md](CHANGELOG.md) under a new
-   `vYYYY.M.MICRO` heading, with **Upgrade notes** for anything that breaks
-   configs, commands or deployments. Merge that through a normal PR.
+2. Move the **Unreleased** entries in
+   [CHANGELOG.md](https://github.com/uw-ssec/llmoxie/blob/main/CHANGELOG.md)
+   under a new `vYYYY.M.MICRO` heading, with **Upgrade notes** for anything that
+   breaks configs, commands or deployments. Merge that through a normal PR.
 3. Create the GitHub release on that commit of `main`, which also creates the
    tag:
 
@@ -191,6 +216,6 @@ pixi run -e build python tools/release_version.py dev
 ## Code of Conduct
 
 This project follows the
-[Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating,
-you agree to uphold its standards. Please report unacceptable behaviour to the
-maintainers.
+[Contributor Covenant Code of Conduct](https://github.com/uw-ssec/llmoxie/blob/main/CODE_OF_CONDUCT.md).
+By participating, you agree to uphold its standards. Please report unacceptable
+behaviour to the maintainers.

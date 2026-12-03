@@ -1,0 +1,60 @@
+[project]
+site_name = "LLMoxie"
+site_description = "An AI Powered Tool library for Scientific Discovery"
+# Zensical can't read READTHEDOCS_CANONICAL_URL, so the Read the Docs URL is set here.
+site_url = "https://llmoxie.readthedocs.io/en/latest/"
+repo_url = "https://github.com/uw-ssec/llmoxie"
+repo_name = "uw-ssec/llmoxie"
+docs_dir = "docs"
+site_dir = "site"
+
+# docs/ also holds the agents' internal plans and specs, which are not site pages.
+exclude_docs = """
+/superpowers/
+"""
+
+# The pages pull in the READMEs where they live, so each has one source.
+nav = [
+    { "Home" = "index.md" },
+    { "Guides" = [
+        { "Local stack" = "local-stack.md" },
+        { "Console" = "console.md" },
+        { "Request-log tools" = "data-tools.md" },
+        { "Testing" = "testing.md" },
+    ] },
+    { "Contributing" = [
+        { "Contributing" = "contributing.md" },
+        { "Code of conduct" = "code-of-conduct.md" },
+        { "AI policy" = "ai-policy.md" },
+    ] },
+]
+
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+check_paths = true
+
+# Renders ```mermaid blocks (docker/README.md has one) as diagrams.
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+    { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+
+[project.plugins.api-autonav]
+modules = ["src/llmoxie"]
+# The default prefix is a module icon in HTML, which llms.txt copies into its link titles.
+nav_item_prefix = ""
+
+# llms.txt indexes the pages for LLMs; llms-full.txt holds their full text.
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Guides" = ["index.md", "local-stack.md", "console.md", "data-tools.md", "testing.md"]
+"Contributing" = ["contributing.md", "code-of-conduct.md", "ai-policy.md"]
+"API reference" = ["reference/**/*.md"]

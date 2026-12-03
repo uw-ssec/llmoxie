@@ -54,7 +54,7 @@ adds `requirements-test.txt`.
 
 ## The front end
 
-The pages are a React application in [`frontend/`](frontend/): Vite, TypeScript,
+The pages are a React application in [`frontend/`](https://github.com/uw-ssec/llmoxie/tree/main/services/console/frontend): Vite, TypeScript,
 React Router and Tailwind, with [shadcn/ui](https://ui.shadcn.com/) components
 copied into `frontend/src/components/ui/`. It is styled to the
 [SSEC design system](https://github.com/uw-ssec/uw-ssec.github.io/blob/staging/design-system/DESIGN.md):
@@ -103,7 +103,7 @@ whatever the page shows.
 | Piece             | What the console expects                                                                                                                                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LiteLLM           | Reachable by the broker and `console-init` at `LITELLM_URL`, with `store_model_in_db: true` so that models can be added through its API. Only `console-init` is given the master key.                                                                                                                               |
-| Postgres          | A database `console_db` with the roles `console_web` and `console_broker`, created by [`db/console-db.sql`](db/console-db.sql). Neither role can connect to LiteLLM's database.                                                                                                                                     |
+| Postgres          | A database `console_db` with the roles `console_web` and `console_broker`, created by [`db/console-db.sql`](https://github.com/uw-ssec/llmoxie/blob/main/services/console/db/console-db.sql). Neither role can connect to LiteLLM's database.                                                                                                                                     |
 | Identity provider | Keycloak. A confidential client for `console-web` (standard flow, PKCE `S256`, redirect URI `<console URL>/auth/callback`) with an audience mapper that adds `console-broker` to the access token. Email is used only when the provider has verified it.                                                            |
 | Knowledge hub     | An [okf-hub](https://github.com/uw-ssec/okf-hub) that checks the same provider's tokens, reads the organization from the claim `okf_org`, lets a token write only the bundle named after that organization (`orgs/oidc-<short name>`), and lets the role `knowledge-reader` read every bundle.                      |
 | Two more clients  | `console-provisioner`: a service account with the `manage-clients` role of `realm-management`, which the broker uses to create one client per organization. `console-knowledge`: a service account with the realm role `knowledge-reader`, the hub as audience, and a hardcoded claim `okf_org` = `console_reader`. |
@@ -190,7 +190,7 @@ is set; see "The console" in `.agents/rules/infrastructure.md`. There:
 - `MAIL_BACKEND=acs`, with `ACS_CONNECTION_STRING` from a Key Vault secret. If
   the sender domain isn't verified yet, an invitation fails with HTTP 502
   `{"error": "mail_failed"}`, and inviting again works once mail does.
-- [`db_setup.py`](db_setup.py) replaces `db/console-db.sql`, which needs a
+- [`db_setup.py`](https://github.com/uw-ssec/llmoxie/blob/main/services/console/db_setup.py) replaces `db/console-db.sql`, which needs a
   superuser. A Container Apps Job runs it on every deploy as the server's admin
   login: it creates the roles and sets their passwords from Key Vault each run,
   applies the schema once, and closes the other databases to the console roles.
