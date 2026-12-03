@@ -9,7 +9,7 @@ data loss.
 
 ```
 ┌─────────────────────────────────────────────────┐
-│  Main stack  (rg-llmaven-{env})                 │
+│  Main stack  (rg-{project}-{location})          │
 │                                                 │
 │  Container Apps Environment (VNet-integrated)   │
 │    └── Container Apps Job  ──scheduled daily──► │──┐
@@ -17,7 +17,7 @@ data loss.
 └─────────────────────────────────────────────────┘  │
                                                      │ az:// connection string
 ┌─────────────────────────────────────────────────┐  │
-│  Backup storage stack  (rg-llmaven-backup-{env})│  │
+│  Backup storage stack  (azure.resource_group)   │  │
 │                                                 │◄─┘
 │  Storage Account (Standard LRS)                 │
 │    └── pg-backups/                              │
@@ -62,16 +62,24 @@ Backup job settings live in the main config (`llmoxie-config.yaml`) under
 backup_job:
   enabled: true
   image: ghcr.io/uw-ssec/llmoxie-backup:latest
-  schedule: "0 2 * * *" # daily at 2am UTC
+  schedule: "0 10 * * *" # daily at 10:00 UTC
   destination: "az://pg-backups/llmaven/"
   keep_last_n: 7 # retain the 7 most recent dumps, delete older ones
   cpu: 0.25
   memory: 0.5Gi
   replica_timeout: 1800 # abort if the job runs longer than 30 minutes
-  connection_string_env: BACKUP_STORAGE_CONNECTION_STRING
+  connection_string_env: LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING
+  database: llmaven # one database per job; must be in database.databases
 ```
 
-All fields have defaults; set `enabled: true` to activate.
+All fields have defaults; set `enabled: true` to activate. `database` defaults
+to `llmaven`, not to `litellm_db` or `mlflow_db`, which hold the LiteLLM and
+MLflow data, and one job backs up one database. Set it to the database you need.
+
+With `backup_job_failures` in `monitoring.alerts.enabled_alerts`, the main stack
+also emails the alert receivers when a backup run times out or uses up its
+retries. See the Alerting section of
+[Azure deployment](https://llmoxie.readthedocs.io/en/latest/azure-deployment/).
 
 ---
 
@@ -86,8 +94,8 @@ llmoxie backup-infra deploy --config llmoxie-backup-config.yaml
 ```
 
 This provisions the storage account and `pg-backups` container in the isolated
-backup stack (using the existing resource group specified in the config). On
-completion, the stack prints its outputs including
+backup stack, in the resource group it creates from `azure.resource_group` in
+the config. On completion, the stack prints its outputs including
 `backup_storage_connection_string` (shown as `(secret)`).
 
 **Step 2 — Retrieve the connection string**
@@ -98,9 +106,10 @@ llmoxie backup-infra output \
   --config llmoxie-backup-config.yaml \
   --secret backup_storage_connection_string
 
-# Or directly with the Azure CLI:
+# Or read the account key with the Azure CLI, then build the connection string
+# from it in the format shown in step 3:
 az storage account keys list \
-  --resource-group rg-llmaven-backup-dev-westus2 \
+  --resource-group <backup-resource-group> \
   --account-name <storage-account-name> \
   --query '[0].value' -o tsv
 ```
@@ -108,7 +117,7 @@ az storage account keys list \
 **Step 3 — Set the connection string in your environment**
 
 ```bash
-export BACKUP_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...;EndpointSuffix=core.windows.net"
+export LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=...;AccountKey=...;EndpointSuffix=core.windows.net"
 ```
 
 **Step 4 — Enable the backup job in the main config**
@@ -123,7 +132,7 @@ backup_job:
 **Step 5 — Deploy the main stack**
 
 ```bash
-llmoxie deploy --config llmoxie-config.yaml
+llmoxie infra deploy --config llmoxie-config.yaml
 ```
 
 The job is created in the existing Container Apps Environment and will run on
@@ -133,7 +142,7 @@ its first scheduled trigger.
 
 ### Day-to-day
 
-The job runs automatically on the configured schedule (`0 2 * * *` by default).
+The job runs automatically on the configured schedule (`0 10 * * *` by default).
 No operator action is required.
 
 Monitor job history in the Azure Portal:
@@ -145,7 +154,7 @@ Or via the Azure CLI:
 ```bash
 az containerapp job execution list \
   --name llmaven-backup-dev \
-  --resource-group rg-llmaven-dev-westus2 \
+  --resource-group <main-resource-group> \
   --output table
 ```
 
@@ -156,7 +165,7 @@ az containerapp job execution list \
 ```bash
 az containerapp job start \
   --name llmaven-backup-dev \
-  --resource-group rg-llmaven-dev-westus2
+  --resource-group <main-resource-group>
 ```
 
 ---
@@ -182,7 +191,7 @@ az storage blob list \
 az storage blob download \
   --account-name <backup-storage-account> \
   --container-name pg-backups \
-  --name "llmaven/<timestamp>.dump" \
+  --name "llmaven/<database>/<timestamp>.dump" \
   --file restore.dump \
   --account-key <key>
 ```
@@ -240,6 +249,6 @@ output private, and treat the old key as exposed until step 5 is done.
 
 ## Local testing
 
-See [`scripts/testing.md`](../../scripts/testing.md) for instructions on running
-the backup script locally against Azurite (Azure Blob emulator) and the
+See [`scripts/testing.md`](../../../scripts/testing.md) for instructions on
+running the backup script locally against Azurite (Azure Blob emulator) and the
 docker-compose PostgreSQL instance.

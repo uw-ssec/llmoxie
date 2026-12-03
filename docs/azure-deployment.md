@@ -1,14 +1,21 @@
 # Azure deployment
 
 The local Docker services map directly to Azure managed equivalents, deployed
-via Pulumi Automation API:
+via Pulumi Automation API. The last six rows are off by default on Azure; the
+config flag in brackets turns each on:
 
-| Local Service           | Azure Equivalent                              |
-| ----------------------- | --------------------------------------------- |
-| PostgreSQL (db:5432)    | Azure Database for PostgreSQL Flexible Server |
-| Azurite (azurite:10000) | Azure Blob Storage (ADLS Gen2)                |
-| MLflow (mlflow:8080)    | Azure Container App (MLflow)                  |
-| LiteLLM (litellm:4000)  | Azure Container App (LiteLLM)                 |
+| Local Service                                                   | Azure Equivalent                                                              |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| PostgreSQL (db:5432)                                            | Azure Database for PostgreSQL Flexible Server                                 |
+| Azurite (azurite:10000)                                         | Azure Blob Storage (ADLS Gen2)                                                |
+| MLflow (mlflow:8080)                                            | Azure Container App (MLflow)                                                  |
+| LiteLLM (litellm:4000)                                          | Azure Container App (LiteLLM)                                                 |
+| Traefik (traefik:8000)                                          | Traefik edge Container App (`edge.enabled`)                                   |
+| Keycloak (keycloak)                                             | Keycloak Container App and a realm-import job (`keycloak.enabled`)            |
+| Login proxies (litellm-auth, mlflow-auth)                       | oauth2-proxy Container Apps (`litellm.login.enabled`, `mlflow.login.enabled`) |
+| Console (console-web, console-broker, console-db, console-init) | Console Container Apps and jobs (`console.enabled`)                           |
+| Mailpit (mailpit)                                               | Azure Communication Services email (`console.enabled`)                        |
+| Knowledge hub (hub)                                             | okf-hub Container App with its own storage account (`knowledge_hub.enabled`)  |
 
 ## Deployment Workflow
 
@@ -25,11 +32,11 @@ via Pulumi Automation API:
    project:
      name: llmaven
      environment: dev
-     location: westus2
+     location: eastus
    azure:
      subscription_id: "your-subscription-id"
    database:
-     sku_name: Standard_B1ms
+     sku_name: B_Standard_B1ms
      databases: [llmaven, mlflow_db, litellm_db]
    ```
 
@@ -43,12 +50,22 @@ via Pulumi Automation API:
    server, so changing `project.name` makes the next `infra deploy` create new
    resources and leaves the old ones, with their data, behind.
 
-3. **Set secrets** via environment variables:
+3. **Set secrets** via environment variables. The generated config needs these
+   six; the stack creates the other secrets it references:
 
    ```bash
    export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"
-   export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-key"
+   export LLMOXIE_SECRETS_AZURE_API_BASE="https://<resource>.openai.azure.com/"
+   export LLMOXIE_SECRETS_AZURE_API_KEY="<Azure OpenAI key>"
+   export LLMOXIE_SECRETS_AZURE_API_VERSION="<API version>"
+   export LLMOXIE_SECRETS_ANTHROPIC_API_KEY="<Anthropic key>"
+   export LLMOXIE_SECRETS_MLFLOW_EXPERIMENT_NAME="Default"
    ```
+
+   With `foundry.enabled: true`, leave out the three `AZURE_API_*` variables:
+   the stack writes those secrets itself, and validate and deploy fail if they
+   are set. You can also put the variables in a `.env` file and pass it to
+   `validate` and `deploy` with `--env-file`.
 
 4. **Validate** configuration (runs 6 checks: syntax, security, Azure and Pulumi
    CLI prereqs, secrets, cost estimate, production readiness):
@@ -72,15 +89,30 @@ Resource Group
 │   ├── Container Apps Subnet
 │   └── PostgreSQL Subnet
 ├── Key Vault (secrets + auto-generated credentials)
+├── Managed identity shared by the apps and jobs (read access to the Key Vault)
 ├── PostgreSQL Flexible Server (llmaven, mlflow_db, litellm_db)
-├── Storage Account (ADLS Gen2: mlflow, llmaven containers)
-├── Log Analytics Workspace
+├── Storage Account (ADLS Gen2: mlflow, llmaven containers; litellm-logs, below)
+├── Log Analytics Workspace (monitoring.enable_log_analytics, on by default)
+├── Azure Managed Redis + private endpoint (redis.enabled; on by default when litellm.max_replicas > 1)
 ├── Action group + alert rules + budget (only for alerts in monitoring.alerts.enabled_alerts)
 ├── Azure AI Foundry account + model deployments (only with foundry.enabled)
 └── Container Apps Environment
     ├── MLflow Container App (managed identity → Key Vault)
-    └── LiteLLM Container App (managed identity → Key Vault)
+    ├── LiteLLM Container App (managed identity → Key Vault)
+    ├── Backup job (only with backup_job.enabled)
+    ├── Traefik edge (only with edge.enabled)
+    ├── Keycloak, its realm job and the login apps (only with keycloak.enabled)
+    ├── Console apps and jobs, plus their vaults, storage and mail (only with console.enabled)
+    └── Knowledge hub, plus its vault and storage (only with knowledge_hub.enabled)
 ```
+
+The generated dev config turns Redis on, because LiteLLM's `max_replicas` is 2,
+and Azure Managed Redis is billed while it exists.
+
+LiteLLM's ADL logger writes every successful request and response, **prompts
+included**, to the `litellm-logs` container in the storage account, one JSON
+file per request. It creates the container when LiteLLM starts if it doesn't
+exist.
 
 ### Alerting
 
@@ -90,20 +122,22 @@ emails every address in `monitoring.alerts.email_receivers`, which is required
 when any alert is enabled. An alert whose target isn't deployed (for example
 `backup_job_failures` with the backup job disabled) is skipped with a warning.
 
-| Alert                 | Watches                                                       | Default threshold                      |
-| --------------------- | ------------------------------------------------------------- | -------------------------------------- |
-| `gateway_errors`      | LiteLLM 5xx responses                                         | more than 10 in 15 minutes             |
-| `gateway_latency`     | LiteLLM average response time                                 | above 300000 ms over 15 minutes        |
-| `replica_restarts`    | Restarts of a single LiteLLM (and MLflow, if enabled) replica | more than 3 since the replica started  |
-| `db_storage`          | PostgreSQL storage used                                       | above 80%                              |
-| `db_cpu`              | PostgreSQL CPU                                                | above 85% over 30 minutes              |
-| `backup_job_failures` | Failed backup job executions (Log Analytics query)            | any failure                            |
-| `llm_spend`           | Model-provider spend logged by LiteLLM (Log Analytics)        | more than $50 per day                  |
-| `cloud_budget`        | Azure cost for the resource group, actual monthly spend       | notifies at 80% and 100% of the budget |
+| Alert                 | Watches                                                                    | Default threshold                      |
+| --------------------- | -------------------------------------------------------------------------- | -------------------------------------- |
+| `gateway_errors`      | LiteLLM 5xx responses                                                      | more than 10 in 15 minutes             |
+| `gateway_latency`     | LiteLLM average response time                                              | above 300000 ms over 15 minutes        |
+| `replica_restarts`    | Restarts of a single LiteLLM (and MLflow and the edge, if enabled) replica | more than 3 since the replica started  |
+| `db_storage`          | PostgreSQL storage used                                                    | above 80%                              |
+| `db_cpu`              | PostgreSQL CPU                                                             | above 85% over 30 minutes              |
+| `backup_job_failures` | Failed backup job executions (Log Analytics query)                         | any failure                            |
+| `llm_spend`           | Model-provider spend logged by LiteLLM (Log Analytics)                     | more than $50 per day                  |
+| `cloud_budget`        | Azure cost for the resource group, actual monthly spend                    | notifies at 80% and 100% of the budget |
 
 Thresholds are absolute values, not baselines. Override them under
-`monitoring.alerts` in your config. `cloud_budget.monthly_usd` defaults to 200
-(dev), 300 (staging) and 500 (prod); these are placeholders, so set your own.
+`monitoring.alerts` in your config. `llmoxie infra init` writes
+`cloud_budget.monthly_usd` as 200 (dev), 300 (staging) and 500 (prod), and the
+schema default when it is omitted is 500; these are placeholders, so set your
+own.
 
 `replica_restarts` watches each replica separately. Azure's `RestartCount` is
 the cumulative number of restarts of one replica since it was created, so the
