@@ -3,7 +3,7 @@ type: Decision
 title: "The docs site is Zensical on Read the Docs, with pages that include the READMEs"
 description: "Zensical builds the site in its own pixi env and Read the Docs publishes it (the Pages host was dropped); pages pull READMEs in via snippets, api-autonav makes the API reference, llmstxt adds llms.txt."
 tags: [docs, zensical, readthedocs, pixi, ci]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T18:08:32Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-03T18:19:36Z" }
 status: stable
 code_refs: [zensical.toml, .readthedocs.yaml, .github/workflows/docs.yml, "docs/*.md", pixi.toml]
 sources:
@@ -15,7 +15,7 @@ sources:
   - resource: "https://docs.readthedocs.com/platform/stable/intro/zensical.html"
 ---
 
-**Status:** merged to main in PR #283 (10a9f71, issue #281). The Read the Docs project `llmoxie` exists, and its PR builds of #283 passed with `.readthedocs.yaml` as written. Its `latest` version tracks `main`, but as of 2026-12-03 the merge push had not started a build, so https://llmoxie.readthedocs.io/en/latest/ returned 404. Inferred: the Read the Docs integration receives pull-request events but not pushes; the project's integration settings on Read the Docs would confirm it.
+**Status:** merged to main in PR #283 (10a9f71, issue #281). The Read the Docs project `llmoxie` exists, and its PR builds of #283 passed with `.readthedocs.yaml` as written. Its `latest` version tracks `main` and is published at https://llmoxie.readthedocs.io/en/latest/. The merge push didn't start a build on its own; `latest` was first built from 10a9f71 later on 2026-12-03. Whether later pushes to `main` start builds automatically wasn't confirmed: if `latest` lags `main`, check the push events in the project's GitHub integration on Read the Docs.
 
 What the owner chose, and what was set aside:
 
