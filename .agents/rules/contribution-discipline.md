@@ -57,7 +57,7 @@ why it would be rejected and what would need to change.
 - **Use
   [Conventional Commits](https://github.com/uw-ssec/rse-guidelines/blob/main/docs/fundamentals/conventional-commits.md)**
   for commit messages and PR titles.
-- **Link the issue** the PR closes: `Resolves #<issue-number>`.
+- **Link the issue** the PR closes: `Closes #<issue-number>`.
 - **Describe the problem you solved**, not just what you changed.
 - **A human must review the complete proposed diff before submission.** PRs that
   show no evidence of human involvement will be closed.

@@ -31,7 +31,7 @@ Create a pull request for the current branch.
 4. Analyze ALL commits in the branch (not just the latest) to draft:
 
    - **Title**: Use conventional commit format: `type(scope): short description`
-     (under 70 chars)
+     (under 72 chars)
    - **Body**: `.github/pull_request_template.md`, filled in
 
 5. Build the body from the template. Copy `.github/pull_request_template.md` to
@@ -70,7 +70,7 @@ Use the same conventional commit types as the `commit` skill:
 
 ## Rules
 
-- Keep title under 70 characters
+- Keep title under 72 characters
 - Always include a test plan with specific checkboxes
 - Never create a PR from `main` to `main`
 - If the branch name contains a hint (e.g., `feat/`, `fix/`), use that as the

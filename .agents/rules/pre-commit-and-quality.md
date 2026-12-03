@@ -88,7 +88,7 @@ skip `tests/infrastructure/fixtures/`, golden files that must stay byte-exact.
    [contribution-discipline.md](contribution-discipline.md) before submitting.
    - The PR template asks you to confirm the tests and `pre-commit` passed
    - Follow Conventional Commits for PR titles
-   - Link related issues using "Resolves #<issue-number>"
+   - Link related issues using "Closes #<issue-number>"
 
 ## Tests
 

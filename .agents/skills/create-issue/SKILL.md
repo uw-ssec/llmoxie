@@ -70,7 +70,7 @@ EOF
 ## Rules
 
 - Title must use conventional commit format: `type(scope): description`
-- Keep title under 70 characters
+- Keep title under 72 characters
 - Use imperative mood ("add" not "adds", "fix" not "fixes")
 - Requirements section should have checkboxes for trackable items
 - Omit sections that aren't relevant (don't pad with empty sections)
