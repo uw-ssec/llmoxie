@@ -1,0 +1,165 @@
+# Azure deployment
+
+The local Docker services map directly to Azure managed equivalents, deployed
+via Pulumi Automation API:
+
+| Local Service           | Azure Equivalent                              |
+| ----------------------- | --------------------------------------------- |
+| PostgreSQL (db:5432)    | Azure Database for PostgreSQL Flexible Server |
+| Azurite (azurite:10000) | Azure Blob Storage (ADLS Gen2)                |
+| MLflow (mlflow:8080)    | Azure Container App (MLflow)                  |
+| LiteLLM (litellm:4000)  | Azure Container App (LiteLLM)                 |
+
+## Deployment Workflow
+
+1. **Initialize** configuration:
+
+   ```bash
+   pixi shell -e llmoxie
+   llmoxie infra init --environment dev
+   ```
+
+2. **Configure** the generated `llmoxie-config.yaml`:
+
+   ```yaml
+   project:
+     name: llmaven
+     environment: dev
+     location: westus2
+   azure:
+     subscription_id: "your-subscription-id"
+   database:
+     sku_name: Standard_B1ms
+     databases: [llmaven, mlflow_db, litellm_db]
+   ```
+
+3. **Set secrets** via environment variables:
+
+   ```bash
+   export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"
+   export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-key"
+   ```
+
+4. **Validate** configuration (runs 6 checks: syntax, security, Azure and Pulumi
+   CLI prereqs, secrets, cost estimate, production readiness):
+
+   ```bash
+   llmoxie infra validate --strict
+   ```
+
+5. **Deploy** (or preview first):
+
+   ```bash
+   llmoxie infra deploy --preview   # Dry run (may create the resource group and state storage)
+   llmoxie infra deploy --yes       # Actual deployment
+   ```
+
+## Azure Resources Created
+
+```
+Resource Group
+├── Virtual Network
+│   ├── Container Apps Subnet
+│   └── PostgreSQL Subnet
+├── Key Vault (secrets + auto-generated credentials)
+├── PostgreSQL Flexible Server (llmaven, mlflow_db, litellm_db)
+├── Storage Account (ADLS Gen2: mlflow, llmaven containers)
+├── Log Analytics Workspace
+├── Action group + alert rules + budget (only for alerts in monitoring.alerts.enabled_alerts)
+├── Azure AI Foundry account + model deployments (only with foundry.enabled)
+└── Container Apps Environment
+    ├── MLflow Container App (managed identity → Key Vault)
+    └── LiteLLM Container App (managed identity → Key Vault)
+```
+
+### Alerting
+
+Alerts are email-only and created only for names listed in
+`monitoring.alerts.enabled_alerts`. One action group (`alerts-action-group`)
+emails every address in `monitoring.alerts.email_receivers`, which is required
+when any alert is enabled. An alert whose target isn't deployed (for example
+`backup_job_failures` with the backup job disabled) is skipped with a warning.
+
+| Alert                 | Watches                                                       | Default threshold                      |
+| --------------------- | ------------------------------------------------------------- | -------------------------------------- |
+| `gateway_errors`      | LiteLLM 5xx responses                                         | more than 10 in 15 minutes             |
+| `gateway_latency`     | LiteLLM average response time                                 | above 300000 ms over 15 minutes        |
+| `replica_restarts`    | Restarts of a single LiteLLM (and MLflow, if enabled) replica | more than 3 since the replica started  |
+| `db_storage`          | PostgreSQL storage used                                       | above 80%                              |
+| `db_cpu`              | PostgreSQL CPU                                                | above 85% over 30 minutes              |
+| `backup_job_failures` | Failed backup job executions (Log Analytics query)            | any failure                            |
+| `llm_spend`           | Model-provider spend logged by LiteLLM (Log Analytics)        | more than $50 per day                  |
+| `cloud_budget`        | Azure cost for the resource group, actual monthly spend       | notifies at 80% and 100% of the budget |
+
+Thresholds are absolute values, not baselines. Override them under
+`monitoring.alerts` in your config. `cloud_budget.monthly_usd` defaults to 200
+(dev), 300 (staging) and 500 (prod); these are placeholders, so set your own.
+
+`replica_restarts` watches each replica separately. Azure's `RestartCount` is
+the cumulative number of restarts of one replica since it was created, so the
+threshold means "a single replica has restarted more than `max_count` times
+since it started", not "this many restarts across the app in the window".
+
+`backup_job_failures` fires on an execution that timed out or used up its
+retries, and a run that recovers on retry doesn't count. It reads Log Analytics
+hourly over a two-hour window, so an email can arrive up to an hour or so after
+the failure. `cloud_budget.notify_at_percent` takes at most five distinct
+values, which is Azure's limit.
+
+`cloud_budget` is scoped to the whole resource group, with no tag filter: it
+measures every resource in the group, including ones this stack didn't create.
+The default resource group name is `rg-{project}-{location}` and contains no
+environment, so **dev, staging and prod in the same region share one resource
+group and therefore one budget** — each environment's `monthly_usd` is then
+compared against the combined spend of all of them. Set a distinct
+`azure.resource_group` per environment (for example `rg-llmaven-eastus-prod`) if
+you want per-environment budgets.
+
+Per-environment defaults: dev enables no alerts (`[]`); staging and prod enable
+all eight. The generated `email_receivers` entry is the placeholder
+`ops@example.org`; replace it before deploying. `llmoxie infra validate` warns
+(and fails under `--strict`) if a receiver still uses a placeholder domain.
+
+`monitoring.daily_data_cap_gb` is applied to the Log Analytics workspace. Once
+the daily cap is reached the workspace stops ingesting, so the log-based
+`backup_job_failures` and `llm_spend` alerts go blind until the cap resets at
+the start of the next daily cycle. `monitoring.enable_application_insights` is
+deprecated and does nothing.
+
+The Azure budget covers Azure charges only. `llm_spend` covers model-provider
+spend (for example Anthropic) recorded by LiteLLM. Both are best effort:
+`llm_spend` reads console log lines that can be dropped or delayed, so it can
+under-report. The Postgres spend logs are the source of truth.
+
+`llm_spend` is set under `monitoring.alerts.llm_spend`: `max_usd_per_hour`
+(default `null`) and `max_usd_per_day` (default `50`). Set at least one; both
+`null` is invalid. Each threshold creates its own rule (`alert-llm-spend-hourly`
+and `alert-llm-spend-daily`), evaluated hourly over a one-hour or one-day
+window. The alert needs the LiteLLM app and is skipped with a warning when
+LiteLLM is disabled. It reads a `LLMOXIE_SPEND` line that the LiteLLM callback
+`spend_logger.proxy_handler_instance` prints for each successful request.
+`llmoxie infra validate` and the deploy warn, but don't fail, when `llm_spend`
+is enabled and the LiteLLM config has no `spend_logger.` callback.
+
+Rolling out the spend logger: running gateways only pick it up on a new
+revision. If you pin `litellm.refresh_trigger`, change it; if you set
+`litellm.revision_suffix`, change that. Otherwise the deploy timestamp already
+forces a new revision.
+
+### Azure AI Foundry models (optional)
+
+With `foundry.enabled: true` the stack creates an `AIServices` account and one
+deployment per `foundry.deployments` entry, then writes `azure-api-base`,
+`azure-api-key` and `azure-api-version` to Key Vault. Don't set the matching
+`LLMOXIE_SECRETS_AZURE_API_*` variables; validate and deploy fail if you do.
+Every `azure/<name>` model in the LiteLLM config must name a deployment.
+
+The account's network ACL denies everything except the Container Apps
+environment subnet (service endpoint plus one virtual network rule, no IP rules,
+no trusted-service bypass). Every workload in that environment (LiteLLM, MLflow,
+the backup job) can reach it; nothing outside the subnet can, including your
+laptop. Quota and regional model availability are checked by Azure at deploy
+time, not by `infra validate`.
+
+With `foundry.enabled: false` (the default) nothing changes: bring your own
+endpoint through the `azure-api-*` secrets.

@@ -18,6 +18,9 @@ nav = [
     { "Home" = "index.md" },
     { "Guides" = [
         { "Local stack" = "local-stack.md" },
+        { "Azure deployment" = "azure-deployment.md" },
+        { "LiteLLM admin routes" = "litellm-admin-routes.md" },
+        { "Upgrading" = "upgrading.md" },
         { "Console" = "console.md" },
         { "Request-log tools" = "data-tools.md" },
         { "Testing" = "testing.md" },
@@ -55,6 +58,6 @@ nav_item_prefix = ""
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
-"Guides" = ["index.md", "local-stack.md", "console.md", "data-tools.md", "testing.md"]
+"Guides" = ["index.md", "local-stack.md", "azure-deployment.md", "litellm-admin-routes.md", "upgrading.md", "console.md", "data-tools.md", "testing.md"]
 "Contributing" = ["contributing.md", "code-of-conduct.md", "ai-policy.md"]
 "API reference" = ["reference/**/*.md"]
