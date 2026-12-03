@@ -14,6 +14,7 @@ from pulumi import automation as auto
 
 from ..infrastructure.config.loader import load_config, update_config_fields
 from ..infrastructure.main import create_pulumi_program
+from . import pulumi_cli
 from .validate import ValidationError, validate_config
 
 # The Pulumi project of the main stack. The state backend keys stacks by
@@ -311,6 +312,20 @@ def delete_resource_group(config_path: str) -> None:
         raise
 
 
+def pulumi_workspace_options() -> auto.LocalWorkspaceOptions:
+    """Workspace options that run the Pulumi CLI found by pulumi_cli.
+
+    Raises:
+        DeploymentError: If no usable Pulumi CLI is found. Nothing is
+            downloaded; `llmoxie infra install-pulumi` does that.
+    """
+    try:
+        command = pulumi_cli.resolve_pulumi_command()
+    except pulumi_cli.PulumiCLIError as e:
+        raise DeploymentError(str(e))
+    return auto.LocalWorkspaceOptions(pulumi_command=command)
+
+
 def get_stack(
     stack_name: str,
     project_name: str,
@@ -329,6 +344,8 @@ def get_stack(
     Raises:
         DeploymentError: If stack creation fails
     """
+    # Before any az call or stack access, so a missing CLI fails cleanly
+    opts = pulumi_workspace_options()
     try:
         # Create inline Pulumi program
         program = create_pulumi_program(config_path)
@@ -363,6 +380,7 @@ def get_stack(
                 stack_name=stack_name,
                 project_name=project_name,
                 program=program,
+                opts=opts,
             )
             # Pin the azure-native provider to the configured subscription
             # instead of the Azure CLI default. Stack config takes precedence

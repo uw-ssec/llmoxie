@@ -214,6 +214,88 @@ def validate(
         raise typer.Exit(code=1)
 
 
+@infra_app.command(name="install-pulumi")
+def install_pulumi(
+    root: Path | None = typer.Option(
+        None,
+        "--root",
+        help="Directory to install into (default: ~/.pulumi/versions/<version>)",
+        file_okay=False,
+        path_type=Path,
+    ),
+    version: str | None = typer.Option(
+        None,
+        "--version",
+        help="Pulumi CLI version (default: the installed Pulumi SDK's version)",
+    ),
+) -> None:
+    """Install the Pulumi CLI that the infra commands drive.
+
+    The pip package includes the Pulumi SDK but not the `pulumi` binary.
+    A usable `pulumi` on PATH takes precedence; otherwise the infra commands
+    use the one installed at the default root. Does nothing if that version
+    is already installed there.
+
+    Examples:
+        Install the version matching the SDK:
+            llmoxie infra install-pulumi
+
+        Install a given version somewhere else:
+            llmoxie infra install-pulumi --version 3.200.0 --root ./pulumi-cli
+    """
+    from pulumi import automation as auto
+    from semver import VersionInfo
+
+    from llmoxie.deployment.pulumi_cli import (
+        PULUMI_INSTALL_DOCS,
+        SDK_VERSION,
+        UNUSABLE_CLI_ERRORS,
+        default_install_root,
+        describe,
+    )
+
+    try:
+        cli_version = (
+            VersionInfo.parse(version.removeprefix("v")) if version else SDK_VERSION
+        )
+    except ValueError:
+        console_err.print(f"[red]✗[/red] Not a valid version: {version}")
+        raise typer.Exit(code=2)
+    install_root = (
+        root.expanduser().resolve() if root else default_install_root(cli_version)
+    )
+
+    try:
+        command = auto.PulumiCommand(root=str(install_root), version=cli_version)
+        typer.echo(f"✓ Already installed: {describe(command)}")
+    except UNUSABLE_CLI_ERRORS:
+        typer.echo(f"Installing Pulumi CLI v{cli_version} into {install_root} ...")
+        try:
+            command = auto.PulumiCommand.install(
+                root=str(install_root), version=cli_version
+            )
+        except Exception as e:
+            console_err.print(
+                f"[red]✗[/red] Pulumi CLI install failed: {e}\n"
+                f"  Install it manually: {PULUMI_INSTALL_DOCS}"
+            )
+            raise typer.Exit(code=1)
+        typer.echo(f"✓ Installed {describe(command)}")
+
+    bin_dir = install_root / "bin"
+    if install_root == default_install_root():
+        typer.echo(
+            "The llmoxie infra commands use it when no pulumi is on PATH. "
+            "To run pulumi yourself, add it to PATH:"
+        )
+    else:
+        typer.echo(
+            "The llmoxie infra commands look only on PATH and in "
+            f"{default_install_root()}, so add it to PATH:"
+        )
+    typer.echo(f'  export PATH="{bin_dir}:$PATH"')
+
+
 @infra_app.command()
 def deploy(
     config: str | None = typer.Option(
