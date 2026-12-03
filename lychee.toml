@@ -20,6 +20,9 @@ exclude = [
     "^https?://localhost",
     "^https?://127\\.0\\.0\\.1",
     "^https?://0\\.0\\.0\\.0",
+    # Private repository: the workflow token can't read it, so its links 404 in CI
+    # even though they resolve for a member.
+    "^https://github\\.com/uw-ssec/uw-ssec\\.github\\.io/",
 ]
 exclude_loopback = true
 exclude_private = true
