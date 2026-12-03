@@ -57,7 +57,7 @@ adds `requirements-test.txt`.
 The pages are a React application in [`frontend/`](https://github.com/uw-ssec/llmoxie/tree/main/services/console/frontend): Vite, TypeScript,
 React Router and Tailwind, with [shadcn/ui](https://ui.shadcn.com/) components
 copied into `frontend/src/components/ui/`. It is styled to the
-[SSEC design system](https://github.com/uw-ssec/uw-ssec.github.io/blob/staging/design-system/DESIGN.md):
+SSEC design system:
 `frontend/src/styles/ssec-tokens.css` is a pinned, unmodified copy of that
 system's tokens, and `frontend/src/index.css` points shadcn's theme at them.
 

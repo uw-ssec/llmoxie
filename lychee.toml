@@ -10,6 +10,10 @@ exclude_path = [
     "^\\./\\.claude/",
     "^\\./node_modules/",
     "^\\./site/",
+    # Working notes: design specs, plans and the OKF knowledge bundle (written by
+    # the okf CLI, not by hand).
+    "^\\./docs/superpowers/",
+    "^\\./knowledge/",
 ]
 
 # Allowlist: URLs that are placeholders or block automated requests.
