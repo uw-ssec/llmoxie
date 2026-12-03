@@ -7857,16 +7857,23 @@ packages:
   requires_dist:
   - httpx>=0.27.0
   - pydantic>=2.12.4
+  - python-dotenv>=1.1.1,<2
+  - pyyaml>=6.0.0
   - rich>=13.0.0,<14.0
   - ruamel-yaml>=0.18.0
   - typer>=0.21.0
+  - jsonlines>=3.1.0,<4.0.0 ; extra == 'data'
+  - mlflow>=3.10.0,<4 ; extra == 'data'
+  - pandas>=2.2.2,<3 ; extra == 'data'
+  - pyarrow>=19.0.0 ; extra == 'data'
+  - tqdm>=4.66.5,<5 ; extra == 'data'
   - grpcio-status==1.60.1 ; extra == 'deploy'
   - grpcio>=1.66.2 ; extra == 'deploy'
   - pulumi-azure-native>=3.29.0,<4 ; extra == 'deploy'
   - pulumi-azuread>=5.0.0 ; extra == 'deploy'
   - pulumi-random>=4.0.0 ; extra == 'deploy'
   - pulumi>=3.100.0 ; extra == 'deploy'
-  - pyyaml>=6.0.0 ; extra == 'deploy'
+  - gevent>=24.11.1 ; extra == 'loadtest'
   - locust>=2.31.0 ; extra == 'loadtest'
   - matplotlib>=3.8 ; extra == 'loadtest'
   - httpx>=0.27.0 ; extra == 'test'

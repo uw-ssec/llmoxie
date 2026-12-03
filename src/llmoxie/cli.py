@@ -209,6 +209,8 @@ def validate(
         )
     except ValidationError:
         raise typer.Exit(code=1)
+    except ModuleNotFoundError:
+        raise  # main() names the extra to install
     except Exception as e:
         console_err.print(f"[red]✗[/red] Validation failed: {e}")
         raise typer.Exit(code=1)
@@ -1254,6 +1256,12 @@ def extract(
     if source != ExtractSource.litellm and source != ExtractSource.mlflow:
         _fail_extract(f"Source is not supported: {source}")
 
+    # Fail before any request when the data extra is missing; main() names it.
+    import jsonlines  # noqa: F401
+
+    if source == ExtractSource.mlflow:
+        import mlflow  # noqa: F401
+
     # Parse & validate dates
     start_date_obj = _parse_utc_date(from_date)
     end_date_obj = _parse_utc_date(to_date)
@@ -1640,9 +1648,31 @@ def version() -> None:
     console.print(f"LLMoxie version {__version__}")
 
 
+# Top-level modules that only an optional extra installs.
+_EXTRA_FOR_MODULE = {
+    "pulumi": "deploy",
+    "pulumi_azure_native": "deploy",
+    "pulumi_random": "deploy",
+    "mlflow": "data",
+    "jsonlines": "data",
+    "locust": "loadtest",
+    "gevent": "loadtest",
+}
+
+
 def main() -> None:
     """Entry point for the CLI."""
-    app()
+    try:
+        app()
+    except ModuleNotFoundError as e:
+        extra = _EXTRA_FOR_MODULE.get((e.name or "").split(".")[0])
+        if extra is None:
+            raise
+        console_err.print(
+            f"[red]✗[/red] This command needs {e.name}, from the {extra} extra. "
+            f"Install it with: pip install 'llmoxie\\[{extra}]'"
+        )
+        raise SystemExit(1)
 
 
 def legacy_main() -> None:
