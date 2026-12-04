@@ -36,6 +36,8 @@ PostgreSQL's own and what an extension owns (public itself stays, emptied, as
 does a schema an extension is in), loads the dump, records the restore and
 commits. So the database then holds what the dump holds and nothing else, and
 a restore that fails part-way, or whose pod is killed, leaves it as it was.
+The session first asks the server to notice a lost client within two
+minutes, so a pod lost with its node does not keep the locks for hours.
 The database, its owner and grants, and the logins are not touched.
 """
 
@@ -56,7 +58,14 @@ RECORD = "llmoxie.restores"
 # in the transaction the load commits. Each statement is written before any
 # runs, so CASCADE dropping an object first only makes a later IF EXISTS skip.
 # Serial sequences go with their tables, so sequences come last.
+# First, for the whole session: if the pod is lost with its node, the server
+# finds the client gone within two minutes (60 s idle, then 6 probes 10 s
+# apart) and rolls back, rather than holding the locks for TCP's two hours.
+# Nothing here limits how long the restore waits for another session's locks.
 _CLEAR_SQL = r"""
+SET tcp_keepalives_idle = 60;
+SET tcp_keepalives_interval = 10;
+SET tcp_keepalives_count = 6;
 BEGIN;
 SET LOCAL search_path = '';
 SET LOCAL client_min_messages = warning;

@@ -7,6 +7,7 @@ the clients the image ships, majors 16 and 17.
 
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import types
@@ -541,6 +542,34 @@ def test_the_load_clears_loads_and_records_in_one_transaction(database):
     commit = sql.index("COMMIT;")
     assert begin < clear < dump < insert < commit
     assert sql.rstrip().endswith("COMMIT;")
+
+
+def test_the_server_notices_a_lost_restore_within_minutes(database):
+    # A pod lost with its node leaves the transaction open, and its locks
+    # held, until the server finds the client gone: two hours by default.
+    restore_mod.restore()
+    ((_, _, sql),) = database.loads
+    settings = dict(
+        re.findall(r"^SET (tcp_keepalives_\w+) = (\d+);$", sql, re.MULTILINE)
+    )
+    assert set(settings) == {
+        "tcp_keepalives_idle",
+        "tcp_keepalives_interval",
+        "tcp_keepalives_count",
+    }
+    noticed = int(settings["tcp_keepalives_idle"]) + int(
+        settings["tcp_keepalives_interval"]
+    ) * int(settings["tcp_keepalives_count"])
+    assert 60 <= noticed <= 180, noticed
+    # For the whole session, set before the transaction begins: not SET LOCAL.
+    begin = sql.index("BEGIN;")
+    for name in settings:
+        assert sql.index(f"SET {name} =") < begin
+    assert "SET LOCAL tcp_" not in sql
+    # Nothing else about waiting changes: the restore still waits for a dump
+    # in flight to finish.
+    for timeout in ("lock_timeout", "statement_timeout", "idle_in_transaction"):
+        assert timeout not in sql
 
 
 def test_the_clearing_keeps_what_the_setup_job_made(database):
