@@ -44,7 +44,7 @@ testing, and verification.
 | ----------- | ------------------------------------------------------------ | --------------------------------------------- |
 | `llmoxie`   | `docker`, `llmoxie`, `pulumi`, `pre-commit`, `gh-cli`, `okf` | Development, tests, pre-commit, `verify`, CI  |
 | `llmaven`   | same as `llmoxie`, same solve-group                          | Deprecated alias, kept for one release        |
-| `infra`     | `infra`                                                      | Pulumi/Azure tooling                          |
+| `infra`     | `infra`                                                      | Unused; Python 3.11, no `llmoxie` package     |
 | `backup`    | `backup`                                                     | `pixi run -e backup backup` (Postgres backup) |
 | `links`     | `links`                                                      | `pixi run -e links links-check` (lychee)      |
 | `docs`      | `docs`                                                       | `pixi run -e docs docs-build` / `docs-serve`  |

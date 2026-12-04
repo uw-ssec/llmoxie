@@ -1,6 +1,6 @@
 [project]
 site_name = "LLMoxie"
-site_description = "An AI Powered Tool library for Scientific Discovery"
+site_description = "An open-source AI control plane: a LiteLLM gateway with MLflow observability, deployed on Azure or as a local Docker stack."
 # Zensical can't read READTHEDOCS_CANONICAL_URL, so the Read the Docs URL is set here.
 site_url = "https://llmoxie.readthedocs.io/en/latest/"
 repo_url = "https://github.com/uw-ssec/llmoxie"
@@ -13,7 +13,7 @@ exclude_docs = """
 /superpowers/
 """
 
-# The pages pull in the READMEs where they live, so each has one source.
+# Some pages pull in a README where it lives, so it has one source; the rest live in docs/.
 nav = [
     { "Home" = "index.md" },
     { "Guides" = [
@@ -21,6 +21,7 @@ nav = [
         { "Azure deployment" = "azure-deployment.md" },
         { "LiteLLM admin routes" = "litellm-admin-routes.md" },
         { "Upgrading" = "upgrading.md" },
+        { "Changelog" = "changelog.md" },
         { "Console" = "console.md" },
         { "Request-log tools" = "data-tools.md" },
         { "Testing" = "testing.md" },
@@ -59,6 +60,6 @@ nav_item_prefix = ""
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
-"Guides" = ["index.md", "local-stack.md", "azure-deployment.md", "litellm-admin-routes.md", "upgrading.md", "console.md", "data-tools.md", "testing.md", "backup-script-test.md"]
+"Guides" = ["index.md", "local-stack.md", "azure-deployment.md", "litellm-admin-routes.md", "upgrading.md", "changelog.md", "console.md", "data-tools.md", "testing.md", "backup-script-test.md"]
 "Contributing" = ["contributing.md", "code-of-conduct.md", "ai-policy.md"]
 "API reference" = ["reference/**/*.md"]

@@ -249,8 +249,8 @@ hub on, after `console-init`. The local stack has no service that runs it.
 
 `llmoxie infra deploy` runs the console from this image when `console.enabled`
 is set; see
-["The console"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-console.md)
-in the infrastructure notes. There:
+["The console"](https://llmoxie.readthedocs.io/en/latest/azure-deployment/#the-console-optional)
+in the Azure deployment guide. There:
 
 - `MAIL_BACKEND=acs`, with `ACS_CONNECTION_STRING` from a Key Vault secret. If
   the sender domain isn't verified yet, an invitation fails: the broker answers
