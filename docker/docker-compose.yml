@@ -88,8 +88,9 @@ services:
   # LiteLLM AI Gateway service
   litellm:
     build:
-      context: .
-      dockerfile: dockerfiles/litellm.dockerfile
+      # The repository root: the image carries the loggers from src/.
+      context: ..
+      dockerfile: docker/dockerfiles/litellm.dockerfile
     image: llmoxie-litellm:dev
     container_name: llmoxie_litellm
     ports:

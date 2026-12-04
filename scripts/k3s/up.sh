@@ -266,7 +266,9 @@ arm64 | aarch64)
     image_sets+=(--set "litellm.image.repository=${litellm_image%:*},litellm.image.tag=${litellm_image##*:},litellm.image.digest=${litellm_digest}")
     ;;
 *)
-    litellm_tag="$(build_image litellm docker docker/dockerfiles/litellm.dockerfile)"
+    litellm_tag="$(build_image litellm . docker/dockerfiles/litellm.dockerfile \
+        src/llmoxie/infrastructure/resources/adl_logger.py \
+        src/llmoxie/infrastructure/resources/spend_logger.py)"
     image_sets+=(--set "litellm.image.repository=$(cluster_repository litellm),litellm.image.tag=${litellm_tag}")
     ;;
 esac

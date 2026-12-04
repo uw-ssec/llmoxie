@@ -1,0 +1,8 @@
+# Build context for the images built from the repository root (backup,
+# keycloak, litellm). Their Dockerfiles copy only named files.
+.git
+.pixi
+node_modules
+site
+.kube
+**/__pycache__
