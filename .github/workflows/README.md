@@ -70,8 +70,9 @@ Container Registry.
 **Triggers**:
 
 - Push to `main` with changes in `docker/**`, `services/console/**`,
-  `scripts/backup_postgres.py`, `scripts/restore_postgres.py`, or
-  `.github/workflows/build-services.yml`
+  `scripts/backup_postgres.py`, `scripts/restore_postgres.py`, the request
+  loggers (`src/llmoxie/infrastructure/resources/adl_logger.py`,
+  `spend_logger.py`), or `.github/workflows/build-services.yml`
 - Release published
 - Manual workflow dispatch
 
@@ -83,7 +84,7 @@ Container Registry.
 | Image      | Dockerfile                                   | Context             | Platforms                |
 | ---------- | -------------------------------------------- | ------------------- | ------------------------ |
 | `mlflow`   | `docker/dockerfiles/mlflow.dockerfile`       | `docker/`           | linux/amd64, linux/arm64 |
-| `litellm`  | `docker/dockerfiles/litellm.dockerfile`      | `docker/`           | linux/amd64              |
+| `litellm`  | `docker/dockerfiles/litellm.dockerfile`      | repository root     | linux/amd64              |
 | `backup`   | `docker/dockerfiles/backup.dockerfile`       | repository root     | linux/amd64, linux/arm64 |
 | `keycloak` | `docker/dockerfiles/keycloak.dockerfile`     | repository root     | linux/amd64, linux/arm64 |
 | `console`  | `services/console/Dockerfile` (`app` target) | `services/console/` | linux/amd64              |
