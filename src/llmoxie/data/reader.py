@@ -254,10 +254,11 @@ def load_messages(
             dropped.
 
     Returns:
-        A DataFrame with the columns request_id, start_time, device_id,
-            account_uuid, session_id, model, spend, total_tokens, user_api_key,
-            user_api_key_alias, direction, msg_idx, block_idx, role, type, text,
-            thinking, tool_name, tool_input, tool_use_id, cache_control.
+        A DataFrame with the columns request_id, start_time, end_time,
+            device_id, account_uuid, session_id, model, spend, total_tokens,
+            user_api_key, user_api_key_alias, direction, msg_idx, block_idx,
+            role, type, text, thinking, tool_name, tool_input, tool_use_id,
+            cache_control.
     """
     with jsonlines.open(Path(path)) as reader:
         return load_messages_from_records(
