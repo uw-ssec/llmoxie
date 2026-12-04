@@ -514,6 +514,33 @@ def test_restoring_a_database_this_release_lacks_is_refused(database):
     assert "backup.pgDump.restore.database" in err
 
 
+@pytest.mark.parametrize(
+    "database, dump_key, named",
+    [
+        ("litellm", "mlflow_db/2026-12-01T02-00-00Z.dump", "litellm_db"),
+        ("mlflow", DUMP_KEY, "mlflow_db"),
+        ("litellm", "litellm_db_old/2026-12-01T02-00-00Z.dump", "litellm_db"),
+        ("litellm", "2026-12-01T02-00-00Z.dump", "litellm_db"),
+    ],
+)
+def test_a_dump_of_another_database_is_refused(database, dump_key, named):
+    err = render_error(restore(dumpKey=dump_key, database=database))
+    assert "backup.pgDump.restore.dumpKey" in err
+    assert dump_key in err and named in err
+
+
+def test_a_dump_key_follows_the_database_name_values_set():
+    # The name is a value: a dump of the renamed database passes, one under
+    # the default name does not.
+    renamed = {"postgres": {"databases": {"litellm": "gateway"}}}
+    key = "gateway/2026-12-01T02-00-00Z.dump"
+    [job] = restore_jobs(render(merge(restore(dumpKey=key), renamed)))
+    assert env_of(container(job))["RESTORE_DUMP_KEY"] == key
+    assert "gateway" in render_error(merge(restore(dumpKey=DUMP_KEY), renamed))
+    # A leading slash is read as the script reads it.
+    assert restore_jobs(render(restore(dumpKey=f"/{DUMP_KEY}")))
+
+
 def test_a_restore_needs_backups_on():
     values = merge(restore(dumpKey=DUMP_KEY), {"backup": {"enabled": False}})
     assert "backup.enabled" in render_error(values)

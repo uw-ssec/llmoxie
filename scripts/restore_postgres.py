@@ -4,7 +4,8 @@ Environment:
   DATABASE_URL        the database to restore into; its name must be in the URL
   BACKUP_DESTINATION  where the dumps live, as backup_postgres.py reads it
   RESTORE_DUMP_KEY    the dump, relative to BACKUP_DESTINATION, such as
-                      litellm_db/2026-12-03T02-00-00Z.dump
+                      litellm_db/2026-12-03T02-00-00Z.dump; it must lie under
+                      the name of the database it is restored into
   RESTORE_FORCE       "true" restores the dump even when it was the last one
                       restored into this database
   plus the storage credentials backup_postgres.py reads for the destination.
@@ -309,12 +310,20 @@ def restore() -> None:
         raise ValueError("DATABASE_URL names no database to restore into")
     if "=" in db_name or "://" in db_name:
         raise ValueError("DATABASE_URL's database name is not a plain name")
+    dump_key = dump_key.lstrip("/")
+    # A restore replaces the whole database, so a dump of another one would
+    # empty the service. Dumps live under <database>/; to restore one into a
+    # database of another name, copy it under that name first.
+    if dump_key.split("/", 1)[0] != db_name or "/" not in dump_key:
+        raise ValueError(
+            f"the dump {dump_key} is not under '{db_name}/', so it is not a dump"
+            f" of '{db_name}', the database it would replace; nothing was touched"
+        )
     storage_opts = backup_postgres._storage_options(destination)
     # Checked before the download, so an unsupported server costs nothing.
     major = backup_postgres.server_major(db_url)
     pg_restore = backup_postgres.pg_bin("pg_restore", major)
 
-    dump_key = dump_key.lstrip("/")
     force = os.getenv("RESTORE_FORCE", "").lower() == "true"
     location = source_location(destination)
     last = last_restore(db_url, major)

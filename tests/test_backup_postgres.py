@@ -468,6 +468,46 @@ def test_restore_refuses_an_unsupported_server_before_downloading(
     assert not fake_fs.opened
 
 
+@pytest.mark.parametrize(
+    "dump_key",
+    [
+        "mlflow_db/2026-12-03T02-00-00Z.dump",  # another database's dump
+        "litellm_db_old/2026-12-03T02-00-00Z.dump",  # a name that only starts the same
+        "2026-12-03T02-00-00Z.dump",  # no database at all
+    ],
+)
+def test_a_dump_of_another_database_is_refused_before_anything(
+    monkeypatch, fake_fs, restore_env, dump_key
+):
+    # Since a restore replaces the whole database, a mistyped key would empty
+    # the service. Refused before the server is reached or the dump read.
+    monkeypatch.setenv("RESTORE_DUMP_KEY", dump_key)
+    reached = []
+    monkeypatch.setattr(mod, "server_major", lambda url: reached.append(url) or 17)
+    db = use(monkeypatch, FakeDatabase())
+    with pytest.raises(ValueError) as refused:
+        restore_mod.restore()
+    message = str(refused.value)
+    assert dump_key in message and "'litellm_db'" in message
+    assert not reached and not fake_fs.opened
+    assert not db.psql and not db.loads and not db.pg_restores
+
+
+@pytest.mark.parametrize(
+    "dump_key", [DUMP_KEY, f"/{DUMP_KEY}", "litellm_db/nested/2026-12-03.dump"]
+)
+def test_a_dump_of_the_database_it_restores_into_passes_the_check(
+    monkeypatch, fake_fs, restore_env, dump_key
+):
+    # The pg_dump drill's key has this shape: <database>/<UTC timestamp>.dump.
+    fake_fs.files[f"backups/llmoxie/{dump_key.lstrip('/')}"] = b"PGDMP x"
+    monkeypatch.setenv("RESTORE_DUMP_KEY", dump_key)
+    monkeypatch.setattr(mod, "server_major", lambda url: 17)
+    db = use(monkeypatch, FakeDatabase())
+    restore_mod.restore()
+    assert db.restores == [dump_key.lstrip("/")]
+
+
 def test_a_failed_pg_restore_fails_the_run(monkeypatch, fake_fs, restore_env):
     fake_fs.files["backups/llmoxie/litellm_db/2026-12-03T02-00-00Z.dump"] = b"PGDMP x"
     monkeypatch.setattr(mod, "server_major", lambda url: 17)

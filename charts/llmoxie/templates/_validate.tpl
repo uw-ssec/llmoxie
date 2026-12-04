@@ -97,6 +97,12 @@ and a recovered Cluster never archives into the archive it recovers from.
 {{- if not (has $restore.database $services) }}
 {{- fail (printf "backup.pgDump.restore.database is %q, which is not a database of this release; use one of: %s" (toString $restore.database) (join ", " $services)) }}
 {{- end }}
+{{- /* A restore replaces the whole database: refuse a dump of another one, as restore_postgres.py also does. */}}
+{{- $dbName := toString (index .Values.postgres.databases (toString $restore.database)) }}
+{{- $dumpKey := regexReplaceAll "^/+" (toString $restore.dumpKey) "" }}
+{{- if not (hasPrefix (printf "%s/" $dbName) $dumpKey) }}
+{{- fail (printf "backup.pgDump.restore.dumpKey is %q, which is not under %q, so it is not a dump of %s, the database a restore of %s would replace. To restore a dump of another database, copy it under %s/ first" (toString $restore.dumpKey) (printf "%s/" $dbName) $dbName (toString $restore.database) $dbName) }}
+{{- end }}
 {{- /* A restore under serving replicas, with no migration Job to follow it. */}}
 {{- if and (include "llmoxie.backup.restoringLitellm" .) (gt (int .Values.litellm.replicas) 0) }}
 {{- fail (printf "backup.pgDump.restore.database is litellm and litellm.replicas is %v: stop LiteLLM while its database is restored. Set litellm.replicas=0 with the restore; then, once the restore Job has run, turn backup.pgDump.restore.enabled off and set litellm.replicas back in a second upgrade, which migrates the restored database before LiteLLM starts on it" .Values.litellm.replicas) }}
