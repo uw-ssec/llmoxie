@@ -1,7 +1,9 @@
 """Azure Blob Storage resource module.
 
-This module creates and configures Azure Blob Storage (ADLS Gen2) with
-lifecycle management policies, encryption, and container creation.
+This module creates the storage account (ADLS Gen2, encrypted, HTTPS only), its
+blob containers, and the account key and connection string other resources use.
+``create_lifecycle_management_policy`` and ``enable_blob_versioning`` are
+defined, but no stack calls them (#304 tracks the lifecycle policy).
 """
 
 import pulumi

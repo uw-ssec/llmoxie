@@ -1,6 +1,6 @@
 [project]
 site_name = "LLMoxie"
-site_description = "An AI Powered Tool library for Scientific Discovery"
+site_description = "An open-source AI control plane: a LiteLLM gateway with MLflow observability, deployed on Azure or as a local Docker stack."
 # Zensical can't read READTHEDOCS_CANONICAL_URL, so the Read the Docs URL is set here.
 site_url = "https://llmoxie.readthedocs.io/en/latest/"
 repo_url = "https://github.com/uw-ssec/llmoxie"
@@ -13,7 +13,7 @@ exclude_docs = """
 /superpowers/
 """
 
-# The pages pull in the READMEs where they live, so each has one source.
+# Some pages pull in a README where it lives, so it has one source; the rest live in docs/.
 nav = [
     { "Home" = "index.md" },
     { "Guides" = [
