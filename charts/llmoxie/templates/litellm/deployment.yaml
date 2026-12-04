@@ -110,6 +110,17 @@ spec:
             - name: {{ ternary "ADLS_CONTAINER" "LLMOXIE_LOG_BUCKET" (eq (include "llmoxie.objectStorage.protocol" .) "azureBlob") }}
               value: {{ .Values.objectStorage.buckets.requestLogs | quote }}
             {{- with include "llmoxie.redis.env" . }}{{ . | nindent 12 }}{{ end }}
+            {{- if .Values.mlflow.enabled }}
+            # The mlflow callback: the tracking server and the experiment it logs to.
+            - name: MLFLOW_TRACKING_URI
+              value: "http://{{ $fullname }}-mlflow:8080"
+            - name: MLFLOW_EXPERIMENT_NAME
+              value: {{ .Values.mlflow.experimentName | quote }}
+            {{- /* The bundled store is served through MLflow; a site's own is reached directly. */}}
+            {{- if ne (toString .Values.objectStorage.mode) "bundled" }}
+            {{- with include "llmoxie.mlflow.s3Env" . }}{{ . | nindent 12 }}{{ end }}
+            {{- end }}
+            {{- end }}
             {{- /* Other pieces add their variables here, before this last entry. */}}
             - name: DISABLE_SCHEMA_UPDATE
               value: "true"

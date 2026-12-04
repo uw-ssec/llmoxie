@@ -1,0 +1,140 @@
+{{- /*
+The MLflow tracking server, at <fullname>-mlflow:8080: one replica, its runs
+and traces in its own PostgreSQL database, its artifacts in application
+storage. With the bundled store, which clients outside the cluster cannot
+reach, the server serves artifacts itself (mlflow-artifacts:/ URIs). With the
+site's own store, clients keep direct access to s3:// or wasbs:// locations,
+as existing experiments on Azure already record.
+*/ -}}
+
+{{- /*
+MLflow's own S3 client settings, for a store other than AWS itself: S3 with an
+endpoint, which the bundled store always has. Empty otherwise. Shared with
+LiteLLM, whose callback writes to a direct store itself.
+*/ -}}
+{{- define "llmoxie.mlflow.s3Env" -}}
+{{- $storage := .Values.objectStorage -}}
+{{- $endpoint := "" -}}
+{{- if eq (toString $storage.mode) "bundled" -}}
+{{- $endpoint = printf "http://%s-object-storage:9000" (include "llmoxie.fullname" .) -}}
+{{- else if eq (toString $storage.mode) "s3" -}}
+{{- $endpoint = $storage.s3.endpoint -}}
+{{- end -}}
+{{- with $endpoint -}}
+- name: MLFLOW_S3_ENDPOINT_URL
+  value: {{ . | quote }}
+- name: MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE
+  value: path
+{{- end -}}
+{{- end }}
+
+{{- if .Values.mlflow.enabled }}
+{{- $mlflow := .Values.mlflow }}
+{{- $storage := .Values.objectStorage }}
+{{- $fullname := include "llmoxie.fullname" . }}
+{{- $bucket := $storage.buckets.mlflow }}
+{{- $service := printf "%s-mlflow" $fullname }}
+{{- /* The Host headers the server answers; it refuses any other. */}}
+{{- $hosts := list "localhost:*" "127.0.0.1:*" (printf "%s:*" $service) }}
+{{- range $suffix := list .Release.Namespace (printf "%s.svc" .Release.Namespace) (printf "%s.svc.cluster.local" .Release.Namespace) }}
+{{- $hosts = append $hosts (printf "%s.%s:*" $service $suffix) }}
+{{- end }}
+{{- range $id, $host := $mlflow.extraAllowedHosts }}
+{{- $hosts = append $hosts $host }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $service }}
+  labels:
+    {{- include "llmoxie.labels" (list $ "mlflow") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "llmoxie.selectorLabels" (list $ "mlflow") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "llmoxie.labels" (list $ "mlflow") | nindent 8 }}
+    spec:
+      # Without this, a Service named `mlflow` injects MLFLOW_PORT=tcp://...,
+      # which `mlflow server` reads as its listen port.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The image runs as root and ships no user of its own; `nobody` is the
+      # one in its /etc/passwd. The server writes only to /tmp.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        {{- include "llmoxie.postgres.waitInit" (list $ "mlflow" $mlflow.image) | nindent 8 }}
+        # MLflow writes into a bucket but never creates one.
+        {{- include "llmoxie.objectStorage.ensureInit" (list $ $bucket $mlflow.image) | nindent 8 }}
+      containers:
+        - name: mlflow
+          image: {{ include "llmoxie.image" $mlflow.image }}
+          imagePullPolicy: {{ $mlflow.image.pullPolicy }}
+          args:
+            {{- if eq (toString $storage.mode) "bundled" }}
+            - --artifacts-destination
+            - {{ printf "s3://%s" $bucket | quote }}
+            {{- else }}
+            - --no-serve-artifacts
+            - --default-artifact-root
+            {{- if eq (include "llmoxie.objectStorage.protocol" .) "azureBlob" }}
+            - {{ printf "wasbs://%s@%s.blob.%s/" $bucket $storage.azureBlob.accountName $storage.azureBlob.endpointSuffix | quote }}
+            {{- else }}
+            - {{ printf "s3://%s/" $bucket | quote }}
+            {{- end }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            {{- include "llmoxie.postgres.env" (list $ "mlflow") | nindent 12 }}
+            # Read by `mlflow server`, so the login reaches no argument; it
+            # expands the PG* variables above.
+            - name: MLFLOW_BACKEND_STORE_URI
+              value: {{ include "llmoxie.postgres.url" (list $ "mlflow") | quote }}
+            - name: MLFLOW_HOST
+              value: "0.0.0.0"
+            - name: MLFLOW_PORT
+              value: "8080"
+            - name: MLFLOW_SERVER_ALLOWED_HOSTS
+              value: {{ join "," $hosts | quote }}
+            {{- include "llmoxie.objectStorage.env" . | nindent 12 }}
+            {{- with include "llmoxie.mlflow.s3Env" . }}{{ . | nindent 12 }}{{ end }}
+          # /health answers whatever the Host header, so the kubelet's probes pass.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- with include "llmoxie.postgres.caVolumeMount" . }}{{ . | nindent 12 }}{{ end }}
+          securityContext:
+            {{- include "llmoxie.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml $mlflow.resources | nindent 12 }}
+      volumes:
+        - name: scripts
+          configMap:
+            name: {{ $fullname }}-scripts
+        - name: tmp
+          emptyDir: {}
+        {{- with include "llmoxie.postgres.caVolume" . }}{{ . | nindent 8 }}{{ end }}
+{{- end }}

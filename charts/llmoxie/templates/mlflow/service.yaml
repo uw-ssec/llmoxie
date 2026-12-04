@@ -1,0 +1,16 @@
+{{- /* The MLflow tracking server, at <fullname>-mlflow:8080. */ -}}
+{{- if .Values.mlflow.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-mlflow
+  labels:
+    {{- include "llmoxie.labels" (list $ "mlflow") | nindent 4 }}
+spec:
+  selector:
+    {{- include "llmoxie.selectorLabels" (list $ "mlflow") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- end }}
