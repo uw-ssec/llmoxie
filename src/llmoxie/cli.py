@@ -35,7 +35,7 @@ console_err = Console(stderr=True)
 app = typer.Typer(
     name="llmoxie",
     pretty_exceptions_show_locals=False,
-    help="LLMoxie - CLI for Scientific Discovery",
+    help="LLMoxie - CLI for the AI platform (LiteLLM gateway + MLflow observability)",
     add_completion=False,
 )
 
