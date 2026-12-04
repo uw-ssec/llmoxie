@@ -16,6 +16,8 @@ litellm:
   image:
     repository: ghcr.io/uw-ssec/llmoxie-litellm
     tag: main
+    # Pin it. When a tag moves under an empty digest, the migration Job's name
+    # stays the same, no migration runs, and new replicas wait indefinitely.
     digest: ""
     pullPolicy: IfNotPresent
   replicas: 2
@@ -30,7 +32,8 @@ litellm:
   requestTimeout: 600
   logLevel: INFO
   database:
-    # Across all replicas.
+    # Across all replicas, each holding maxConnections / replicas. A rollout's
+    # surge pod and the migration Job are not counted, so they can exceed it.
     maxConnections: 40
   resources:
     requests: { cpu: 500m, memory: 1Gi }
@@ -58,7 +61,8 @@ postgres:
     keycloak: keycloak_db
     console: console_db
     knowledgeHub: okf_hub
-  # Each a Secret with keys `username` and `password`.
+  # Each a Secret with keys `username` and `password`. A changed Secret does not
+  # re-run the setup Job: delete the Job, then upgrade.
   logins:
     litellm: { existingSecret: "" }
     mlflow: { existingSecret: "" }
@@ -123,6 +127,7 @@ objectStorage:
       pullPolicy: IfNotPresent
     # Keys: access-key, secret-key.
     existingSecret: ""
+    # Fixed at install: a StatefulSet's volume claim template cannot change.
     storage: { size: 20Gi, storageClass: "" }
     resources:
       requests: { cpu: 250m, memory: 512Mi }
@@ -147,7 +152,8 @@ backup:
     tag: main
     digest: ""
     pullPolicy: IfNotPresent
-  # Configured apart from application storage, and never the bundled store.
+  # Configured apart from application storage, and never the bundled store. The
+  # chart refuses the store's DNS names, not an IP, Ingress or alias that reaches it.
   destination:
     protocol: "" # s3 | azureBlob
     # s3: access-key, secret-key; azureBlob: connection-string. Never
@@ -159,11 +165,13 @@ backup:
       { container: "", accountName: "", endpointSuffix: core.windows.net }
   # Bundled PostgreSQL only: the Barman Cloud plugin archives WAL continuously
   # and takes a base backup on schedule (six fields, seconds first), which
-  # gives point-in-time recovery (postgres.bundled.recovery).
+  # gives point-in-time recovery (postgres.bundled.recovery). Turned on for a
+  # running Cluster, the first base backup fails: take one by hand.
   continuous:
     retention: 30d
     schedule: "0 0 2 * * *"
-    # The archive's name under the destination; empty: the Cluster's name.
+    # The archive's name under the destination; empty: the Cluster's name. Set a
+    # new one after a rebuild, even to restore a dump: Barman needs an empty archive.
     serverName: ""
     # The plugin's sidecar in each PostgreSQL pod.
     sidecarResources:
@@ -178,7 +186,8 @@ backup:
     # A Job that restores one dump into one database (pg_restore --clean),
     # rendered only while enabled. Set enabled false once it has run; a new
     # dumpKey or database starts a new Job. Stop LiteLLM first
-    # (litellm.replicas: 0).
+    # (litellm.replicas: 0). While enabled, deleting the finished Job restores
+    # again, and changing the image or destination fails ("field is immutable").
     restore:
       enabled: false
       # A key of postgres.databases, such as litellm.

@@ -16,9 +16,12 @@
 #   WAIT_SECONDS        how long to wait for the server (default 600)
 #
 # For each service it creates the login if missing and sets its password every
-# run, so a rotated Secret takes effect; creates the database if missing, owned
-# by that login; and revokes CONNECT from PUBLIC, so other logins cannot reach
-# it. Safe to re-run.
+# run, so a password rotated in its Secret takes effect the next time the Job
+# runs; creates the database if missing, owned by that login; and revokes
+# CONNECT from PUBLIC, so other logins cannot reach it. Safe to re-run.
+#
+# A changed Secret alone does not run the Job again: its name hashes its pod
+# and this script, not the Secret's contents. Delete the Job, then upgrade.
 #
 # The chart composes database URLs from login Secrets and cannot percent-encode,
 # so every login that goes into a URL must use only A-Z a-z 0-9 . _ ~ -. This
