@@ -17,6 +17,16 @@ app.kubernetes.io/part-of: llmoxie
 {{ include "llmoxie.selectorLabels" . }}
 {{- end }}
 
+{{/*
+Labels for a pod template. Call with (list $ "<component>"). No chart version:
+a chart release alone must not restart every pod, nor rename and re-run a Job
+whose name hashes its pod.
+*/}}
+{{- define "llmoxie.podLabels" -}}
+{{ include "llmoxie.selectorLabels" . }}
+app.kubernetes.io/part-of: llmoxie
+{{- end }}
+
 {{/* Labels a selector matches on. Call with (list $ "<component>"). */}}
 {{- define "llmoxie.selectorLabels" -}}
 {{- $root := index . 0 -}}

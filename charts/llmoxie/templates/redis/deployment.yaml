@@ -20,7 +20,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "llmoxie.labels" (list $ "redis") | nindent 8 }}
+        {{- include "llmoxie.podLabels" (list $ "redis") | nindent 8 }}
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false

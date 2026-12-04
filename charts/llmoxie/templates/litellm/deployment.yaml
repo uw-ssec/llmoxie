@@ -53,7 +53,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "llmoxie.labels" (list $ "litellm") | nindent 8 }}
+        {{- include "llmoxie.podLabels" (list $ "litellm") | nindent 8 }}
       annotations:
         # subPath mounts never see a ConfigMap change, so a change rolls the pods.
         checksum/config: {{ include "llmoxie.litellm.config" . | sha256sum }}

@@ -10,7 +10,7 @@ again. No hook: it waits for the server like any other pod.
 {{- $services := fromYamlArray (include "llmoxie.postgres.services" .) -}}
 metadata:
   labels:
-    {{- include "llmoxie.labels" (list $ "postgres-setup") | nindent 4 }}
+    {{- include "llmoxie.podLabels" (list $ "postgres-setup") | nindent 4 }}
 spec:
   restartPolicy: Never
   enableServiceLinks: false

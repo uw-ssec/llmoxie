@@ -22,7 +22,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "llmoxie.labels" (list $ "object-storage") | nindent 8 }}
+        {{- include "llmoxie.podLabels" (list $ "object-storage") | nindent 8 }}
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false

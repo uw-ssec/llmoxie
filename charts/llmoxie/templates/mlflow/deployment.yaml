@@ -56,7 +56,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "llmoxie.labels" (list $ "mlflow") | nindent 8 }}
+        {{- include "llmoxie.podLabels" (list $ "mlflow") | nindent 8 }}
     spec:
       # Without this, a Service named `mlflow` injects MLFLOW_PORT=tcp://...,
       # which `mlflow server` reads as its listen port.
