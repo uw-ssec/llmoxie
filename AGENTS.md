@@ -37,9 +37,9 @@ These apply to every task, in every session:
 8. **Never touch live infrastructure without explicit approval.**
    `llmoxie infra deploy` (including `--preview`), `destroy`, `refresh`,
    `cancel`, `keycloak-users`, `extract`, and `loadtest`,
-   `llmoxie backup-infra deploy`, and `pixi run -e llmoxie clean`
-   (`docker-compose down -v`) change, read, or load real resources, Pulumi
-   state, and data.
+   `llmoxie backup-infra deploy`, `pixi run -e llmoxie clean`
+   (`docker-compose down -v`), and `pixi run -e llmoxie k3s-delete` (both local
+   k3d clusters) change, read, or load real resources, Pulumi state, and data.
 
 ## Rule Index
 

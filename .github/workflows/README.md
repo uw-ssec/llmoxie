@@ -53,12 +53,22 @@ end-to-end suite on every push and pull request.
   `docker compose --profile test run --rm --build console-tests`. It prints the
   services' logs on failure and always removes the stack and its volumes.
 
-#### 4. `summary` - CI Summary
+#### 4. `k3s-bundled` - k3s bundled
 
-- **Needs**: `test-linux`, `pre-commit`, `console-e2e`
+- **Timeout**: 60 minutes
+- **Steps**: raises `fs.inotify.max_user_instances` to 512 (both k3d clusters'
+  nodes share the runner's limit), runs `install-k3d`, starts the local stack
+  with every battery bundled (`k3s-up`, values
+  `charts/llmoxie/ci/bundled-values.yaml`), and runs the Helm chart's cluster
+  suite (`k3s-test`). On failure it prints the pods, events, and every pod's
+  logs; it always deletes the stack (`k3s-delete`).
+
+#### 5. `summary` - CI Summary
+
+- **Needs**: `test-linux`, `pre-commit`, `console-e2e`, `k3s-bundled`
 - **Always runs**: even if earlier jobs fail
 - **Result**: writes the job results to the run summary and fails the run unless
-  all three jobs succeeded
+  all four jobs succeeded
 
 ---
 

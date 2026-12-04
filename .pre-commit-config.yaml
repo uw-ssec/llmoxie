@@ -14,6 +14,7 @@ repos:
       - id: check-merge-conflict
       - id: check-symlinks
       - id: check-yaml
+        exclude: ^charts/.*/templates/ # Helm templates are not plain YAML
       - id: debug-statements
       # golden render fixtures must stay byte-exact: no hook may rewrite them
       - id: end-of-file-fixer
@@ -30,8 +31,9 @@ repos:
         types_or: [yaml, markdown, html, css, scss, javascript, json]
         args: [--prose-wrap=always]
         # okf owns knowledge/ and prettier folds its frontmatter; the golden
-        # render fixtures must match the program's output byte for byte
-        exclude: ^(knowledge/|tests/infrastructure/fixtures/)
+        # render fixtures must match the program's output byte for byte; Helm
+        # templates are not plain YAML
+        exclude: ^(knowledge/|tests/infrastructure/fixtures/|charts/.*/templates/)
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: "v0.17.3"
