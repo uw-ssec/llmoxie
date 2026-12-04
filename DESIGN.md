@@ -107,8 +107,8 @@ components:
     backgroundColor: "transparent"
     textColor: "{colors.primary}"
     rounded: "{rounded.none}"
-    height: "32px"
-    padding: "0 12px"
+    height: "40px"
+    padding: "0 20px"
   button-ghost-hover:
     backgroundColor: "{colors.secondary}"
   button-destructive:
@@ -192,7 +192,8 @@ Upstream marks that system alpha, which is why the copy is pinned. The values in
 the frontmatter above are that copy's values under the names the console's theme
 gives them (`src/index.css`); they are a record, and the token file stays the
 source. To change a value, re-copy the token file; do not edit it and do not
-restate a value by hand.
+restate a value by hand. The one exception is the corner scale, which
+`src/index.css` maps by hand onto the system's 4, 8, 12, 16 and 24px.
 
 What this document adds is how the console uses the system: a Husky Purple
 sidebar, a white top bar, and a warm gold ground carrying white cards. The pages
@@ -269,7 +270,10 @@ line.
 
 The knowledge graph alone uses six further upstream colours, one per concept
 type (`purple-700`, `gold-700`, `teal-600`, `pink-600`, `green-600`,
-`neutral-600`), and marks the selected concept with a `teal-600` outline.
+`neutral-600`), and draws its links in `neutral-400`. It marks the selected
+concept with a `teal-600` outline, and the links of the concept in focus in
+`teal-600`. Its labels are Ink, and labels and dots have a White halo. Its zoom
+controls are the `secondary` button variant: Husky Purple on a Purple Wash fill.
 
 ### Named Rules
 
@@ -357,7 +361,8 @@ window:
 - Under 1024px the sidebar is gone and a menu button in the top bar opens the
   same navigation as a full-screen sheet.
 - Under 640px the trail shows only the current page; under 768px the signed-in
-  address leaves the top bar and appears at the foot of the menu sheet.
+  address leaves the top bar. The menu sheet shows it at its foot at any width
+  under 1024px.
 - The stat strip is two columns, with an odd last figure spanning both, and
   becomes a single row from 1280px.
 - A table whose card is narrower than it needs (30rem, 40rem or 54rem, chosen
