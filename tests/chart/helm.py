@@ -1,0 +1,167 @@
+"""Render harness for the llmoxie Helm chart: `helm template` driven from pytest.
+
+Every render uses release `llmoxie` in namespace `llmoxie`, so the chart's
+fullname is `llmoxie` and object names are `llmoxie-<name>`.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+import subprocess
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+import yaml
+
+CHART: Path = Path(__file__).resolve().parents[2] / "charts" / "llmoxie"
+RELEASE = "llmoxie"
+NAMESPACE = "llmoxie"
+KUBE_VERSION = "1.35.0"
+
+# The CRD kinds the chart renders, which a cluster with the CloudNativePG
+# operator and the Barman Cloud plugin serves.
+API_VERSIONS: tuple[str, ...] = (
+    "postgresql.cnpg.io/v1/Cluster",
+    "postgresql.cnpg.io/v1/ScheduledBackup",
+    "barmancloud.cnpg.io/v1/ObjectStore",
+)
+
+# The local and CI stacks: the chart generates its secrets and backs up nothing.
+LOCAL: dict = {
+    "secrets": {"generate": True},
+    "backup": {"enabled": False},
+}
+
+# A site: every Secret already exists, and backups go to an S3 bucket.
+PRODUCTION: dict = {
+    "secrets": {"generate": False},
+    "litellm": {"keys": {"existingSecret": "site-litellm-keys"}},
+    "postgres": {
+        "logins": {
+            "litellm": {"existingSecret": "site-db-litellm"},
+            "mlflow": {"existingSecret": "site-db-mlflow"},
+        },
+        "external": {"existingSecret": "site-db-admin"},
+    },
+    "redis": {
+        "bundled": {"existingSecret": "site-redis"},
+        "external": {"existingSecret": "site-redis"},
+    },
+    "objectStorage": {
+        "bundled": {"existingSecret": "site-object-storage"},
+        "s3": {"existingSecret": "site-object-storage"},
+        "azureBlob": {"existingSecret": "site-object-storage"},
+    },
+    "backup": {
+        "enabled": True,
+        "destination": {
+            "protocol": "s3",
+            "existingSecret": "site-backup",
+            "s3": {"bucket": "pg-backups"},
+        },
+    },
+}
+
+MODE_MATRIX: list = [
+    pytest.param(LOCAL, id="local"),
+    pytest.param(PRODUCTION, id="production"),
+]
+
+POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
+
+
+def _merge(base: dict, override: dict) -> dict:
+    """Deep-merge `override` onto a copy of `base`; maps merge, the rest replaces."""
+    merged = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(merged[key], value)
+        else:
+            merged[key] = copy.deepcopy(value)
+    return merged
+
+
+def _template(
+    values: dict | None, *, base: dict = LOCAL, api_versions=API_VERSIONS
+) -> subprocess.CompletedProcess[str]:
+    merged = _merge(base, values or {})
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as values_file:
+        yaml.safe_dump(merged, values_file)
+        values_file.flush()
+        cmd = [
+            "helm",
+            "template",
+            RELEASE,
+            str(CHART),
+            "-n",
+            NAMESPACE,
+            "--kube-version",
+            KUBE_VERSION,
+            "-f",
+            values_file.name,
+        ]
+        for api_version in api_versions:
+            cmd += ["-a", api_version]
+        return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+
+def render(
+    values: dict | None = None, *, base: dict = LOCAL, api_versions=API_VERSIONS
+) -> list[dict]:
+    """Render the chart with `values` over `base` and return its documents."""
+    result = _template(values, base=base, api_versions=api_versions)
+    assert result.returncode == 0, result.stderr
+    return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
+
+
+def render_error(values: dict | None = None, **kw) -> str:
+    """Render the chart expecting it to refuse, and return Helm's stderr."""
+    result = _template(values, **kw)
+    assert result.returncode != 0, "the chart rendered, but should have refused"
+    return result.stderr
+
+
+def _short(name: str) -> str:
+    prefix = f"{RELEASE}-"
+    return name.removeprefix(prefix)
+
+
+def find(docs: list[dict], kind: str, name: str) -> dict:
+    """The one `kind` named `llmoxie-<name>`, or `llmoxie-<name>-<8 hex>` for a hashed Job."""
+    of_kind = [doc for doc in docs if doc["kind"] == kind]
+    exact = [doc for doc in of_kind if _short(doc["metadata"]["name"]) == name]
+    if exact:
+        assert len(exact) == 1, f"{len(exact)} {kind}s named {name}"
+        return exact[0]
+    hashed = re.compile(rf"{re.escape(name)}-[0-9a-f]{{8}}")
+    matches = [
+        doc for doc in of_kind if hashed.fullmatch(_short(doc["metadata"]["name"]))
+    ]
+    assert len(matches) == 1, (
+        f"{len(matches)} {kind}s named {name}; rendered: "
+        f"{[doc['metadata']['name'] for doc in of_kind]}"
+    )
+    return matches[0]
+
+
+def pod_specs(docs: list[dict]) -> Iterator[tuple[str, dict]]:
+    """(name without the release prefix, pod spec) of every workload."""
+    for doc in docs:
+        if doc["kind"] in POD_TEMPLATE_KINDS:
+            spec = doc["spec"]["template"]["spec"]
+        elif doc["kind"] == "CronJob":
+            spec = doc["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        else:
+            continue
+        yield _short(doc["metadata"]["name"]), spec
+
+
+def env_of(container: dict) -> dict[str, dict | str]:
+    """A container's env by name: the literal `value`, otherwise the `valueFrom` dict."""
+    return {
+        var["name"]: var["value"] if "value" in var else var.get("valueFrom", "")
+        for var in container.get("env", [])
+    }

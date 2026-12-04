@@ -1,0 +1,511 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "llmoxie chart values",
+  "$defs": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(|sha256:[0-9a-f]{64})$"
+        },
+        "pullPolicy": {
+          "enum": ["Always", "IfNotPresent", "Never"]
+        }
+      }
+    },
+    "quantities": {
+      "type": "object",
+      "description": "Resource name to quantity; Kubernetes defines the names",
+      "additionalProperties": {
+        "type": ["string", "number"]
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "$ref": "#/$defs/quantities"
+        },
+        "limits": {
+          "$ref": "#/$defs/quantities"
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "string",
+          "minLength": 1
+        },
+        "storageClass": {
+          "type": "string"
+        }
+      }
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "existingSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "type": "string",
+          "description": "The name of a Secret that already exists; empty: none"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generate": {
+          "type": "boolean"
+        }
+      }
+    },
+    "litellm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "noSaltKey": {
+              "type": "boolean"
+            }
+          }
+        },
+        "models": {
+          "type": "object",
+          "description": "Site-extended: <id> to a LiteLLM model",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modelName": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "description": "LiteLLM litellm_params"
+              },
+              "modelInfo": {
+                "type": "object",
+                "description": "LiteLLM model_info"
+              }
+            }
+          }
+        },
+        "envFromSecrets": {
+          "type": "object",
+          "description": "Site-extended: <id> to a Secret loaded as environment variables",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "secretName": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["secretName"]
+          }
+        },
+        "requestTimeout": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "logLevel": {
+          "type": "string"
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxConnections": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
+        }
+      }
+    },
+    "mlflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "experimentName": {
+          "type": "string"
+        },
+        "extraAllowedHosts": {
+          "type": "object",
+          "description": "Site-extended: <id> to a host pattern",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
+        }
+      }
+    },
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "external"]
+        },
+        "databases": {
+          "type": "object",
+          "description": "Site-extended: <service> to its database name",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "logins": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "litellm": {
+              "$ref": "#/$defs/existingSecret"
+            },
+            "mlflow": {
+              "$ref": "#/$defs/existingSecret"
+            }
+          }
+        },
+        "setupJob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instances": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "imageName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "storage": {
+              "$ref": "#/$defs/storage"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            },
+            "recovery": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "sourceServerName": {
+                  "type": "string"
+                },
+                "targetTime": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "caBundle": {
+              "type": "boolean"
+            },
+            "sharedLogin": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "redis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "external", "disabled"]
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/image"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "tls": {
+              "type": "boolean"
+            },
+            "hashTagGrouping": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "objectStorage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "s3", "azureBlob"]
+        },
+        "buckets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mlflow": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requestLogs": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/image"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "storage": {
+              "$ref": "#/$defs/storage"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "s3": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            }
+          }
+        },
+        "azureBlob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "accountName": {
+              "type": "string"
+            },
+            "endpointSuffix": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "destination": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol": {
+              "enum": ["", "s3", "azureBlob"]
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "s3": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "endpoint": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "bucket": {
+                  "type": "string"
+                }
+              }
+            },
+            "azureBlob": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "container": {
+                  "type": "string"
+                },
+                "accountName": {
+                  "type": "string"
+                },
+                "endpointSuffix": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "continuous": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "retention": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*[dwm]$"
+            },
+            "schedule": {
+              "type": "string"
+            },
+            "serverName": {
+              "type": "string"
+            }
+          }
+        },
+        "pgDump": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": ["boolean", "null"]
+            },
+            "schedule": {
+              "type": "string"
+            },
+            "keepLastN": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "restore": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "database": {
+                  "type": "string"
+                },
+                "dumpKey": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

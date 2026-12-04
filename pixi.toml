@@ -30,6 +30,7 @@ llmoxie = { features = [
     "pre-commit",
     "gh-cli",
     "okf",
+    "k8s",
 ], solve-group = "llmoxie", no-default-feature = true }
 # Deprecated: the pre-rebrand name, kept for one release so `-e llmaven` keeps
 # working. Same features and solve-group as llmoxie, so it resolves identically.
@@ -40,6 +41,7 @@ llmaven = { features = [
     "pre-commit",
     "gh-cli",
     "okf",
+    "k8s",
 ], solve-group = "llmoxie", no-default-feature = true }
 infra = { features = [
     "infra",
@@ -124,6 +126,23 @@ console-test = { cmd = "docker-compose --profile test run --rm --build console-t
 clean = { cmd = "docker-compose down -v", cwd = "docker" }
 
 # === End Docker related dependencies and tasks ===
+
+# === Kubernetes: the llmoxie Helm chart and its local k3d stack ===
+
+[feature.k8s.dependencies]
+kubernetes-helm = "4.3.*"
+kubernetes-client = "1.37.*"
+
+[feature.k8s.activation.env]
+# helm and kubectl only ever see the local k3d cluster, never ~/.kube/config.
+KUBECONFIG = "$PIXI_PROJECT_ROOT/.kube/llmoxie-k3s.yaml"
+
+[feature.k8s.tasks]
+# conda-forge's `k3d` is an unrelated Jupyter library, so the CLI is downloaded.
+install-k3d = { cmd = "bash scripts/k3s/install_k3d.sh", description = "Install the pinned k3d CLI into the environment" }
+chart-lint = { cmd = "helm lint charts/llmoxie --strict", description = "Lint the llmoxie Helm chart" }
+
+# === End Kubernetes ===
 
 [feature.pre-commit.dependencies]
 pre-commit = ">=3.4.0,<4"

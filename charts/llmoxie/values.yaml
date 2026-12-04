@@ -1,0 +1,163 @@
+# Values for the llmoxie chart. values.schema.json rejects any key not here.
+#
+# Each battery has a `mode`: bundled (this release runs it), external, s3 or
+# azureBlob (the site runs it), or disabled. Every secret is read from a
+# Kubernetes Secret, and every `existingSecret` names one the site already has.
+
+nameOverride: ""
+fullnameOverride: ""
+
+secrets:
+  # Generate the Secrets no `existingSecret` names. Local and CI stacks only: a
+  # generated key exists nowhere else, so losing the cluster loses it.
+  generate: false
+
+litellm:
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-litellm
+    tag: main
+    digest: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  # A Secret with keys `master-key` and `salt-key`. The salt key never changes.
+  keys:
+    existingSecret: ""
+    noSaltKey: false
+  # <id>: { modelName: <defaults to id>, params: {...}, modelInfo: {...} }
+  models: {}
+  # <id>: { secretName: <name> }, loaded as environment variables
+  envFromSecrets: {}
+  requestTimeout: 600
+  logLevel: INFO
+  database:
+    # Across all replicas.
+    maxConnections: 40
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi }
+
+mlflow:
+  enabled: true
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-mlflow
+    tag: main
+    digest: ""
+    pullPolicy: IfNotPresent
+  experimentName: Default
+  # <id>: <host pattern>
+  extraAllowedHosts: {}
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+postgres:
+  mode: bundled # bundled | external
+  databases:
+    litellm: litellm_db
+    mlflow: mlflow_db
+    keycloak: keycloak_db
+    console: console_db
+    knowledgeHub: okf_hub
+  # Each a Secret with keys `username` and `password`.
+  logins:
+    litellm: { existingSecret: "" }
+    mlflow: { existingSecret: "" }
+  setupJob:
+    enabled: true
+  bundled:
+    instances: 3
+    imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie@sha256:1c5cf41945f978ab5d0147b48f73f5b39baa06c6c7e369726a25645c69db834f
+    storage: { size: 20Gi, storageClass: "" }
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: "2", memory: 2Gi }
+    recovery:
+      enabled: false
+      sourceServerName: ""
+      targetTime: ""
+  external:
+    # Keys: host, port, username, password, sslmode, and optionally ca.crt.
+    existingSecret: ""
+    # true: mount ca.crt and verify against it.
+    caBundle: false
+    # true: every service uses the admin login.
+    sharedLogin: false
+
+redis:
+  mode: bundled # bundled | external | disabled
+  bundled:
+    image:
+      repository: docker.io/valkey/valkey
+      tag: 9.2.1
+      digest: ""
+      pullPolicy: IfNotPresent
+    # Key: redis-password.
+    existingSecret: ""
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+  external:
+    host: ""
+    port: 6379
+    # Key: redis-password.
+    existingSecret: ""
+    tls: false
+    hashTagGrouping: false
+
+objectStorage:
+  mode: bundled # bundled | s3 | azureBlob
+  buckets:
+    mlflow: mlflow
+    requestLogs: litellm-logs
+  bundled:
+    image:
+      repository: docker.io/rustfs/rustfs
+      tag: 1.0.7
+      digest: ""
+      pullPolicy: IfNotPresent
+    # Keys: access-key, secret-key.
+    existingSecret: ""
+    storage: { size: 20Gi, storageClass: "" }
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  s3:
+    endpoint: ""
+    region: us-east-1
+    # Keys: access-key, secret-key.
+    existingSecret: ""
+  azureBlob:
+    # Key: connection-string.
+    existingSecret: ""
+    accountName: ""
+    endpointSuffix: core.windows.net
+
+backup:
+  enabled: true
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-backup
+    tag: main
+    digest: ""
+    pullPolicy: IfNotPresent
+  # Configured apart from application storage, and never the bundled store.
+  destination:
+    protocol: "" # s3 | azureBlob
+    # s3: access-key, secret-key; azureBlob: connection-string.
+    existingSecret: ""
+    s3: { endpoint: "", region: us-east-1, bucket: "" }
+    azureBlob:
+      { container: "", accountName: "", endpointSuffix: core.windows.net }
+  # Bundled PostgreSQL only.
+  continuous:
+    retention: 30d
+    schedule: "0 0 2 * * *"
+    serverName: ""
+  pgDump:
+    # null: on with external PostgreSQL, off with bundled.
+    enabled: null
+    schedule: "0 2 * * *"
+    keepLastN: 7
+    restore:
+      enabled: false
+      database: litellm
+      dumpKey: ""
