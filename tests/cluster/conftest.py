@@ -287,8 +287,8 @@ print(base64.b64encode(c.download_blob(os.environ["STORE_KEY"]).readall()).decod
 
 class Store:
     """Object storage over either protocol, reached from inside `workload`
-    (the LiteLLM pod), with that pod's own libraries and credentials; `env`
-    replaces credentials, such as those of another store."""
+    (the LiteLLM pod) with that pod's own libraries; `env`, laid over the pod's
+    own variables, names the store and its credentials."""
 
     def __init__(
         self,
@@ -391,10 +391,39 @@ def master_key(kube: Kube, values: dict, fullname: str) -> str:
 
 
 @pytest.fixture(scope="session")
-def storage(kube: Kube, litellm: str, values: dict) -> Store:
-    """Application storage, in whichever protocol the release uses."""
-    mode = values["objectStorage"]["mode"]
-    return Store(kube, litellm, "azureBlob" if mode == "azureBlob" else "s3")
+def storage(kube: Kube, litellm: str, values: dict, fullname: str) -> Store:
+    """Application storage, in whichever protocol the release uses, with the
+    store's Secret's credentials.
+
+    The LiteLLM pod keeps the store's S3 settings in the request logger's own
+    variables, not the standard ones, so every variable is set here.
+    """
+    storage = values["objectStorage"]
+    mode = storage["mode"]
+    if mode == "azureBlob":
+        secret = (
+            storage["azureBlob"]["existingSecret"]
+            or f"{fullname}-object-storage-azure-blob"
+        )
+        env = {
+            "AZURE_STORAGE_CONNECTION_STRING": kube.secret(secret, "connection-string")
+        }
+        return Store(kube, litellm, "azureBlob", env)
+    if mode == "bundled":
+        secret = storage["bundled"]["existingSecret"] or f"{fullname}-object-storage"
+        endpoint = f"http://{fullname}-object-storage:9000"
+        region = "us-east-1"  # what the chart gives RustFS's clients
+    else:
+        s3 = storage["s3"]
+        secret = s3["existingSecret"] or f"{fullname}-object-storage-s3"
+        endpoint, region = s3["endpoint"], s3["region"]
+    env = {
+        "AWS_ACCESS_KEY_ID": kube.secret(secret, "access-key"),
+        "AWS_SECRET_ACCESS_KEY": kube.secret(secret, "secret-key"),
+        "AWS_DEFAULT_REGION": region,
+        "AWS_ENDPOINT_URL": endpoint,
+    }
+    return Store(kube, litellm, "s3", env)
 
 
 @pytest.fixture(scope="session")
@@ -402,8 +431,8 @@ def backup_store(kube: Kube, litellm: str, values: dict) -> Store:
     """The backup destination, in whichever protocol it speaks, reached from
     the LiteLLM pod with the destination Secret's credentials.
 
-    Store lays its env over the pod's own, which holds the application store's
-    settings, so every variable the destination needs is set here, the
+    Store lays its env over the pod's own, which may hold the application
+    store's settings, so every variable the destination needs is set here, the
     endpoint included (empty for AWS itself).
     """
     backup = values["backup"]

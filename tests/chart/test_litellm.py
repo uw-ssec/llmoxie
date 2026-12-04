@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from base64 import b64decode
 
+import pytest
 import yaml
 
 from .helm import (
@@ -12,6 +13,7 @@ from .helm import (
     EXTERNAL_REDIS,
     NO_REDIS,
     PRODUCTION,
+    S3_STORAGE,
     env_of,
     find,
     merge,
@@ -224,7 +226,142 @@ def test_request_log_destination():
         litellm(render({"objectStorage": {"buckets": {"requestLogs": "site-logs"}}}))
     )
     assert named["LLMOXIE_LOG_BUCKET"] == "site-logs"
-    assert named["AWS_ENDPOINT_URL"] == "http://llmoxie-object-storage:9000"
+    assert named["LLMOXIE_LOG_ENDPOINT_URL"] == "http://llmoxie-object-storage:9000"
+
+
+# --- Object storage credentials: the logger's own, never the providers' -----------
+
+# The variables every AWS SDK, and LiteLLM's Bedrock code, read for a model
+# provider's credentials; the chart leaves them to litellm.envFromSecrets.
+STANDARD_AWS = (
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_DEFAULT_REGION",
+    "AWS_ENDPOINT_URL",
+)
+LOGGER_S3 = (
+    "LLMOXIE_LOG_ENDPOINT_URL",
+    "LLMOXIE_LOG_REGION",
+    "LLMOXIE_LOG_ACCESS_KEY_ID",
+    "LLMOXIE_LOG_SECRET_ACCESS_KEY",
+)
+SITE_S3 = merge(
+    S3_STORAGE,
+    {
+        "objectStorage": {
+            "s3": {"endpoint": "https://s3.site.example", "region": "site-1"}
+        }
+    },
+)
+NO_MLFLOW = {"mlflow": {"enabled": False}}
+
+
+def secret_ref(name: str, key: str) -> dict:
+    return {"secretKeyRef": {"name": name, "key": key}}
+
+
+@pytest.mark.parametrize("values", [None, NO_MLFLOW], ids=["mlflow", "no-mlflow"])
+def test_bundled_storage_reaches_the_logger_through_its_own_variables(values):
+    env = env_of(litellm(render(values)))
+    assert {name: env.get(name) for name in LOGGER_S3} == {
+        "LLMOXIE_LOG_ENDPOINT_URL": "http://llmoxie-object-storage:9000",
+        "LLMOXIE_LOG_REGION": "us-east-1",
+        "LLMOXIE_LOG_ACCESS_KEY_ID": secret_ref("llmoxie-object-storage", "access-key"),
+        "LLMOXIE_LOG_SECRET_ACCESS_KEY": secret_ref(
+            "llmoxie-object-storage", "secret-key"
+        ),
+    }
+    # MLflow serves the bundled store's artifacts itself: no client needs it.
+    assert not [name for name in STANDARD_AWS if name in env]
+
+
+def test_a_providers_aws_credentials_reach_litellm_from_its_secret():
+    # A Bedrock model authenticating from the environment: the chart sets none
+    # of the standard variables, so the site's Secret (envFrom) is what LiteLLM sees.
+    c = litellm(
+        render({"litellm": {"envFromSecrets": {"bedrock": {"secretName": "site-aws"}}}})
+    )
+    assert c["envFrom"] == [{"secretRef": {"name": "site-aws"}}]
+    names = [var["name"] for var in c["env"]]
+    assert "AWS_ACCESS_KEY_ID" not in names
+    assert not [name for name in STANDARD_AWS if name in names]
+
+
+def test_site_s3_with_mlflow_gives_mlflows_client_the_standard_credentials():
+    env = env_of(litellm(render(SITE_S3)))
+    assert {name: env.get(name) for name in LOGGER_S3} == {
+        "LLMOXIE_LOG_ENDPOINT_URL": "https://s3.site.example",
+        "LLMOXIE_LOG_REGION": "site-1",
+        "LLMOXIE_LOG_ACCESS_KEY_ID": secret_ref("site-object-storage", "access-key"),
+        "LLMOXIE_LOG_SECRET_ACCESS_KEY": secret_ref(
+            "site-object-storage", "secret-key"
+        ),
+    }
+    # MLflow writes artifacts to the store directly and reads only these.
+    assert env["AWS_ACCESS_KEY_ID"] == secret_ref("site-object-storage", "access-key")
+    assert env["AWS_SECRET_ACCESS_KEY"] == secret_ref(
+        "site-object-storage", "secret-key"
+    )
+    assert env["AWS_DEFAULT_REGION"] == "site-1"
+    # Its endpoint has a variable of MLflow's own.
+    assert "AWS_ENDPOINT_URL" not in env
+    assert env["MLFLOW_S3_ENDPOINT_URL"] == "https://s3.site.example"
+
+
+def test_aws_s3_names_no_endpoint_for_the_logger():
+    env = env_of(litellm(render(S3_STORAGE)))
+    assert "LLMOXIE_LOG_ENDPOINT_URL" not in env
+    assert env["LLMOXIE_LOG_REGION"] == "us-east-1"
+
+
+def test_site_s3_without_mlflow_sets_no_standard_variable():
+    env = env_of(litellm(render(merge(SITE_S3, NO_MLFLOW))))
+    assert not [name for name in STANDARD_AWS if name in env]
+    assert env["LLMOXIE_LOG_ENDPOINT_URL"] == "https://s3.site.example"
+    assert env["LLMOXIE_LOG_ACCESS_KEY_ID"] == secret_ref(
+        "site-object-storage", "access-key"
+    )
+
+
+def test_azure_blob_gives_litellm_only_the_connection_string():
+    env = env_of(litellm(render(AZURE_STORAGE)))
+    assert env["AZURE_STORAGE_CONNECTION_STRING"] == secret_ref(
+        "site-object-storage", "connection-string"
+    )
+    assert not [name for name in (*STANDARD_AWS, *LOGGER_S3) if name in env]
+
+
+STORAGE_MODES = pytest.mark.parametrize(
+    "values",
+    [None, NO_MLFLOW, SITE_S3, merge(SITE_S3, NO_MLFLOW), S3_STORAGE, AZURE_STORAGE],
+    ids=[
+        "bundled",
+        "bundled-no-mlflow",
+        "site-s3",
+        "site-s3-no-mlflow",
+        "aws",
+        "azure",
+    ],
+)
+
+
+@STORAGE_MODES
+def test_storage_credentials_reach_litellm_only_by_secret_reference(values):
+    for var in litellm(render(values))["env"]:
+        name = var["name"]
+        if name.endswith(("ACCESS_KEY_ID", "SECRET_ACCESS_KEY", "CONNECTION_STRING")):
+            assert "value" not in var and "secretKeyRef" in var["valueFrom"], var
+
+
+@STORAGE_MODES
+def test_storage_variables_keep_the_pinned_env_layout(values):
+    names = [var["name"] for var in litellm(render(values))["env"]]
+    assert names[-1] == "DISABLE_SCHEMA_UPDATE"
+    assert names.index("DATABASE_URL") > names.index("PGPASSWORD")
+    mlflow = [i for i, name in enumerate(names) if name.startswith("MLFLOW_")]
+    # One block, just before the last entry.
+    assert not mlflow or mlflow == list(range(mlflow[0], len(names) - 1))
+    assert len(names) == len(set(names))
 
 
 def test_redis_reaches_litellm_only_when_on():

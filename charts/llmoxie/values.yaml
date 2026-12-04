@@ -143,6 +143,15 @@ objectStorage:
     resources:
       requests: { cpu: 250m, memory: 512Mi }
       limits: { cpu: "1", memory: 1Gi }
+  # The request logger reaches the store through its own LLMOXIE_LOG_*
+  # variables, so the chart leaves LiteLLM's standard AWS variables to the model
+  # providers (litellm.envFromSecrets), except in this mode with mlflow.enabled:
+  # MLflow's client then writes artifacts here itself and reads only the
+  # standard AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_DEFAULT_REGION,
+  # which the chart sets on LiteLLM to this store's. A Bedrock model must then
+  # name its own credentials and region in its params
+  # (aws_access_key_id: os.environ/<VAR>, aws_secret_access_key,
+  # aws_region_name) rather than rely on the standard variables.
   s3:
     endpoint: ""
     region: us-east-1

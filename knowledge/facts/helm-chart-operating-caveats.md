@@ -1,9 +1,9 @@
 ---
 type: Fact
 title: "Operating the Helm chart: restoring a pg_dump, rotating a database login, and what is fixed at install"
-description: "Stop LiteLLM before a pg_dump restore, which records itself and skips a dump already restored; a changed login Secret needs the setup Job deleted before the upgrade; uninstalling keeps the bundled Cluster; the bundled object store's size and storage class cannot change after install."
+description: "Stop LiteLLM before a pg_dump restore, which records itself and skips a dump already restored; a changed login Secret needs the setup Job deleted before the upgrade; uninstalling keeps the bundled Cluster; with the site's own S3 and MLflow on, a Bedrock model names its AWS credentials in its params; the bundled object store's size and storage class cannot change after install."
 tags: [helm, operations, restore, postgres, runbook]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T09:14:27Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T09:38:55Z" }
 status: stable
 code_refs: [charts/llmoxie/templates/backup/pgdump-restore-job.yaml, scripts/restore_postgres.py, charts/llmoxie/templates/postgres/setup-job.yaml, charts/llmoxie/files/db_setup.sh, charts/llmoxie/templates/postgres/cluster.yaml, charts/llmoxie/templates/object-storage/statefulset.yaml]
 ---
@@ -32,6 +32,10 @@ The setup Job refuses, before changing anything, a database that already exists 
 ## Uninstalling, or leaving bundled PostgreSQL
 
 The CloudNativePG Cluster carries `helm.sh/resource-policy: keep`, so `helm uninstall`, or changing `postgres.mode` away from `bundled`, leaves the Cluster and its volumes, as it leaves the bundled object store's. Delete it with `kubectl delete cluster <fullname>-postgres` when the data is no longer wanted. Observed on the local stack on 2026-12-04 with Helm 4.3: after an uninstall the Cluster kept its uid, volume and data; installing again adopted it without error, and the setup Job set the login to a newly generated password. CloudNativePG reads `bootstrap` only when it creates a Cluster, so installing again with `postgres.bundled.recovery.enabled: true` over a kept Cluster recovers nothing: to recover in the same Kubernetes cluster, delete the kept Cluster first (`kubectl delete cluster <fullname>-postgres`); this follows from CloudNativePG's design and was not tried on this chart. While the release is gone the Cluster still names its `ObjectStore`, which was not kept, so WAL archiving cannot succeed until the release is back; this follows from the code and was not observed.
+
+## A Bedrock model with the site's own S3 store
+
+The LiteLLM container's `env` wins over its `envFrom`, so whatever standard AWS variable the chart sets there hides a model provider's from `litellm.envFromSecrets`. Since the codex review (2026-12-04) the request logger reads its own variables (`LLMOXIE_LOG_ENDPOINT_URL`, `LLMOXIE_LOG_REGION`, `LLMOXIE_LOG_ACCESS_KEY_ID`, `LLMOXIE_LOG_SECRET_ACCESS_KEY`), and the chart sets none of `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` or `AWS_ENDPOINT_URL` on LiteLLM with bundled storage or Azure Blob, or with `objectStorage.mode: s3` and MLflow off. One overlap remains: with `objectStorage.mode: s3` and `mlflow.enabled`, MLflow's client in LiteLLM writes artifacts to the store directly and reads only the standard credential and region variables, so the chart sets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` to the store's (never `AWS_ENDPOINT_URL`: MLflow has `MLFLOW_S3_ENDPOINT_URL`). In that mode a Bedrock model must name its own credentials and region in its `params` (`aws_access_key_id: os.environ/<VAR>`, `aws_secret_access_key`, `aws_region_name`) rather than rely on the standard variables. Follows from the templates (render tests pin each mode); no Bedrock model was run.
 
 ## Fixed at install
 

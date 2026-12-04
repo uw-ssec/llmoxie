@@ -105,19 +105,30 @@ spec:
               value: "true"
             - name: LITELLM_LOG
               value: {{ $litellm.logLevel | quote }}
-            # The request logger: S3 when LLMOXIE_LOG_BUCKET is set, else Azure Blob.
-            {{- include "llmoxie.objectStorage.env" . | nindent 12 }}
+            # The request logger: S3 when LLMOXIE_LOG_BUCKET is set, else Azure
+            # Blob. Its own S3 variables leave the standard AWS ones to the model
+            # providers (envFromSecrets), since env wins over envFrom.
+            {{- include "llmoxie.objectStorage.loggerEnv" . | nindent 12 }}
             - name: {{ ternary "ADLS_CONTAINER" "LLMOXIE_LOG_BUCKET" (eq (include "llmoxie.objectStorage.protocol" .) "azureBlob") }}
               value: {{ .Values.objectStorage.buckets.requestLogs | quote }}
             {{- with include "llmoxie.redis.env" . }}{{ . | nindent 12 }}{{ end }}
             {{- if .Values.mlflow.enabled }}
+            {{- /*
+            The bundled store is served through MLflow, so the callback needs no
+            access to it. A site's own S3 store is reached directly, and MLflow's
+            client reads only the standard credential and region variables: in
+            that one mode they are set here, and a Bedrock model names its own
+            credentials in its params (values.yaml, at objectStorage.s3).
+            */}}
+            {{- if eq (toString .Values.objectStorage.mode) "s3" }}
+            {{- include "llmoxie.objectStorage.envAs" (list . (dict "accessKey" "AWS_ACCESS_KEY_ID" "secretKey" "AWS_SECRET_ACCESS_KEY" "region" "AWS_DEFAULT_REGION")) | trim | nindent 12 }}
+            {{- end }}
             # The mlflow callback: the tracking server and the experiment it logs to.
             - name: MLFLOW_TRACKING_URI
               value: "http://{{ $fullname }}-mlflow:8080"
             - name: MLFLOW_EXPERIMENT_NAME
               value: {{ .Values.mlflow.experimentName | quote }}
-            {{- /* The bundled store is served through MLflow; a site's own is reached directly. */}}
-            {{- if ne (toString .Values.objectStorage.mode) "bundled" }}
+            {{- if eq (toString .Values.objectStorage.mode) "s3" }}
             {{- with include "llmoxie.mlflow.s3Env" . }}{{ . | nindent 12 }}{{ end }}
             {{- end }}
             {{- end }}
