@@ -1,0 +1,97 @@
+{{- /*
+The bundled store: RustFS, one pod on one volume, spoken to over S3. It has no
+redundancy; a site that needs it brings its own store (objectStorage.mode s3 or
+azureBlob). Backups never go here. Its settings match the off-site stand-in,
+scripts/k3s/offsite/backup-store.yaml; keep the two in step.
+*/ -}}
+{{- if eq (toString .Values.objectStorage.mode) "bundled" }}
+{{- $bundled := .Values.objectStorage.bundled }}
+{{- $secret := include "llmoxie.objectStorage.secret" . }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-object-storage
+  labels:
+    {{- include "llmoxie.labels" (list $ "object-storage") | nindent 4 }}
+spec:
+  serviceName: {{ include "llmoxie.fullname" . }}-object-storage
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "llmoxie.selectorLabels" (list $ "object-storage") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "llmoxie.podLabels" (list $ "object-storage") | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The RustFS image runs as UID and GID 10001; fsGroup lets it write /data.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rustfs
+          image: {{ include "llmoxie.image" $bundled.image }}
+          imagePullPolicy: {{ $bundled.image.pullPolicy }}
+          command: ["/usr/bin/rustfs"]
+          ports:
+            - name: s3
+              containerPort: 9000
+          env:
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "false"
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: access-key }
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: secret-key }
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: s3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: s3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # RustFS 1.0.7 needs a writable /tmp, and writes its logs to /logs.
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /logs
+          securityContext:
+            {{- include "llmoxie.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml $bundled.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+  # Immutable once created, so it carries no label that changes with the chart.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with $bundled.storage.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $bundled.storage.size }}
+{{- end }}

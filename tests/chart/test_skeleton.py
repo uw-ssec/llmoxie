@@ -42,7 +42,7 @@ def test_schema_rejects_an_unknown_key() -> None:
     assert "nonsense" in render_error({"nonsense": 1})
 
 
-@pytest.mark.parametrize("path", ["postgres.mode"])
+@pytest.mark.parametrize("path", ["postgres.mode", "redis.mode", "objectStorage.mode"])
 def test_schema_rejects_an_unknown_mode(path: str) -> None:
     error = render_error(_nested(path, "azure"))
     assert "/" + path.replace(".", "/") in error

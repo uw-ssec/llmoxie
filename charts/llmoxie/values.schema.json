@@ -162,6 +162,127 @@
         }
       }
     },
+    "redis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "external", "disabled"]
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/image"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "$ref": "#/$defs/port"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "tls": {
+              "type": "boolean"
+            },
+            "hashTagGrouping": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "objectStorage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "s3", "azureBlob"]
+        },
+        "buckets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mlflow": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requestLogs": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/image"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "storage": {
+              "$ref": "#/$defs/storage"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "s3": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            }
+          }
+        },
+        "azureBlob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "accountName": {
+              "type": "string"
+            },
+            "endpointSuffix": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "backup": {
       "type": "object",
       "additionalProperties": false,
