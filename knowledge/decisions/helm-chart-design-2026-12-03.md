@@ -3,11 +3,11 @@ type: Decision
 title: "The maintainer's ten decisions for the llmoxie Helm chart, 2026-12-03"
 description: "Whole platform in three stages, AKS first on a bare cluster, one self-contained chart with values as the interface, Prometheus-operator monitoring, managed PostgreSQL and storage accounts supported, compose removed later, all five databases restored to one moment, Azure-like accounts."
 tags: [helm, kubernetes, decisions, aks]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:17:03Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T07:44:40Z" }
 status: stable
 ---
 
-**Status:** decided by the maintainer on 2026-12-03 for the Helm chart tracked in #236, during the design discussion recorded in docs/superpowers/specs/2026-12-03-llmoxie-helm-chart-design.md ("Decided by the maintainer on 2026-12-03"). Stage 1 (core) is being built on branch `feature/helm-chart-stage-1`; nothing is merged yet.
+**Status:** decided by the maintainer on 2026-12-03 for the Helm chart tracked in #236, during the design discussion recorded in docs/superpowers/specs/2026-12-03-llmoxie-helm-chart-design.md ("Decided by the maintainer on 2026-12-03"). Stage 1 (core) was planned in docs/superpowers/plans/2026-12-03-llmoxie-helm-chart-stage-1-core.md and built on branch `feature/helm-chart-stage-1`; stages 2 and 3 get plans of their own.
 
 ## Decisions
 
@@ -37,4 +37,4 @@ The spec's "The agent's calls" list (CloudNativePG and Valkey, the backup engine
 - [The chart takes the LiteLLM master and salt keys from the site's secret store and generates them only on request](litellm-keys-in-site-secret-store.md): Carries the November key custody decision forward, with the no-salt-key exception for the AKS install
 - [Database backups live outside the cluster they protect](../requirements/backups-outside-the-cluster.md): Carries the backup location rule forward; decision 9 sets what a restore brings back
 - [A litellm_db restore brings back virtual keys under any keys, but stored models need the old salt key](../facts/litellm-restore-drill-results.md): The November drill proved the pg_dump restore that decision 9 widens to all five databases
-- [Three traps in the local k3d stack: first-boot failure, image garbage collection, and slow cross-cluster DNS](../facts/k3d-local-stack-traps.md): The local k3d stack replaces docker-compose under decision 8
+- [Traps in the local k3d stack: first boot, image pulls, off-site DNS, inotify, arm64 emulation and Helm's --wait](../facts/k3d-local-stack-traps.md): The local k3d stack replaces docker-compose under decision 8

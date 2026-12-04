@@ -1,4 +1,19 @@
 ## 2026-12-04
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `facts/litellm-restore-drill-results.md` (The pg_dump drill follows the restore steps recorded here).
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-barman-cloud-plugin.md` (The continuous-backup caveats are recorded there).
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-litellm-migrations-job.md` (The migration Job's own caveats are recorded there).
+* **Update**: Linked `decisions/helm-chart-barman-cloud-plugin.md` to `facts/litellm-restore-drill-results.md` (The point-in-time drill restores from the plugin's archive).
+* **Update**: Linked `decisions/helm-chart-barman-cloud-plugin.md` to `requirements/backups-outside-the-cluster.md` (The plugin archives to the off-cluster destination this requirement sets).
+* **Update**: Linked `decisions/helm-chart-litellm-migrations-job.md` to `decisions/litellm-image-digest-pin-and-one-way-upgrade.md` (The Job runs the one-way Prisma migrations, and its name follows the pinned image digest).
+* **Update**: Linked `decisions/helm-chart-litellm-migrations-job.md` to `decisions/helm-chart-design-2026-12-03.md` (Built in stage 1 of the chart this design describes).
+* **Creation**: Documented concept `facts/helm-chart-operating-caveats.md` (Operating the Helm chart: restoring a pg_dump, rotating a database login, and what is fixed at install).
+* **Creation**: Documented concept `decisions/helm-chart-barman-cloud-plugin.md` (The Helm chart backs up bundled PostgreSQL through CloudNativePG's Barman Cloud plugin).
+* **Creation**: Documented concept `decisions/helm-chart-litellm-migrations-job.md` (The Helm chart runs LiteLLM's migrations in a plain Job named by a hash of its pod, never in a Helm hook).
+* **Update**: Updated concept `facts/litellm-restore-drill-results.md`.
+* **Update**: Updated concept `facts/k3d-local-stack-traps.md`.
+* **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
+* **Update**: Updated concept `architecture/litellm-config-and-logger-mounted-as-secrets.md`.
+* **Update**: Updated concept `decisions/litellm-keys-in-site-secret-store.md`.
 * **Update**: Updated concept `decisions/helm-chart-design-2026-12-03.md`.
 * **Update**: Updated concept `requirements/backups-outside-the-cluster.md`.
 * **Update**: Updated concept `decisions/rustfs-bundled-object-store.md`.
