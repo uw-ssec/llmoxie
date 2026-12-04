@@ -134,7 +134,7 @@ explain_failure() {
 # Create a cluster, or start it if it exists, and wait until it is ready.
 #
 # k3s can lose a first-boot race and then shut down on every start while
-# `k3d cluster create --wait` reports success. A
+# `k3d cluster create --wait` reports success (facts/k3d-local-stack-traps). A
 # cluster that was just created holds no data, so it is deleted and created
 # once more. An existing cluster is never deleted here.
 ensure_cluster() {
