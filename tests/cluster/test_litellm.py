@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 
 import httpx
 import pytest
@@ -111,3 +112,85 @@ def test_litellm_holds_a_redis_connection(
     clients = json.loads(kube.exec_python(litellm, REDIS_CLIENTS))
     holding = {addr.rsplit(":", 1)[0] for addr in clients} & ips
     assert holding, f"no LiteLLM pod ({sorted(ips)}) among Redis clients {clients}"
+
+
+def _upgrade(*sets: str) -> None:
+    """`helm upgrade --reuse-values` with each `--set`."""
+    args = [a for s in sets for a in ("--set", s)]
+    result = subprocess.run(
+        ["helm", "upgrade", RELEASE, str(CHART), "-n", NAMESPACE, "--reuse-values"]
+        + args
+        + ["--wait", "--timeout", "15m"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _settle(kube: Kube, litellm: str, before: dict[str, str]) -> str:
+    """Wait until the only migration Job is a new one that completed and the
+    Deployment's rollout is done; that Job's name."""
+    deadline = time.monotonic() + 600
+    while True:
+        jobs = migration_jobs(kube)
+        new = [name for name, uid in jobs.items() if uid not in before.values()]
+        if new and len(jobs) == 1:
+            break
+        if time.monotonic() >= deadline:
+            raise AssertionError(
+                f"expected one new migration Job in place of {sorted(before)} "
+                f"within 600s; have {sorted(jobs)}"
+            )
+        time.sleep(2)
+    (name,) = new
+    kube.wait_job(name, timeout=900)
+    # The replicas start only once the Job has recorded every migration.
+    kube.run("rollout", "status", litellm, "--timeout=900s")
+    return name
+
+
+@pytest.mark.replaces_litellm_pods
+def test_an_image_change_runs_a_new_job_and_rolls_out(
+    kube: Kube, values: dict, fullname: str, litellm: str, master_key: str, chat
+) -> None:
+    # The same bytes under a new image string: the running image's digest.
+    image = values["litellm"]["image"]
+    before = migration_jobs(kube)
+    assert len(before) == 1, before
+    pod = kube.json(
+        "get",
+        "pods",
+        "-l",
+        f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm",
+    )["items"][0]
+    (status,) = [
+        c for c in pod["status"]["containerStatuses"] if c["name"] == "litellm"
+    ]
+    digest = status["imageID"].rpartition("@")[2]
+    assert digest.startswith("sha256:"), status["imageID"]
+    if digest == image["digest"]:
+        pytest.skip("the release already names the LiteLLM image by its digest")
+
+    _upgrade(f"litellm.image.digest={digest}")
+    try:
+        job = _settle(kube, litellm, before)
+        assert job not in before, f"the migration Job kept its name {job}"
+        deployment = kube.json("get", litellm)
+        (container,) = [
+            c
+            for c in deployment["spec"]["template"]["spec"]["containers"]
+            if c["name"] == "litellm"
+        ]
+        assert container["image"].endswith(f"@{digest}"), container["image"]
+        status = deployment["status"]
+        assert status.get("updatedReplicas") == values["litellm"]["replicas"], status
+        # The session's port-forward reached a replica that is gone.
+        with kube.port_forward(f"{fullname}-litellm", 4000) as url:
+            r = chat(master_key, "mock-gpt", url=url)
+        assert r.status_code == 200, r.text
+    finally:
+        # Back to the suite's values, settled, for whatever runs next.
+        after = migration_jobs(kube)
+        _upgrade(f"litellm.image.digest={image['digest']}")
+        _settle(kube, litellm, after)

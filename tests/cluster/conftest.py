@@ -30,7 +30,17 @@ HERE = Path(__file__).resolve().parent
 DRILLS = HERE / "drills"
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "replaces_litellm_pods: run after every other test, because it replaces"
+        " the LiteLLM pods the session's port-forward reaches",
+    )
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
+    # A stable sort: everything else keeps its order.
+    items.sort(key=lambda item: bool(item.get_closest_marker("replaces_litellm_pods")))
     cluster_tests = os.environ.get("LLMOXIE_CLUSTER_TESTS") == "1"
     drills = os.environ.get("LLMOXIE_CLUSTER_DRILLS") == "1"
     no_cluster = pytest.mark.skip(reason="set LLMOXIE_CLUSTER_TESTS=1 to run")
