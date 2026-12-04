@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Create (or start) the local k3d stack and install the llmoxie chart into it.
+#
+#   up.sh [bundled|site]    the configuration, default bundled; values from
+#                           charts/llmoxie/ci/<configuration>-values.yaml
+#
+# Two clusters run in Docker through k3d, on one Docker network:
+#   llmoxie          the llmoxie release
+#   llmoxie-offsite  stands in for what a site keeps outside the release; pods
+#                    in the main cluster reach it as offsite.llmoxie.internal
+# What runs off-site follows the configuration (scripts/k3s/offsite.sh):
+#   bundled  the backup store; the release bundles everything else
+# Both pull this repository's images from the registry k3d-llmoxie-registry.
+# Kubeconfigs are written under .kube/ and never merged into ~/.kube/config.
+#
+# Environment:
+#   LLMOXIE_EXTRA_VALUES          a values file added after the configuration's
+#   LLMOXIE_PRE_INSTALL_MANIFEST  a manifest applied to the namespace first
+#   LLMOXIE_REGISTRY_PORT         the registry's port on 127.0.0.1 (default
+#                                 5001; macOS holds 5000 for AirPlay)
+#   DOCKER_HOST, DOCKER_CONFIG    honoured as usual by docker and k3d
+#
+# Safe to re-run: it starts what is stopped, skips what is in place, and
+# rewrites what changes on a restart.
+set -euo pipefail
+
+configuration="${1:-bundled}"
+case "$configuration" in
+bundled | site) ;;
+*)
+    echo "usage: $0 [bundled|site]" >&2
+    exit 2
+    ;;
+esac
+
+CLUSTER="llmoxie"
+OFFSITE_CLUSTER="llmoxie-offsite"
+NETWORK="llmoxie-local"
+REGISTRY="k3d-llmoxie-registry" # k3d prefixes the name it is given with k3d-
+NAMESPACE="llmoxie"
+OFFSITE_NAMESPACE="offsite"
+OFFSITE_HOST="offsite.llmoxie.internal"
+registry_port="${LLMOXIE_REGISTRY_PORT:-5001}"
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+here="${root}/scripts/k3s"
+# shellcheck source=versions.env
+source "${here}/versions.env"
+# shellcheck source=offsite.sh
+source "${here}/offsite.sh"
+export KUBECONFIG="${root}/.kube/llmoxie-k3s.yaml"
+offsite_kubeconfig="${root}/.kube/llmoxie-offsite-k3s.yaml"
+values_file="${root}/charts/llmoxie/ci/${configuration}-values.yaml"
+if [[ ! -f "$values_file" ]]; then
+    echo "no values for configuration ${configuration}: ${values_file}" >&2
+    exit 2
+fi
+
+# --- 1. Network and registry ---------------------------------------------------
+
+docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK" >/dev/null
+if ! docker container inspect "$REGISTRY" >/dev/null 2>&1; then
+    k3d registry create "${REGISTRY#k3d-}" \
+        --image "$REGISTRY_IMAGE" \
+        --port "127.0.0.1:${registry_port}" \
+        --default-network "$NETWORK"
+elif [[ "$(docker container inspect --format '{{.State.Running}}' "$REGISTRY")" != true ]]; then
+    docker start "$REGISTRY" >/dev/null
+fi
+
+# Every k3s node in the Docker host (or VM) runs as root and opens inotify
+# instances against one per-user limit, often 128. When it runs out, k3s dies at
+# kubelet start with "inotify_init: too many open files". Read the limit from a
+# container, which sees the Docker host's kernel; never change it here.
+INOTIFY_WANTED=512
+inotify_limit="$(docker exec "$REGISTRY" cat /proc/sys/fs/inotify/max_user_instances 2>/dev/null || echo unknown)"
+inotify_hint() {
+    echo "  fs.inotify.max_user_instances on the Docker host is ${inotify_limit}; k3s nodes share it with" \
+        "every other cluster running there. Raise it (until the next reboot) with" \
+        "\`sudo sysctl -w fs.inotify.max_user_instances=${INOTIFY_WANTED}\`; under colima:" \
+        "\`colima ssh -- sudo sysctl -w fs.inotify.max_user_instances=${INOTIFY_WANTED}\`." >&2
+}
+if [[ "$inotify_limit" =~ ^[0-9]+$ ]] && ((inotify_limit < INOTIFY_WANTED)); then
+    echo "warning: k3s may fail to start with \"too many open files\":" >&2
+    inotify_hint
+fi
+
+# --- 2 and 3. Clusters ----------------------------------------------------------
+
+# Every step returns on failure itself: callers test it in an `if`, where
+# `set -e` does not apply.
+write_kubeconfig() {
+    local name="$1" kubeconfig="$2"
+    mkdir -p "$(dirname "$kubeconfig")" || return 1
+    (umask 077 && k3d kubeconfig get "$name" >"$kubeconfig") || return 1
+    chmod 600 "$kubeconfig"
+}
+
+# True once the API answers, every node is Ready and CoreDNS and local-path
+# have rolled out.
+cluster_ready() {
+    local kubeconfig="$1" try deployment
+    for try in $(seq 1 36); do
+        KUBECONFIG="$kubeconfig" kubectl get --raw /readyz >/dev/null 2>&1 && break
+        [[ "$try" == 36 ]] && return 1
+        sleep 5
+    done
+    KUBECONFIG="$kubeconfig" kubectl wait --for=condition=Ready node --all --timeout=180s || return 1
+    for deployment in coredns local-path-provisioner; do
+        # k3s applies its add-on manifests shortly after the API comes up.
+        for try in $(seq 1 36); do
+            KUBECONFIG="$kubeconfig" kubectl --namespace kube-system get deployment "$deployment" >/dev/null 2>&1 && break
+            [[ "$try" == 36 ]] && return 1
+            sleep 5
+        done
+        KUBECONFIG="$kubeconfig" kubectl --namespace kube-system rollout status deployment "$deployment" --timeout=180s || return 1
+    done
+}
+
+# Name the cause when k3s in a cluster's server died of the inotify limit.
+explain_failure() {
+    local node="k3d-$1-server-0"
+    if docker logs "$node" 2>&1 | grep -q 'too many open files'; then
+        echo "k3s in ${node} ran out of inotify instances:" >&2
+        docker logs "$node" 2>&1 | grep 'too many open files' | tail -3 >&2
+        inotify_hint
+    fi
+}
+
+# Create a cluster, or start it if it exists, and wait until it is ready.
+#
+# k3s can lose a first-boot race and then shut down on every start while
+# `k3d cluster create --wait` reports success. A
+# cluster that was just created holds no data, so it is deleted and created
+# once more. An existing cluster is never deleted here.
+ensure_cluster() {
+    local name="$1" config="$2" kubeconfig="$3" attempt
+    if k3d cluster get "$name" >/dev/null 2>&1; then
+        if ! k3d cluster start "$name" --wait --timeout 180s ||
+            ! write_kubeconfig "$name" "$kubeconfig" || ! cluster_ready "$kubeconfig"; then
+            echo "cluster ${name} exists but is not ready; run k3s-delete to start over" >&2
+            explain_failure "$name"
+            return 1
+        fi
+        return 0
+    fi
+    for attempt in 1 2; do
+        if k3d cluster create --config "$config" --image "$K3S_IMAGE" &&
+            write_kubeconfig "$name" "$kubeconfig" && cluster_ready "$kubeconfig"; then
+            return 0
+        fi
+        echo "cluster ${name} did not become ready (attempt ${attempt}); deleting it" >&2
+        explain_failure "$name"
+        k3d cluster delete "$name"
+    done
+    echo "could not create cluster ${name}" >&2
+    return 1
+}
+
+ensure_cluster "$CLUSTER" "${here}/k3d-llmoxie.yaml" "$KUBECONFIG"
+ensure_cluster "$OFFSITE_CLUSTER" "${here}/k3d-offsite.yaml" "$offsite_kubeconfig"
+
+# --- 4. The off-site name in the main cluster's DNS ----------------------------
+
+# Docker's DNS is not visible to pods on colima, so the name is written into
+# CoreDNS. The off-site node's IP changes when it restarts.
+offsite_ip="$(docker container inspect \
+    --format "{{(index .NetworkSettings.Networks \"${NETWORK}\").IPAddress}}" \
+    "k3d-${OFFSITE_CLUSTER}-server-0")"
+server_block="llmoxie.internal:53 {
+    errors
+    hosts {
+        ${offsite_ip} ${OFFSITE_HOST}
+    }
+}"
+current_block="$(kubectl --namespace kube-system get configmap coredns-custom \
+    --output 'jsonpath={.data.llmoxie\.server}' 2>/dev/null || true)"
+if [[ "$current_block" != "$server_block" ]]; then
+    kubectl --namespace kube-system create configmap coredns-custom \
+        --from-literal="llmoxie.server=${server_block}" \
+        --dry-run=client --output yaml | kubectl apply --filename -
+    # New pods read the ConfigMap at once; a running CoreDNS can take minutes.
+    kubectl --namespace kube-system rollout restart deployment coredns
+    kubectl --namespace kube-system rollout status deployment coredns --timeout=180s
+fi
+
+# --- 6. The namespace's configuration ----------------------------------------
+
+kubectl create namespace "$NAMESPACE" --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
+current="$(kubectl get namespace "$NAMESPACE" --output 'jsonpath={.metadata.labels.llmoxie\.dev/configuration}')"
+if [[ -n "$current" && "$current" != "$configuration" ]]; then
+    echo "the ${NAMESPACE} namespace holds the ${current} configuration;" \
+        "run \`pixi run -e llmoxie k3s-delete\` before bringing up ${configuration}" >&2
+    exit 1
+fi
+kubectl label namespace "$NAMESPACE" "llmoxie.dev/configuration=${configuration}" --overwrite >/dev/null
+
+# --- 7. Off-site stand-ins and the Secrets the release reads ------------------
+
+# shellcheck disable=SC2218 # defined in offsite.sh, sourced at the top
+case "$configuration" in
+bundled) offsite_bundled ;;
+esac
+
+# --- 9. The release --------------------------------------------------------------
+
+if [[ -n "${LLMOXIE_PRE_INSTALL_MANIFEST:-}" ]]; then
+    kubectl --namespace "$NAMESPACE" apply --filename "$LLMOXIE_PRE_INSTALL_MANIFEST"
+fi
+extra_values=()
+if [[ -n "${LLMOXIE_EXTRA_VALUES:-}" ]]; then
+    extra_values=(--values "$LLMOXIE_EXTRA_VALUES")
+fi
+helm upgrade --install llmoxie "${root}/charts/llmoxie" \
+    --namespace "$NAMESPACE" --create-namespace \
+    --values "$values_file" \
+    ${extra_values[@]+"${extra_values[@]}"} \
+    --wait --timeout 15m
+
+kubectl --namespace "$NAMESPACE" get pods

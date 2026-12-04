@@ -35,6 +35,8 @@ touches the console or the stack, also run [the console's tests](#the-console)
 
 ```text
 tests/
+├── chart/             # the Helm chart's renders
+├── cluster/           # the chart on a running cluster; skipped unless opted in
 ├── data/              # llmoxie.data: the request-log reader and session grouping
 ├── infrastructure/    # Pulumi programs, config, deploy helpers and CLI commands
 ├── test_backup_postgres.py
@@ -43,6 +45,11 @@ tests/
 └── test_version.py
 ```
 
+- `tests/chart/` renders the Helm chart in `charts/llmoxie` with `helm template`
+  (from the `llmoxie` environment) and checks the objects. It needs no cluster.
+- `tests/cluster/` runs against the release in whatever cluster `KUBECONFIG`
+  names. Every test is skipped unless `LLMOXIE_CLUSTER_TESTS=1`. `k3s-test` sets
+  it against the local k3d stack that `k3s-up` starts.
 - `tests/data/` tests `llmoxie.data.reader` and `llmoxie.data.group_sessions`
   against the request-log fixture in `tests/data/fixtures/`.
 - `tests/infrastructure/` tests the Pulumi programs, the config schema and
@@ -132,7 +139,8 @@ A pull request against `main` runs these jobs:
 | `ci.yml`   | Test on Ubuntu     | `pixi run -e llmoxie test`                                        |
 | `ci.yml`   | Pre-commit Hooks   | `pixi run -e llmoxie pre-commit-all`                              |
 | `ci.yml`   | Console end-to-end | `pixi run -e llmoxie up`, then `pixi run -e llmoxie console-test` |
-| `ci.yml`   | CI Summary         | Fails unless the three jobs above all passed                      |
+| `ci.yml`   | k3s bundled        | `pixi run -e llmoxie k3s-up`, then `k3s-test`                     |
+| `ci.yml`   | CI Summary         | Fails unless the four jobs above all passed                       |
 | `docs.yml` | Build the site     | `pixi run -e docs docs-build`                                     |
 
 Read the Docs also builds a preview of the site and reports it as the

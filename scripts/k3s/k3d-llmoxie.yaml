@@ -1,0 +1,26 @@
+# The main local cluster: it runs the llmoxie release. scripts/k3s/up.sh
+# creates it with `--image` from versions.env.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: llmoxie
+servers: 1
+agents: 0
+kubeAPI:
+  hostIP: 127.0.0.1
+network: llmoxie-local
+registries:
+  use:
+    - k3d-llmoxie-registry:5000
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false
