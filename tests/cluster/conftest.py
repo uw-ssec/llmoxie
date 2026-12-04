@@ -1,0 +1,166 @@
+"""Fixtures for the kubeconfig suite.
+
+Every test here is skipped unless `LLMOXIE_CLUSTER_TESTS=1`, and tests under
+`drills/` also need `LLMOXIE_CLUSTER_DRILLS=1`. The cluster comes from
+`KUBECONFIG`; release and namespace from `LLMOXIE_RELEASE` and
+`LLMOXIE_NAMESPACE` (default `llmoxie` for both). Nothing here assumes k3d, so
+the suite runs unchanged against any cluster holding the release.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import subprocess
+import time
+import uuid
+from pathlib import Path
+
+import pytest
+
+RELEASE = os.environ.get("LLMOXIE_RELEASE", "llmoxie")
+NAMESPACE = os.environ.get("LLMOXIE_NAMESPACE", "llmoxie")
+
+HERE = Path(__file__).resolve().parent
+DRILLS = HERE / "drills"
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
+    cluster_tests = os.environ.get("LLMOXIE_CLUSTER_TESTS") == "1"
+    drills = os.environ.get("LLMOXIE_CLUSTER_DRILLS") == "1"
+    no_cluster = pytest.mark.skip(reason="set LLMOXIE_CLUSTER_TESTS=1 to run")
+    no_drills = pytest.mark.skip(reason="set LLMOXIE_CLUSTER_DRILLS=1 to run")
+    for item in items:
+        path = Path(item.path).resolve()
+        if not path.is_relative_to(HERE):
+            continue
+        if not cluster_tests:
+            item.add_marker(no_cluster)
+        elif path.is_relative_to(DRILLS) and not drills:
+            item.add_marker(no_drills)
+
+
+class Kube:
+    """kubectl against one namespace of the cluster `KUBECONFIG` names."""
+
+    def __init__(self, namespace: str) -> None:
+        self.namespace = namespace
+
+    def run(self, *args: str, input: str | None = None, check: bool = True) -> str:
+        """`kubectl -n <namespace> <args>`; its stdout. Raises with stderr on failure."""
+        result = subprocess.run(
+            ["kubectl", "-n", self.namespace, *args],
+            input=input,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if check and result.returncode != 0:
+            raise AssertionError(
+                f"kubectl {' '.join(args)} exited {result.returncode}:\n{result.stderr}"
+            )
+        return result.stdout
+
+    def json(self, *args: str) -> dict:
+        return json.loads(self.run(*args, "-o", "json"))
+
+    def secret(self, name: str, key: str) -> str:
+        data = self.json("get", "secret", name)["data"]
+        assert key in data, f"Secret {name} has no key {key}; keys: {sorted(data)}"
+        return base64.b64decode(data[key]).decode()
+
+    def run_once(
+        self, image: str, command: list[str], env: dict[str, str], timeout: int = 300
+    ) -> str:
+        """Run `command` in a new pod, remove the pod, and return its log.
+
+        Fails, printing the log, unless the command exits 0.
+        """
+        name = f"run-once-{uuid.uuid4().hex[:8]}"
+        pod = {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {"name": name, "labels": {"app.kubernetes.io/name": name}},
+            "spec": {
+                "restartPolicy": "Never",
+                "enableServiceLinks": False,
+                "automountServiceAccountToken": False,
+                "securityContext": {
+                    "runAsNonRoot": True,
+                    "runAsUser": 65534,
+                    "runAsGroup": 65534,
+                    "seccompProfile": {"type": "RuntimeDefault"},
+                },
+                "containers": [
+                    {
+                        "name": "run",
+                        "image": image,
+                        "command": command,
+                        "env": [{"name": k, "value": v} for k, v in env.items()],
+                        "securityContext": {
+                            "allowPrivilegeEscalation": False,
+                            "capabilities": {"drop": ["ALL"]},
+                            "readOnlyRootFilesystem": True,
+                        },
+                        "resources": {
+                            "requests": {"cpu": "50m", "memory": "64Mi"},
+                            "limits": {"cpu": "500m", "memory": "256Mi"},
+                        },
+                    }
+                ],
+            },
+        }
+        self.run("apply", "-f", "-", input=json.dumps(pod))
+        try:
+            deadline = time.monotonic() + timeout
+            phase = ""
+            while time.monotonic() < deadline:
+                phase = self.json("get", "pod", name).get("status", {}).get("phase", "")
+                if phase in ("Succeeded", "Failed"):
+                    break
+                time.sleep(1)
+            log = self.run("logs", name, check=False)
+            assert phase == "Succeeded", (
+                f"pod {name} ({image}) ended {phase or 'unfinished'} "
+                f"after running {command}:\n{log}"
+            )
+            return log
+        finally:
+            self.run("delete", "pod", name, "--wait=false", check=False)
+
+
+def _require_kubeconfig() -> None:
+    # A KUBECONFIG naming no file makes kubectl fall back to localhost:8080,
+    # which may be anything.
+    paths = [p for p in os.environ.get("KUBECONFIG", "").split(os.pathsep) if p]
+    missing = [p for p in paths if not Path(p).is_file()]
+    assert not missing, f"KUBECONFIG names no file at {missing}; is the cluster up?"
+
+
+@pytest.fixture(scope="session")
+def kube() -> Kube:
+    _require_kubeconfig()
+    return Kube(NAMESPACE)
+
+
+@pytest.fixture(scope="session")
+def values() -> dict:
+    """The release's computed values: `helm get values --all -o json`."""
+    _require_kubeconfig()
+    result = subprocess.run(
+        ["helm", "get", "values", RELEASE, "-n", NAMESPACE, "--all", "-o", "json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        f"helm get values {RELEASE} -n {NAMESPACE} failed:\n{result.stderr}"
+    )
+    return json.loads(result.stdout)
+
+
+@pytest.fixture(scope="session")
+def fullname(values: dict) -> str:
+    """The prefix of every object name, as the chart's `llmoxie.fullname` builds it."""
+    return (values.get("fullnameOverride") or RELEASE)[:35].removesuffix("-")

@@ -34,9 +34,10 @@ These apply to every task, in every session:
    deprecated `llmaven-config*.yaml`, `.env`, and `.env.*` are gitignored; only
    `*.example` files are tracked.
 8. **Never touch live infrastructure without explicit approval.**
-   `llmoxie infra deploy` (including `--preview`), `llmoxie infra destroy`, and
-   `pixi run -e llmoxie clean` (`docker-compose down -v`) change or delete real
-   resources and data.
+   `llmoxie infra deploy` (including `--preview`), `llmoxie infra destroy`,
+   `pixi run -e llmoxie clean` (`docker-compose down -v`), and
+   `pixi run -e llmoxie k3s-delete` (both local k3d clusters) change or delete
+   real resources and data.
 
 ## Rule Index
 

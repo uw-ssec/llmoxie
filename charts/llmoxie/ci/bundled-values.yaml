@@ -1,0 +1,18 @@
+# The local and CI stack with every battery bundled (scripts/k3s/up.sh bundled).
+# Not for a site: the chart generates every key, and nothing is backed up.
+
+secrets:
+  generate: true
+
+postgres:
+  bundled:
+    instances: 1
+    storage: { size: 2Gi }
+
+objectStorage:
+  bundled:
+    storage: { size: 2Gi }
+
+# Off until the chart's backups are pointed at the off-site store.
+backup:
+  enabled: false
