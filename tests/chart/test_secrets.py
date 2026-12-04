@@ -53,7 +53,8 @@ def test_an_existing_secret_is_never_rendered():
 def test_generated_secret_names_follow_the_release(release, values, prefix):
     secrets = [d for d in render(values, release=release) if d["kind"] == "Secret"]
     assert [s["metadata"]["name"] for s in secrets] == [
-        f"{prefix}-{suffix}" for suffix in ("litellm-keys", "db-litellm", "db-mlflow")
+        f"{prefix}-{suffix}"
+        for suffix in ("litellm-keys", "db-litellm", "db-mlflow", "object-storage")
     ]
 
 

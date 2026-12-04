@@ -2,6 +2,8 @@
 # the main cluster at http://offsite.llmoxie.internal:30900. scripts/k3s/up.sh
 # applies this into the `offsite` namespace after creating the
 # `backup-store-keys` Secret (keys `access-key`, `secret-key`).
+# Its RustFS settings match the chart's bundled store,
+# charts/llmoxie/templates/object-storage/statefulset.yaml; keep the two in step.
 # One List, not several documents, so the repository's YAML check accepts it.
 apiVersion: v1
 kind: List

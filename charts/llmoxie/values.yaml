@@ -113,7 +113,7 @@ objectStorage:
     image:
       repository: docker.io/rustfs/rustfs
       tag: 1.0.7
-      digest: ""
+      digest: sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
       pullPolicy: IfNotPresent
     # Keys: access-key, secret-key.
     existingSecret: ""

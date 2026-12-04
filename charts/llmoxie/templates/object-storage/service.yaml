@@ -1,0 +1,16 @@
+{{- /* The bundled store's S3 endpoint, http://<fullname>-object-storage:9000. */ -}}
+{{- if eq (toString .Values.objectStorage.mode) "bundled" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-object-storage
+  labels:
+    {{- include "llmoxie.labels" (list $ "object-storage") | nindent 4 }}
+spec:
+  selector:
+    {{- include "llmoxie.selectorLabels" (list $ "object-storage") | nindent 4 }}
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+{{- end }}

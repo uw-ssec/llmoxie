@@ -10,11 +10,14 @@ the suite runs unchanged against any cluster holding the release.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
+import socket
 import subprocess
 import time
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -147,6 +150,58 @@ class Kube:
         raise AssertionError(
             f"Job {name} did not finish in {timeout}s:\n{self._job_log(name)}"
         )
+
+    @contextlib.contextmanager
+    def port_forward(self, service: str, port: int, timeout: int = 60) -> Iterator[str]:
+        """Forward a free local port to `port` of Service `service`; yields its URL.
+
+        Waits until the forward accepts a connection, and always stops kubectl.
+        """
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            local = probe.getsockname()[1]
+        target = service if "/" in service else f"svc/{service}"
+        proc = subprocess.Popen(
+            [
+                "kubectl",
+                "-n",
+                self.namespace,
+                "port-forward",
+                "--address",
+                "127.0.0.1",
+                target,
+                f"{local}:{port}",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                if proc.poll() is not None:
+                    raise AssertionError(
+                        f"kubectl port-forward {target} exited {proc.returncode}:\n"
+                        f"{proc.stderr.read()}"
+                    )
+                try:
+                    socket.create_connection(("127.0.0.1", local), timeout=1).close()
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise AssertionError(
+                            f"kubectl port-forward {target} did not answer in {timeout}s"
+                        ) from None
+                    time.sleep(0.2)
+            yield f"http://127.0.0.1:{local}"
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            proc.stderr.close()
 
     def _job_log(self, name: str) -> str:
         return self.run(

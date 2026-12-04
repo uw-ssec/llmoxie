@@ -71,10 +71,28 @@ EXTERNAL_PG: dict = {
     "postgres": {"mode": "external", "external": {"existingSecret": "site-postgres"}},
 }
 
+# The site's own S3 store (AWS itself: no endpoint), over the local base.
+S3_STORAGE: dict = {
+    "objectStorage": {"mode": "s3", "s3": {"existingSecret": "site-object-storage"}},
+}
+
+# The site's own Azure storage account, over the local base.
+AZURE_STORAGE: dict = {
+    "objectStorage": {
+        "mode": "azureBlob",
+        "azureBlob": {
+            "existingSecret": "site-object-storage",
+            "accountName": "siteaccount",
+        },
+    },
+}
+
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
     pytest.param(EXTERNAL_PG, id="external-postgres"),
+    pytest.param(S3_STORAGE, id="s3-storage"),
+    pytest.param(AZURE_STORAGE, id="azure-storage"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
@@ -87,6 +105,9 @@ REQUIRED_SECRETS: list[tuple[str, dict]] = [
     ("postgres.logins.litellm", {}),
     ("postgres.logins.mlflow", {}),
     ("postgres.external", {"postgres": {"mode": "external"}}),
+    ("objectStorage.bundled", {}),
+    ("objectStorage.s3", {"objectStorage": {"mode": "s3"}}),
+    ("objectStorage.azureBlob", {"objectStorage": {"mode": "azureBlob"}}),
 ]
 
 
