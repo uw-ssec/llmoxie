@@ -410,8 +410,44 @@ def test_s3_client_gives_up_quickly_on_a_store_that_is_down(s3_logger):
     assert config["retries"]["max_attempts"] <= 3
 
 
+def test_s3_client_gives_up_on_a_store_that_stops_answering(s3_logger):
+    # A store that accepts the connection and then hangs must not hold a
+    # request's log write (or LiteLLM's start) for botocore's default minute.
+    ((_, kwargs),) = s3_logger.created
+    assert kwargs["config"].kwargs["read_timeout"] <= 30
+
+
+@pytest.mark.parametrize(
+    ("region", "endpoint", "configuration"),
+    [
+        ("eu-west-2", None, {"LocationConstraint": "eu-west-2"}),
+        ("us-east-1", None, None),
+        ("eu-west-2", "http://store:9000", None),
+        (None, None, None),
+    ],
+)
+def test_s3_creates_the_bucket_in_its_region(
+    monkeypatch, region, endpoint, configuration
+):
+    # AWS refuses a create_bucket outside us-east-1 that names no region, and
+    # one in us-east-1 that does; an S3-compatible server is given none.
+    for name, value in (("AWS_DEFAULT_REGION", region), ("AWS_ENDPOINT_URL", endpoint)):
+        if value:
+            monkeypatch.setenv(name, value)
+        else:
+            monkeypatch.delenv(name, raising=False)
+    store = FakeS3(bucket_exists=False)
+    load_s3(monkeypatch, store)
+    ((_, kwargs),) = [call for call in store.calls if call[0] == "create_bucket"]
+    expected = {"Bucket": BUCKET}
+    if configuration:
+        expected["CreateBucketConfiguration"] = configuration
+    assert kwargs == expected
+
+
 @pytest.mark.parametrize(("exists", "created"), [(False, 1), (True, 0)])
 def test_s3_creates_the_bucket_only_when_missing(monkeypatch, exists, created):
+    monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
     store = FakeS3(bucket_exists=exists)
     module = load_s3(monkeypatch, store)
     _log_request(module)

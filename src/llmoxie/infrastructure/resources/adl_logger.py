@@ -166,7 +166,9 @@ class AdlLogger(CustomLogger):
             "s3",
             endpoint_url=os.environ.get("AWS_ENDPOINT_URL") or None,
             config=Config(
-                connect_timeout=5, retries={"max_attempts": 3, "mode": "standard"}
+                connect_timeout=5,
+                read_timeout=10,
+                retries={"max_attempts": 3, "mode": "standard"},
             ),
         )
         logger.info("AdlLogger initialized with S3 bucket '%s'", self._bucket)
@@ -185,7 +187,17 @@ class AdlLogger(CustomLogger):
         except ClientError as e:
             if e.response["Error"]["Code"] not in ("404", "NoSuchBucket"):
                 raise
-            self._s3.create_bucket(Bucket=self._bucket)
+            kwargs: dict = {"Bucket": self._bucket}
+            # AWS refuses a LocationConstraint of us-east-1, and needs one
+            # elsewhere; an S3-compatible server is given none.
+            region = os.environ.get("AWS_DEFAULT_REGION", "")
+            if (
+                region
+                and region != "us-east-1"
+                and not os.environ.get("AWS_ENDPOINT_URL")
+            ):
+                kwargs["CreateBucketConfiguration"] = {"LocationConstraint": region}
+            self._s3.create_bucket(**kwargs)
             logger.info("Bucket '%s' created", self._bucket)
 
     def _put_s3(self, key: str, body: bytes) -> None:
