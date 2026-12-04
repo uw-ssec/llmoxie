@@ -1,0 +1,66 @@
+{{- /*
+The migration Job: LiteLLM's own migration entrypoint, run once per image, so
+the replicas (DISABLE_SCHEMA_UPDATE=true) never migrate and never race. Its
+name carries a hash of its pod, which holds only what the migrations read: the
+image and the database login. A new image runs a new Job; an upgrade that
+changes neither runs none, whatever else it changes. No hook: it waits for the
+database like any other pod, and the replicas wait for it
+(files/wait_for_migrations.py). Safe to re-run: Prisma applies only what the
+ledger lacks. To run it again, delete the Job and upgrade.
+*/ -}}
+{{- define "llmoxie.litellm.migrationsPod" -}}
+{{- $image := .Values.litellm.image -}}
+metadata:
+  # No chart version here: a chart upgrade alone must not run the Job.
+  labels:
+    {{- include "llmoxie.selectorLabels" (list $ "litellm-migrations") | nindent 4 }}
+    app.kubernetes.io/part-of: llmoxie
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  automountServiceAccountToken: false
+  securityContext:
+    {{- include "llmoxie.litellm.podSecurityContext" . | nindent 4 }}
+  initContainers:
+    {{- include "llmoxie.postgres.waitInit" (list $ "litellm" $image) | nindent 4 }}
+  containers:
+    - name: migrations
+      image: {{ include "llmoxie.image" $image }}
+      imagePullPolicy: {{ $image.pullPolicy }}
+      command: [python, litellm/proxy/prisma_migration.py]
+      workingDir: /app
+      env:
+        {{- include "llmoxie.litellm.databaseEnv" . | nindent 8 }}
+        - name: DISABLE_SCHEMA_UPDATE
+          value: "false"
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        {{- with include "llmoxie.postgres.caVolumeMount" . }}{{ . | nindent 8 }}{{ end }}
+      securityContext:
+        {{- include "llmoxie.containerSecurityContext" . | nindent 8 }}
+        readOnlyRootFilesystem: true
+      # The entrypoint ends with `prisma generate`, a Node process that 1Gi
+      # does not hold (OOMKilled on the local stack).
+      resources:
+        requests: { cpu: 100m, memory: 512Mi }
+        limits: { cpu: "1", memory: 2Gi }
+  volumes:
+    - name: scripts
+      configMap:
+        name: {{ include "llmoxie.fullname" . }}-scripts
+    - name: tmp
+      emptyDir: {}
+    {{- with include "llmoxie.postgres.caVolume" . }}{{ . | nindent 4 }}{{ end }}
+{{- end }}
+{{- $pod := include "llmoxie.litellm.migrationsPod" . }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "llmoxie.jobName" (list $ "litellm-migrations" $pod) }}
+  labels:
+    {{- include "llmoxie.labels" (list $ "litellm-migrations") | nindent 4 }}
+spec:
+  backoffLimit: 3
+  template:
+    {{- $pod | nindent 4 }}

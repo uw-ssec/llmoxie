@@ -1,0 +1,160 @@
+{{- /*
+The LiteLLM proxy. Replicas never migrate the schema (DISABLE_SCHEMA_UPDATE
+stays true, and last in the env): the migration Job does, once per image
+(migrations-job.yaml). A new pod waits in its init containers until the
+database has every migration its image ships, and the rollout keeps every old
+pod until a new one is ready, so a migration that fails leaves the replicas
+already serving in place.
+*/ -}}
+
+{{- /*
+The fork's image starts as root but ships the user `nonroot`, UID and GID
+65532; LiteLLM writes only to /tmp. Shared with the migration Job.
+*/ -}}
+{{- define "llmoxie.litellm.podSecurityContext" -}}
+runAsNonRoot: true
+runAsUser: 65532
+runAsGroup: 65532
+seccompProfile:
+  type: RuntimeDefault
+{{- end }}
+
+{{- /*
+LiteLLM's database login and URL. The URL expands the PG* variables, so it
+comes after them. Shared with the migration Job.
+*/ -}}
+{{- define "llmoxie.litellm.databaseEnv" -}}
+{{ include "llmoxie.postgres.env" (list . "litellm") }}
+- name: DATABASE_URL
+  value: {{ include "llmoxie.postgres.url" (list . "litellm") | quote }}
+{{- end }}
+
+{{- $litellm := .Values.litellm }}
+{{- $fullname := include "llmoxie.fullname" . }}
+{{- $keys := include "llmoxie.secret.name" (list $ $litellm.keys.existingSecret "litellm-keys" "litellm.keys") }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-litellm
+  labels:
+    {{- include "llmoxie.labels" (list $ "litellm") | nindent 4 }}
+spec:
+  replicas: {{ $litellm.replicas }}
+  selector:
+    matchLabels:
+      {{- include "llmoxie.selectorLabels" (list $ "litellm") | nindent 6 }}
+  # Never take an old pod away before a new one is ready: a new pod whose
+  # migrations never finish then leaves the old ones serving.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "llmoxie.podLabels" (list $ "litellm") | nindent 8 }}
+      annotations:
+        # subPath mounts never see a ConfigMap change, so a change rolls the pods.
+        checksum/config: {{ include "llmoxie.litellm.config" . | sha256sum }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "llmoxie.litellm.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        {{- include "llmoxie.postgres.waitInit" (list $ "litellm" $litellm.image) | nindent 8 }}
+        - name: wait-for-migrations
+          image: {{ include "llmoxie.image" $litellm.image }}
+          imagePullPolicy: {{ $litellm.image.pullPolicy }}
+          command: [python, /opt/llmoxie/wait_for_migrations.py]
+          env:
+            {{- include "llmoxie.postgres.env" (list $ "litellm") | nindent 12 }}
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/llmoxie
+              readOnly: true
+            {{- with include "llmoxie.postgres.caVolumeMount" . }}{{ . | nindent 12 }}{{ end }}
+          securityContext:
+            {{- include "llmoxie.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 256Mi }
+      containers:
+        - name: litellm
+          image: {{ include "llmoxie.image" $litellm.image }}
+          imagePullPolicy: {{ $litellm.image.pullPolicy }}
+          args: ["--config", "/app/llmoxie/config.yaml", "--port", "4000"]
+          ports:
+            - name: http
+              containerPort: 4000
+          env:
+            {{- include "llmoxie.litellm.databaseEnv" . | nindent 12 }}
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $keys }}, key: master-key }
+            {{- if not $litellm.keys.noSaltKey }}
+            - name: LITELLM_SALT_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $keys }}, key: salt-key }
+            {{- end }}
+            - name: LITELLM_MODE
+              value: PRODUCTION
+            - name: JSON_LOGS
+              value: "true"
+            - name: LITELLM_LOG
+              value: {{ $litellm.logLevel | quote }}
+            # The request logger: S3 when LLMOXIE_LOG_BUCKET is set, else Azure
+            # Blob. Its own S3 variables leave the standard AWS ones to the model
+            # providers (envFromSecrets), since env wins over envFrom.
+            {{- include "llmoxie.objectStorage.loggerEnv" . | nindent 12 }}
+            - name: {{ ternary "ADLS_CONTAINER" "LLMOXIE_LOG_BUCKET" (eq (include "llmoxie.objectStorage.protocol" .) "azureBlob") }}
+              value: {{ .Values.objectStorage.buckets.requestLogs | quote }}
+            {{- with include "llmoxie.redis.env" . }}{{ . | nindent 12 }}{{ end }}
+            {{- /* Other pieces add their variables here, before this last entry. */}}
+            - name: DISABLE_SCHEMA_UPDATE
+              value: "true"
+          {{- with $litellm.envFromSecrets }}
+          envFrom:
+            {{- range $id, $source := . }}
+            - secretRef:
+                name: {{ $source.secretName }}
+            {{- end }}
+          {{- end }}
+          # Generous: under emulation (amd64 on arm64) startup takes minutes.
+          startupProbe:
+            httpGet: { path: /health/liveliness, port: http }
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/liveliness, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+          readinessProbe:
+            httpGet: { path: /health/readiness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /app/llmoxie/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- with include "llmoxie.postgres.caVolumeMount" . }}{{ . | nindent 12 }}{{ end }}
+          securityContext:
+            {{- include "llmoxie.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml $litellm.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $fullname }}-litellm-config
+        - name: scripts
+          configMap:
+            name: {{ $fullname }}-scripts
+        - name: tmp
+          emptyDir: {}
+        {{- with include "llmoxie.postgres.caVolume" . }}{{ . | nindent 8 }}{{ end }}

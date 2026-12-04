@@ -42,6 +42,12 @@ with the same existingSecret, suffix and path.
 */}}
 {{- define "llmoxie.secrets" -}}
 {{- $secrets := list -}}
+{{- $keys := .Values.litellm.keys -}}
+{{- $litellmKeys := list (dict "name" "master-key" "prefix" "sk-" "length" 48) -}}
+{{- if not $keys.noSaltKey -}}
+{{- $litellmKeys = append $litellmKeys (dict "name" "salt-key" "prefix" "" "length" 48) -}}
+{{- end -}}
+{{- $secrets = append $secrets (dict "path" "litellm.keys" "existingSecret" $keys.existingSecret "suffix" "litellm-keys" "component" "litellm" "keys" $litellmKeys) -}}
 {{- if eq (toString .Values.postgres.mode) "external" -}}
 {{- $secrets = append $secrets (dict "path" "postgres.external" "existingSecret" .Values.postgres.external.existingSecret "suffix" "postgres-external" "component" "postgres" "keys" (list) "reason" "it holds the credentials of the site's own server") -}}
 {{- end -}}

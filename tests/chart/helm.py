@@ -34,6 +34,7 @@ LOCAL: dict = {
 # A site: every Secret already exists, and backups go to an S3 bucket.
 PRODUCTION: dict = {
     "secrets": {"generate": False},
+    "litellm": {"keys": {"existingSecret": "site-litellm-keys"}},
     "postgres": {
         "logins": {
             "litellm": {"existingSecret": "site-db-litellm"},
@@ -85,6 +86,12 @@ EXTERNAL_REDIS: dict = {
     },
 }
 
+# No Redis at all, which leaves LiteLLM one replica, over the local base.
+NO_REDIS: dict = {
+    "redis": {"mode": "disabled"},
+    "litellm": {"replicas": 1},
+}
+
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
@@ -92,6 +99,7 @@ MODE_MATRIX: list = [
     pytest.param(S3_STORAGE, id="s3-storage"),
     pytest.param(AZURE_STORAGE, id="azure-storage"),
     pytest.param(EXTERNAL_REDIS, id="external-redis"),
+    pytest.param(NO_REDIS, id="no-redis"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
@@ -100,6 +108,7 @@ POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
 # Every Secret the chart reads: (values path, values that make it required).
 # With generation off and `<path>` removed, the render must fail naming it.
 REQUIRED_SECRETS: list[tuple[str, dict]] = [
+    ("litellm.keys", {}),
     ("postgres.logins.litellm", {}),
     ("postgres.external", {"postgres": {"mode": "external"}}),
     ("redis.bundled", {}),
