@@ -143,12 +143,15 @@ install-k3d = { cmd = "bash scripts/k3s/install_k3d.sh", description = "Install 
 # Lint with each CI values file, then render each with the API versions the
 # render tests pass (helm lint takes none, so it cannot see the CRDs and reports
 # a refusal only at INFO); a refusal fails the render. Not part of verify or CI.
-chart-lint = { cmd = "helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml -a postgresql.cnpg.io/v1/Cluster -a postgresql.cnpg.io/v1/ScheduledBackup -a barmancloud.cnpg.io/v1/ObjectStore > /dev/null", description = "Lint and render the llmoxie Helm chart with each CI values file" }
+chart-lint = { cmd = "helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml && helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/site-values.yaml && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml -a postgresql.cnpg.io/v1/Cluster -a postgresql.cnpg.io/v1/ScheduledBackup -a barmancloud.cnpg.io/v1/ObjectStore > /dev/null && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/site-values.yaml -a postgresql.cnpg.io/v1/Cluster -a postgresql.cnpg.io/v1/ScheduledBackup -a barmancloud.cnpg.io/v1/ObjectStore > /dev/null", description = "Lint and render the llmoxie Helm chart with each CI values file" }
 # The local stack (scripts/k3s/up.sh): clusters llmoxie and llmoxie-offsite,
 # the registry k3d-llmoxie-registry and the Docker network llmoxie-local.
 k3s-up = { cmd = "bash scripts/k3s/up.sh", depends-on = [
     "install-k3d",
 ], description = "Create or start the local k3d stack and install the chart (bundled, or pass site)" }
+k3s-up-site = { cmd = "bash scripts/k3s/up.sh site", depends-on = [
+    "install-k3d",
+], description = "Create or start the local k3d stack and install the chart on the site's own PostgreSQL, Redis and Azure Blob" }
 k3s-test = { cmd = "pytest tests/cluster -v", env = { LLMOXIE_CLUSTER_TESTS = "1" }, description = "Run the cluster suite against the release KUBECONFIG names" }
 k3s-stop = { cmd = "k3d cluster stop llmoxie llmoxie-offsite && docker stop k3d-llmoxie-registry", description = "Stop the local k3d stack and keep its data" }
 # Delete the local stack (WARNING: This deletes both clusters and all their data)

@@ -1,0 +1,49 @@
+# The local and CI stack on the site's own services (scripts/k3s/up.sh site):
+# PostgreSQL over verified TLS, Redis and Azure Blob, all in the off-site
+# cluster at offsite.llmoxie.internal. up.sh writes the Secrets a site would
+# bring: site-postgres, site-redis, site-storage and site-backup.
+# Not for a site: the chart generates the LiteLLM keys and the service logins.
+
+secrets:
+  generate: true
+
+litellm:
+  replicas: 1
+  models:
+    # Answers without a provider; the key is a placeholder the request log
+    # must never carry.
+    mock-gpt:
+      params:
+        model: openai/mock-gpt
+        api_key: not-a-real-key
+        mock_response: "Hello from llmoxie on k3s"
+
+postgres:
+  mode: external
+  external:
+    existingSecret: site-postgres
+    caBundle: true
+
+redis:
+  mode: external
+  external:
+    host: offsite.llmoxie.internal
+    port: 30379
+    existingSecret: site-redis
+
+objectStorage:
+  mode: azureBlob
+  azureBlob:
+    existingSecret: site-storage
+    accountName: devstoreaccount1
+
+# pg_dump of each database (on by default with external PostgreSQL), to a
+# container of its own in the same Azurite account.
+backup:
+  enabled: true
+  destination:
+    protocol: azureBlob
+    existingSecret: site-backup
+    azureBlob:
+      container: pg-backups
+      accountName: devstoreaccount1

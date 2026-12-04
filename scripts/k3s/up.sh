@@ -10,6 +10,8 @@
 #                    in the main cluster reach it as offsite.llmoxie.internal
 # What runs off-site follows the configuration (scripts/k3s/offsite.sh):
 #   bundled  the backup store; the release bundles everything else
+#   site     the site's own PostgreSQL (TLS, private CA), Azure Blob (Azurite)
+#            and Redis (Valkey), with the Secrets a site would bring
 # Both pull this repository's images from the registry k3d-llmoxie-registry.
 # Kubeconfigs are written under .kube/ and never merged into ~/.kube/config.
 #
@@ -225,6 +227,7 @@ kubectl label namespace "$NAMESPACE" "llmoxie.dev/configuration=${configuration}
 # shellcheck disable=SC2218 # defined in offsite.sh, sourced at the top
 case "$configuration" in
 bundled) offsite_bundled ;;
+site) offsite_site ;;
 esac
 
 # --- 8. Images ---------------------------------------------------------------------
