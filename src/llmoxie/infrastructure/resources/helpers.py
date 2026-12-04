@@ -246,9 +246,12 @@ def create_mlflow_app(
         max_replicas: Maximum replicas
         env_vars: Environment variables
         key_vault: Key Vault for secrets
+        key_vault_secret_refs: Map of env var name to Key Vault secret name
         managed_identity_id: Resource ID of user-assigned managed identity with Key Vault access
         tags: Resource tags
+        opts: Pulumi resource options
         custom_domains: Hostnames to bind to existing managed certificates
+        ingress_external: Make ingress externally accessible
 
     Returns:
         ContainerApp resource
@@ -388,6 +391,7 @@ def create_litellm_app(
         max_replicas: Maximum replicas
         env_vars: Environment variables
         key_vault: Key Vault for secrets
+        key_vault_secret_refs: Map of env var name to Key Vault secret name
         config_file: Path to LiteLLM config file (will be read and mounted as a secret volume)
         managed_identity_id: Resource ID of user-assigned managed identity with Key Vault access
         tags: Resource tags
@@ -405,6 +409,7 @@ def create_litellm_app(
             LiteLLM listens on 127.0.0.1 only, and LiteLLM's probes go through
             Traefik's health route.
         ip_security_restrictions: Ingress IP rules for the whole app
+        ingress_external: Make ingress externally accessible
 
     Returns:
         ContainerApp resource

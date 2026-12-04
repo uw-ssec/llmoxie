@@ -1,6 +1,6 @@
 """Validate LLMoxie deployment configuration.
 
-This module provides the implementation for the 'llmoxie validate' command.
+This module provides the implementation for the 'llmoxie infra validate' command.
 """
 
 import os
@@ -341,10 +341,23 @@ def check_secrets(
             '  export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"'
         )
         messages.append(
-            '  export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"'
+            '  export LLMOXIE_SECRETS_AZURE_API_BASE="https://your-resource.openai.azure.com"'
+        )
+        messages.append(
+            '  export LLMOXIE_SECRETS_AZURE_API_KEY="your-azure-openai-key"'
+        )
+        messages.append(
+            '  export LLMOXIE_SECRETS_AZURE_API_VERSION="your-azure-openai-api-version"'
         )
         messages.append(
             '  export LLMOXIE_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"'
+        )
+        messages.append(
+            '  export LLMOXIE_SECRETS_MLFLOW_EXPERIMENT_NAME="your-experiment-name"'
+        )
+        messages.append(
+            "  (With foundry.enabled, skip the AZURE_API_* secrets: the stack "
+            "writes them.)"
         )
 
     return all_secrets_found, messages

@@ -1,6 +1,7 @@
-"""CLI for LLMoxie API.
+"""Command-line interface for LLMoxie.
 
-This module provides command-line interface functionality for the LLMoxie project.
+This module defines the `llmoxie` command and its `infra` and `backup-infra`
+command groups.
 """
 
 from __future__ import annotations
@@ -178,7 +179,6 @@ def validate(
     Validates:
     - Configuration file syntax and schema
     - Azure prerequisites and permissions
-    - Resource quotas and limits
     - Secrets presence via LLMOXIE_SECRETS_* environment variables
     - Cost estimation
 
@@ -471,9 +471,8 @@ def refresh(
 ) -> None:
     """Refresh Pulumi stack state from actual cloud resources.
 
-    Compares the actual state of cloud resources with Pulumi's state
-    without making any changes. Useful for detecting drift and updating
-    the state file.
+    Updates Pulumi's state to match the actual cloud resources; changes no
+    cloud resources. Useful for detecting drift before the next deploy.
 
     Examples:
         Refresh stack state:
@@ -1316,14 +1315,16 @@ def extract(
     ),
     env_file: Path | None = ENV_FILE_OPTION,
 ) -> None:
-    """Extract source logs/traces into a day-partitioned JSONL zip.
+    """Extract source logs/traces into day-partitioned JSONL files.
+
+    Writes a zip archive, or a directory of JSONL files with --no-zip.
 
     Source semantics:
       - litellm: extracts /spend/logs records
-      - mlflow: extracts traces across all experiments
+      - mlflow: extracts traces from active experiments
 
     Timezone:
-      - Input dates (--from_date/--to_date) are interpreted as UTC calendar dates.
+      - Input dates (--from/--to) are interpreted as UTC calendar dates.
 
     Date semantics:
       - Records are partitioned by UTC day using half-open intervals [D, D+1).
@@ -1479,7 +1480,7 @@ def loadtest(
         None,
         "--output",
         "-o",
-        help="Save results to a file (.json or .csv)",
+        help="Save results to a file: CSV for a .csv path, JSON otherwise",
         dir_okay=False,
         resolve_path=True,
     ),
@@ -1680,8 +1681,9 @@ def backup_infra_output(
               --config llmoxie-backup-config.yaml \\
               --secret backup_storage_connection_string
 
-        Capture into an environment variable:
-            export BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\
+        Capture into the variable named by backup_job.connection_string_env
+        (default LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING):
+            export LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\
               --config llmoxie-backup-config.yaml \\
               --secret backup_storage_connection_string)
     """

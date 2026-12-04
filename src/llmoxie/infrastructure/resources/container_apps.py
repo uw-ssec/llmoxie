@@ -192,6 +192,7 @@ def create_container_app_with_key_vault_secrets(
         health_probe_path: Health path for health_probe_port probes, and for
             the Startup probe when health_probe_port is unset
         ip_security_restrictions: Ingress IP rules for the whole app
+        opts: Pulumi resource options
 
     Returns:
         ContainerApp resource

@@ -1,8 +1,23 @@
 """Backup a PostgreSQL database to Azure Blob Storage via fsspec.
 
 Streams pg_dump stdout directly to the destination — no local disk writes.
+Each run writes <destination><database>/<UTC timestamp>.dump and then deletes
+all but the newest keep_last_n dumps under that prefix.
+
 Destination URL format:
   az://container/prefix/     → Azure Blob (adlfs)
+  abfs://container/prefix/   → Azure Blob (adlfs)
+
+Modes:
+  --config FILE   read pg_backup.destination, pg_backup.keep_last_n (default 7)
+                  and pg_backup.database_url_env (the name of the variable that
+                  holds the connection string, default DATABASE_URL) from YAML.
+  no --config     read DATABASE_URL, BACKUP_DESTINATION and BACKUP_KEEP_LAST_N
+                  (default 7) from the environment; the Container Apps Job uses
+                  this mode.
+
+Azure auth comes from AZURE_STORAGE_CONNECTION_STRING, or else
+AZURE_STORAGE_ACCOUNT_NAME and AZURE_STORAGE_ACCOUNT_KEY.
 """
 
 import argparse

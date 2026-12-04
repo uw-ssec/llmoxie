@@ -5,8 +5,9 @@ and pg-backups container). Intended to be deployed once, independently of the
 main stack, so that the backups survive a main-stack destroy.
 
 After deployment, copy the `backup_storage_connection_string` output value into
-the BACKUP_STORAGE_CONNECTION_STRING environment variable before deploying the
-main stack to wire the Container Apps backup job.
+the environment variable named by `backup_job.connection_string_env` (default
+LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING) before deploying the main
+stack to wire the Container Apps backup job.
 """
 
 import os
@@ -155,9 +156,11 @@ def deploy_backup_storage(
         conn_str_output = up_result.outputs.get("backup_storage_connection_string")
         if conn_str_output:
             print("Next step — set this before deploying the main stack:")
+            print("(use the variable named by backup_job.connection_string_env")
+            print(" if you changed it from the default)")
             print()
             print(
-                "  export BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\"
+                "  export LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING=$(llmoxie backup-infra output \\"
             )
             print(
                 f"    --config {config_path} --secret backup_storage_connection_string)"
@@ -173,7 +176,7 @@ def deploy_backup_storage(
 def get_backup_stack_output(
     config_path: Path, output_name: str, reveal_secret: bool = False
 ) -> str:
-    """Print a specific stack output value.
+    """Return a specific stack output value.
 
     Args:
         config_path: Path to llmoxie-backup-config.yaml
@@ -182,6 +185,10 @@ def get_backup_stack_output(
 
     Returns:
         Output value string
+
+    Raises:
+        DeploymentError: If the stack has no output named output_name, or the
+            output is secret and reveal_secret is False.
     """
     cfg = _load_backup_config(config_path)
     if not cfg.get("project", {}).get("enable_passphrase", False):
@@ -198,7 +205,7 @@ def get_backup_stack_output(
     output = outputs[output_name]
     if output.secret and not reveal_secret:
         raise DeploymentError(
-            f"'{output_name}' is a secret. Use --reveal-secret to show its value."
+            f"'{output_name}' is a secret. Use --secret to show its value."
         )
 
     return output.value
