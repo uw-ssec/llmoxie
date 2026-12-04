@@ -53,7 +53,29 @@ end-to-end suite on every push and pull request.
   `docker compose --profile test run --rm --build console-tests`. It prints the
   services' logs on failure and always removes the stack and its volumes.
 
-#### 4. `summary` - CI Summary
+#### 4. `k3s-bundled` - k3s bundled
+
+- **Timeout**: 60 minutes
+- **Steps**: raises `fs.inotify.max_user_instances` to 512 (both k3d clusters'
+  nodes share the runner's limit), runs `install-k3d`, starts the local stack
+  with every battery bundled (`k3s-up`, values
+  `charts/llmoxie/ci/bundled-values.yaml`), and runs the Helm chart's cluster
+  suite (`k3s-test`). It then runs the two restore drills, `k3s-drill-pitr` and
+  `k3s-drill-pgdump`, each of which deletes and rebuilds the `llmoxie` cluster
+  from the backups in `llmoxie-offsite`. On failure it prints the pods, events,
+  the PostgreSQL Clusters and Backups, and every pod's logs; it always deletes
+  the stack (`k3s-delete`).
+
+#### 5. `k3s-site` - k3s site
+
+- **Timeout**: 60 minutes
+- **Steps**: as `k3s-bundled`, but the release runs on the site's own
+  PostgreSQL, Redis and Azure Blob (Azurite) in the off-site cluster
+  (`k3s-up-site`, values `charts/llmoxie/ci/site-values.yaml`), and only the
+  cluster suite runs, no drills. On failure it also prints the off-site
+  cluster's pods and logs; it always deletes the stack.
+
+#### 6. `summary` - CI Summary
 
 - **Needs**: `test-linux`, `pre-commit`, `console-e2e`, `k3s-bundled`,
   `k3s-site`

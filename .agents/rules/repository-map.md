@@ -59,6 +59,8 @@ on cloud and HPC systems:
 ├── docs/                        # Docs site pages (Zensical); docs/superpowers/ holds working notes, not site pages
 ├── knowledge/                   # OKF project memory, managed by the okf CLI
 ├── scripts/                     # Postgres backup/export helpers
+│   ├── restore_postgres.py      # pg_dump restore, run by the backup image (the chart's restore Job)
+│   └── k3s/                     # The two-cluster local k3d stack the chart is proven on (k3s-* tasks)
 ├── services/
 │   └── console/                 # The console: its own Pixi workspace, image, front end and end-to-end tests
 ├── src/llmoxie/
@@ -68,6 +70,9 @@ on cloud and HPC systems:
 │   ├── infrastructure/          # Pulumi resources for Azure
 │   └── infrastructure_backup/   # Pulumi program for the backup stack
 ├── tests/                       # pytest suite: data/, infrastructure/ (with golden fixtures), version and platform-scope guards
+│   ├── chart/                   # Helm chart render tests (helm template) and the chart's scripts against stubs
+│   ├── cluster/                 # The chart on a live cluster, and drills/; skipped unless LLMOXIE_CLUSTER_TESTS=1
+│   └── test_backup_postgres.py  # The backup and restore scripts, fsspec stubbed
 ├── tools/release_version.py     # CalVer version helper for publish.yml
 ├── pixi.toml / pixi.lock        # Environments, tasks, and lock file (don't hand-edit the lock)
 ├── pyproject.toml               # Package metadata, extras (test, loadtest, data)

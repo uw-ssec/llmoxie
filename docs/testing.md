@@ -35,13 +35,26 @@ touches the console or the stack, also run [the console's tests](#the-console)
 
 ```text
 tests/
+├── chart/             # the Helm chart's renders, and the scripts its Jobs run
+├── cluster/           # the chart on a running cluster; skipped unless opted in
 ├── data/              # llmoxie.data: the request-log reader and session grouping
 ├── infrastructure/    # Pulumi programs, config, deploy helpers and CLI commands
+├── test_backup_postgres.py
 ├── test_platform_scope.py
 ├── test_release_version.py
 └── test_version.py
 ```
 
+- `tests/chart/` renders the Helm chart in `charts/llmoxie` with `helm template`
+  (from the `llmoxie` environment) for each storage, database and backup mode
+  and checks the objects, and runs the scripts its Jobs and init containers
+  carry against stubs instead of a server. It needs no cluster.
+- `tests/cluster/` runs against the release in whatever cluster `KUBECONFIG`
+  names. Every test is skipped unless `LLMOXIE_CLUSTER_TESTS=1`, and the two
+  restore drills under `tests/cluster/drills/`, which delete and rebuild the
+  cluster, also need `LLMOXIE_CLUSTER_DRILLS=1`. `k3s-test`, `k3s-drill-pitr`
+  and `k3s-drill-pgdump` set them against the local k3d stack that `k3s-up`
+  starts.
 - `tests/data/` tests `llmoxie.data.reader` and `llmoxie.data.group_sessions`
   against the request-log fixture in `tests/data/fixtures/`.
 - `tests/infrastructure/` tests the Pulumi programs, the config schema and
@@ -49,6 +62,9 @@ tests/
   Pulumi programs run against Pulumi's mocks, and `conftest.py` stands in for
   the Pulumi CLI lookup, so these tests need neither the Pulumi CLI nor an Azure
   account.
+- `test_backup_postgres.py` tests the backup image's `backup_postgres.py` and
+  `restore_postgres.py` with `fsspec` stubbed, so it needs neither a database
+  nor a store.
 - `test_platform_scope.py` fails if the REST API, Streamlit UI or RAG code that
   moved to `uw-ssec/llmoxie-rag` comes back.
 - `test_release_version.py` tests the CalVer versioning in

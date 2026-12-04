@@ -63,6 +63,15 @@ upgrading.
   free. An existing `docker/.env` needs `OKF_HUB_MASTER_KEY_HEX`, or `up` fails;
   generate it with `openssl rand -hex 32` and keep it, since a new value can't
   read what the hub stored under the old one.
+- **The backup image is rebuilt**
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)): it is based on
+  `python:3.12-slim-trixie`, carries the PostgreSQL 16 and 17 clients from the
+  PostgreSQL project's apt repository and runs the `pg_dump` whose major version
+  equals the server's, runs as the non-root user `10001`, also accepts `s3://`
+  destinations, hands the connection to `pg_dump` through `PG*` environment
+  variables rather than its command line, and ships `restore_postgres.py` beside
+  `backup_postgres.py`. The Container Apps backup job picks it up on the next
+  deploy; run it once afterwards to confirm it still writes its dump.
 
 ### Added
 
@@ -80,6 +89,12 @@ upgrading.
   ([#279](https://github.com/uw-ssec/llmoxie/pull/279)).
 - A documentation site at <https://llmoxie.readthedocs.io/en/latest/>
   ([#283](https://github.com/uw-ssec/llmoxie/pull/283)).
+- A Helm chart, `charts/llmoxie` (stage 1), that installs LiteLLM, MLflow,
+  PostgreSQL (bundled through CloudNativePG, or the site's own), Redis and
+  object storage (bundled RustFS, or the site's own S3 or Azure Blob) with
+  backups and restores on a plain Kubernetes cluster
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)). Its README lists what
+  a cluster must already have and the Secrets it reads.
 
 ### Changed
 
@@ -90,6 +105,17 @@ upgrading.
   `llmoxie version` reports the release (for example `2026.12.0`) instead of a
   fixed `0.1.0`. Builds between tags report `YYYY.M.MICRO.devN`
   ([#213](https://github.com/uw-ssec/llmoxie/issues/213)).
+- The LiteLLM image now carries the request and spend loggers (`adl_logger.py`,
+  `spend_logger.py`) at `/app/llmoxie/` and is built from the repository root
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)). The Container Apps
+  program still mounts its own copy beside its config.
+- The request logger also writes to S3 when `LLMOXIE_LOG_BUCKET` is set, with
+  its own `LLMOXIE_LOG_ENDPOINT_URL`, `LLMOXIE_LOG_REGION`,
+  `LLMOXIE_LOG_ACCESS_KEY_ID` and `LLMOXIE_LOG_SECRET_ACCESS_KEY`; with only
+  `AZURE_STORAGE_CONNECTION_STRING` set it writes to Azure Blob as before
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)).
+- The MLflow image adds `boto3`, so the server can keep artifacts in an S3 store
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)).
 
 ## v2026.11.3
 
