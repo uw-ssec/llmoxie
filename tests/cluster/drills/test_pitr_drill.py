@@ -33,26 +33,39 @@ from .conftest import (
 )
 
 
+# Written after the recovery target, in the postgres database: a recovery that
+# stopped at the target has the table and not the row.
+MARKER = "pitr_drill_marker"
+
+
+def primary_psql(kube: Kube, cluster: str, sql: str) -> str:
+    """Run `sql` as the superuser on the Cluster's current primary."""
+    primary = kube.json("get", "cluster", cluster)["status"]["currentPrimary"]
+    return kube.run(
+        "exec", primary, "-c", "postgres", "--",
+        "psql", "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", sql,
+    ).strip()  # fmt: skip
+
+
 def switch_wal_and_wait_until_archived(kube: Kube, cluster: str) -> str:
     """The server's now() in UTC, as a recovery target that falls after every
     commit so far; returns once the WAL holding it is archived.
 
     Recovery to a time stops at the first commit after it, and fails when the
-    archive ends before one, so a commit follows the target before the switch.
+    archive ends before one, so a commit follows the target before the switch:
+    a row in MARKER, which the recovered database must not hold.
     """
-    primary = kube.json("get", "cluster", cluster)["status"]["currentPrimary"]
 
     def psql(sql: str) -> str:
-        return kube.run(
-            "exec", primary, "-c", "postgres", "--",
-            "psql", "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", sql,
-        ).strip()  # fmt: skip
+        return primary_psql(kube, cluster, sql)
 
+    psql(f"CREATE TABLE IF NOT EXISTS {MARKER} (written_at timestamptz)")
     target = psql(
         "SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"
     )
     time.sleep(1)
     psql("SELECT pg_current_xact_id()")  # a transaction id commits a record
+    psql(f"INSERT INTO {MARKER} VALUES (now())")
     segment = psql("SELECT pg_walfile_name(pg_switch_wal())")
 
     def archived() -> str | None:
@@ -117,6 +130,13 @@ def test_point_in_time_restore(
             f"the key from before the disaster on {model}, after recovering to "
             f"{target}: {describe(response, key)}"
         )
+
+    # Recovery stopped at the target: the row written after it is not there.
+    wait_for_healthy_cluster(kube, cluster, instances)
+    rows = primary_psql(kube, cluster, f"SELECT count(*) FROM {MARKER}")
+    assert rows == "0", (
+        f"recovery to {target} kept {rows} row(s) written after it in {MARKER}"
+    )
 
     # The recovered Cluster backs itself up again, under its own name.
     wait_for_healthy_cluster(kube, cluster, instances)
