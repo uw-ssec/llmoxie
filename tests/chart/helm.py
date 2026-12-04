@@ -45,7 +45,7 @@ PRODUCTION: dict = {
             "litellm": {"existingSecret": "site-db-litellm"},
             "mlflow": {"existingSecret": "site-db-mlflow"},
         },
-        "external": {"existingSecret": "site-db-admin"},
+        "external": {"existingSecret": "site-postgres"},
     },
     "redis": {
         "bundled": {"existingSecret": "site-redis"},
@@ -66,9 +66,15 @@ PRODUCTION: dict = {
     },
 }
 
+# The site's own PostgreSQL server, over the local base.
+EXTERNAL_PG: dict = {
+    "postgres": {"mode": "external", "external": {"existingSecret": "site-postgres"}},
+}
+
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
+    pytest.param(EXTERNAL_PG, id="external-postgres"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
@@ -78,6 +84,9 @@ POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
 # With generation off and `<path>` removed, the render must fail naming it.
 REQUIRED_SECRETS: list[tuple[str, dict]] = [
     ("litellm.keys", {}),
+    ("postgres.logins.litellm", {}),
+    ("postgres.logins.mlflow", {}),
+    ("postgres.external", {"postgres": {"mode": "external"}}),
 ]
 
 
@@ -111,6 +120,7 @@ def _template(
     base: dict = LOCAL,
     api_versions=API_VERSIONS,
     release: str = RELEASE,
+    chart: Path = CHART,
 ) -> subprocess.CompletedProcess[str]:
     merged = merge(base, values or {})
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as values_file:
@@ -120,7 +130,7 @@ def _template(
             "helm",
             "template",
             release,
-            str(CHART),
+            str(chart),
             "-n",
             NAMESPACE,
             "--kube-version",
@@ -139,9 +149,16 @@ def render(
     base: dict = LOCAL,
     api_versions=API_VERSIONS,
     release: str = RELEASE,
+    chart: Path = CHART,
 ) -> list[dict]:
-    """Render the chart with `values` over `base` and return its documents."""
-    result = _template(values, base=base, api_versions=api_versions, release=release)
+    """Render the chart with `values` over `base` and return its documents.
+
+    `chart` renders a copy of the chart instead, such as one a test adds a
+    template to.
+    """
+    result = _template(
+        values, base=base, api_versions=api_versions, release=release, chart=chart
+    )
     assert result.returncode == 0, result.stderr
     return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
 

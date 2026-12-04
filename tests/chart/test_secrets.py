@@ -44,12 +44,21 @@ def test_an_existing_secret_is_never_rendered():
 
 
 @pytest.mark.parametrize(
-    "release,values,name",
+    "release,values,prefix",
     [
-        ("prod", {}, "prod-litellm-keys"),
-        ("prod", {"fullnameOverride": "site-llm"}, "site-llm-litellm-keys"),
+        ("prod", {}, "prod"),
+        ("prod", {"fullnameOverride": "site-llm"}, "site-llm"),
     ],
 )
-def test_generated_secret_names_follow_the_release(release, values, name):
+def test_generated_secret_names_follow_the_release(release, values, prefix):
     secrets = [d for d in render(values, release=release) if d["kind"] == "Secret"]
-    assert [s["metadata"]["name"] for s in secrets] == [name]
+    assert [s["metadata"]["name"] for s in secrets] == [
+        f"{prefix}-{suffix}" for suffix in ("litellm-keys", "db-litellm", "db-mlflow")
+    ]
+
+
+def test_an_existing_secret_wins_when_generation_is_on():
+    docs = render({"litellm": {"keys": {"existingSecret": "site-litellm-keys"}}})
+    names = [d["metadata"]["name"] for d in docs if d["kind"] == "Secret"]
+    assert names  # generation is on: the logins are still generated
+    assert "llmoxie-litellm-keys" not in names

@@ -1,0 +1,89 @@
+{{- /*
+The setup Job, in both PostgreSQL modes: it waits for the server, then creates
+each enabled service's login and database if missing and sets the login's
+password (files/db_setup.sh). Its name carries a hash of its pod and script, so
+a change runs a new Job; safe to re-run, so deleting it and upgrading runs it
+again. No hook: it waits for the server like any other pod.
+*/ -}}
+{{- define "llmoxie.postgres.setupPod" -}}
+{{- $ownLogins := include "llmoxie.postgres.ownLogins" . -}}
+{{- $services := fromYamlArray (include "llmoxie.postgres.services" .) -}}
+metadata:
+  labels:
+    {{- include "llmoxie.labels" (list $ "postgres-setup") | nindent 4 }}
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  automountServiceAccountToken: false
+  # A fixed user, so the Job does not depend on the image's own.
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: setup
+      image: {{ include "llmoxie.image" .Values.backup.image }}
+      imagePullPolicy: {{ .Values.backup.image.pullPolicy }}
+      command: [bash, /opt/llmoxie/db_setup.sh]
+      env:
+        {{- include "llmoxie.postgres.env" (list $ "admin") | nindent 8 }}
+        - name: HOME
+          value: /tmp
+        - name: ADMIN_SECRET
+          value: {{ include "llmoxie.postgres.adminSecret" . }}
+        - name: SERVICES
+          value: {{ join " " $services | quote }}
+        - name: CREATE_LOGINS
+          value: {{ ternary "true" "false" (not (empty $ownLogins)) | quote }}
+        {{- range $service := $services }}
+        {{- $s := upper $service }}
+        - name: DB_{{ $s }}_NAME
+          value: {{ index $.Values.postgres.databases $service | quote }}
+        {{- if $ownLogins }}
+        {{- $secret := include "llmoxie.postgres.loginSecret" (list $ $service) }}
+        - name: LOGIN_{{ $s }}_SECRET
+          value: {{ $secret }}
+        - name: LOGIN_{{ $s }}_USERNAME
+          valueFrom:
+            secretKeyRef: { name: {{ $secret }}, key: username }
+        - name: LOGIN_{{ $s }}_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: {{ $secret }}, key: password }
+        {{- end }}
+        {{- end }}
+      volumeMounts:
+        - name: scripts
+          mountPath: /opt/llmoxie
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        {{- with include "llmoxie.postgres.caVolumeMount" . }}{{ . | nindent 8 }}{{ end }}
+      securityContext:
+        {{- include "llmoxie.containerSecurityContext" . | nindent 8 }}
+        readOnlyRootFilesystem: true
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { cpu: 500m, memory: 256Mi }
+  volumes:
+    - name: scripts
+      configMap:
+        name: {{ include "llmoxie.fullname" . }}-scripts
+    - name: tmp
+      emptyDir: {}
+    {{- with include "llmoxie.postgres.caVolume" . }}{{ . | nindent 4 }}{{ end }}
+{{- end }}
+{{- if .Values.postgres.setupJob.enabled }}
+{{- $pod := include "llmoxie.postgres.setupPod" . }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "llmoxie.jobName" (list $ "postgres-setup" (print $pod (.Files.Get "files/db_setup.sh"))) }}
+  labels:
+    {{- include "llmoxie.labels" (list $ "postgres-setup") | nindent 4 }}
+spec:
+  backoffLimit: 3
+  template:
+    {{- $pod | nindent 4 }}
+{{- end }}

@@ -129,6 +129,30 @@ class Kube:
         finally:
             self.run("delete", "pod", name, "--wait=false", check=False)
 
+    def wait_job(self, name: str, timeout: int = 600) -> None:
+        """Return once Job `name` completes; fail at once, with its log, if it fails."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            status = self.json("get", "job", name).get("status", {})
+            done = {
+                c["type"]
+                for c in status.get("conditions", [])
+                if c.get("status") == "True"
+            }
+            if "Complete" in done:
+                return
+            if "Failed" in done:
+                raise AssertionError(f"Job {name} failed:\n{self._job_log(name)}")
+            time.sleep(2)
+        raise AssertionError(
+            f"Job {name} did not finish in {timeout}s:\n{self._job_log(name)}"
+        )
+
+    def _job_log(self, name: str) -> str:
+        return self.run(
+            "logs", f"job/{name}", "--all-containers", "--tail=200", check=False
+        )
+
 
 def _require_kubeconfig() -> None:
     # A KUBECONFIG naming no file makes kubectl fall back to localhost:8080,

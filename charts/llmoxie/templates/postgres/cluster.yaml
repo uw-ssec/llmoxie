@@ -1,0 +1,27 @@
+{{- /*
+Bundled PostgreSQL: a CloudNativePG Cluster, served at <fullname>-postgres-rw.
+bootstrap.initdb stays at the operator's defaults; the setup Job creates the
+services' databases and logins, as it does on a site's own server. The
+operator's superuser Secret, <fullname>-postgres-superuser, is the Job's login.
+*/ -}}
+{{- if eq (toString .Values.postgres.mode) "bundled" }}
+{{- $bundled := .Values.postgres.bundled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-postgres
+  labels:
+    {{- include "llmoxie.labels" (list $ "postgres") | nindent 4 }}
+spec:
+  instances: {{ $bundled.instances }}
+  imageName: {{ $bundled.imageName | quote }}
+  enableSuperuserAccess: true
+  storage:
+    size: {{ $bundled.storage.size }}
+    {{- with $bundled.storage.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+  # The pods are the operator's, so the workload-rule tests cannot see them.
+  resources:
+    {{- toYaml $bundled.resources | nindent 4 }}
+{{- end }}

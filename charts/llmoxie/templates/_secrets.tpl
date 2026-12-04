@@ -19,6 +19,45 @@ renders it), else the render fails naming the path.
 {{- end }}
 
 {{/*
+Every Secret the chart reads that a value names, as a YAML list; read it with
+`fromYamlArray`. Each entry is one description that drives both the check in
+`llmoxie.validate` and the Secret secrets.yaml renders under secrets.generate:
+
+  path            the values path, whose `existingSecret` names the Secret
+  existingSecret  that value
+  suffix          the generated Secret is `<fullname>-<suffix>`
+  component       its app.kubernetes.io/component label
+  keys            each { name, prefix, length }: <prefix> plus <length> random
+                  alphanumerics (length 0: the prefix alone). Empty: the chart
+                  can never generate it, and `reason` says why.
+
+To add a Secret, append an entry here; its consumers call `llmoxie.secret.name`
+with the same existingSecret, suffix and path.
+*/}}
+{{- define "llmoxie.secrets" -}}
+{{- $secrets := list -}}
+{{- $keys := .Values.litellm.keys -}}
+{{- $litellmKeys := list (dict "name" "master-key" "prefix" "sk-" "length" 48) -}}
+{{- if not $keys.noSaltKey -}}
+{{- $litellmKeys = append $litellmKeys (dict "name" "salt-key" "prefix" "" "length" 48) -}}
+{{- end -}}
+{{- $secrets = append $secrets (dict "path" "litellm.keys" "existingSecret" $keys.existingSecret "suffix" "litellm-keys" "component" "litellm" "keys" $litellmKeys) -}}
+{{- if eq (toString .Values.postgres.mode) "external" -}}
+{{- $secrets = append $secrets (dict "path" "postgres.external" "existingSecret" .Values.postgres.external.existingSecret "suffix" "postgres-external" "component" "postgres" "keys" (list) "reason" "it holds the credentials of the site's own server") -}}
+{{- end -}}
+{{- if include "llmoxie.postgres.ownLogins" . -}}
+{{- range $service := fromYamlArray (include "llmoxie.postgres.services" .) -}}
+{{- $login := list (dict "name" "username" "prefix" $service "length" 0) (dict "name" "password" "prefix" "" "length" 32) -}}
+{{- if not $.Values.postgres.setupJob.enabled -}}
+{{- $login = (list) -}}
+{{- end -}}
+{{- $secrets = append $secrets (dict "path" (printf "postgres.logins.%s" $service) "existingSecret" (index $.Values.postgres.logins $service).existingSecret "suffix" (printf "db-%s" $service) "component" "postgres" "keys" $login "reason" "postgres.setupJob.enabled is false, so the login must already exist on the server") -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $secrets -}}
+{{- end }}
+
+{{/*
 True (non-empty) when the chart renders the Secret itself: none is named and
 secrets.generate is on. Call with (list $ <existingSecret>).
 */}}
