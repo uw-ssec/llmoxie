@@ -3,7 +3,7 @@ type: Decision
 title: "The maintainer's ten decisions for the llmoxie Helm chart, 2026-12-03"
 description: "Whole platform in three stages, AKS first on a bare cluster, one self-contained chart with values as the interface, Prometheus-operator monitoring, managed PostgreSQL and storage accounts supported, compose removed later, all five databases restored to one moment, Azure-like accounts."
 tags: [helm, kubernetes, decisions, aks]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:12:55Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:17:03Z" }
 status: stable
 ---
 
@@ -33,7 +33,7 @@ The spec's "The agent's calls" list (CloudNativePG and Valkey, the backup engine
 **Sources:** issue #236; docs/superpowers/specs/2026-12-03-llmoxie-helm-chart-design.md
 
 # Related Concepts
-- [RustFS is the Helm chart's bundled object store, and S3 is the storage protocol](rustfs-bundled-object-store.md): Carries the November RustFS decision forward and adds Azure Blob as a second protocol (decision 7)
+- [RustFS is the Helm chart's bundled object store, and S3 is its protocol](rustfs-bundled-object-store.md): Carries the November RustFS decision forward and adds Azure Blob as a second protocol (decision 7)
 - [The chart takes the LiteLLM master and salt keys from the site's secret store and generates them only on request](litellm-keys-in-site-secret-store.md): Carries the November key custody decision forward, with the no-salt-key exception for the AKS install
 - [Database backups live outside the cluster they protect](../requirements/backups-outside-the-cluster.md): Carries the backup location rule forward; decision 9 sets what a restore brings back
 - [A litellm_db restore brings back virtual keys under any keys, but stored models need the old salt key](../facts/litellm-restore-drill-results.md): The November drill proved the pg_dump restore that decision 9 widens to all five databases

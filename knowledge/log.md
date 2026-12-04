@@ -1,4 +1,7 @@
 ## 2026-12-04
+* **Update**: Updated concept `decisions/helm-chart-design-2026-12-03.md`.
+* **Update**: Updated concept `requirements/backups-outside-the-cluster.md`.
+* **Update**: Updated concept `decisions/rustfs-bundled-object-store.md`.
 * **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `facts/k3d-local-stack-traps.md` (The local k3d stack replaces docker-compose under decision 8).
 * **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `facts/litellm-restore-drill-results.md` (The November drill proved the pg_dump restore that decision 9 widens to all five databases).
 * **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `requirements/backups-outside-the-cluster.md` (Carries the backup location rule forward; decision 9 sets what a restore brings back).

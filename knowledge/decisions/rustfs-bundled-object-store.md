@@ -1,9 +1,9 @@
 ---
 type: Decision
-title: "RustFS is the Helm chart's bundled object store, and S3 is the storage protocol"
+title: "RustFS is the Helm chart's bundled object store, and S3 is its protocol"
 description: "The owner chose RustFS over SeaweedFS, Garage and CubeFS for the chart in #236, so the bundled store speaks S3; since 2026-12-03 Azure Blob is a second protocol for sites with their own storage and the AKS install keeps its storage account."
 tags: [helm, kubernetes, object-storage, s3, rustfs]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:12:40Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:16:51Z" }
 status: stable
 code_refs: ["charts/llmoxie/**", "scripts/k3s/**"]
 ---

@@ -1,12 +1,12 @@
 ---
 type: Requirement
 title: Database backups live outside the cluster they protect
-description: "Owner directive for the Helm chart in #236: the chart bundles no backup destination and backups never go to the bundled RustFS; the engine is CloudNativePG continuous backup plus an optional pg_dump job; the local stack uses a second k3d cluster."
+description: "Owner directive for the Helm chart in #236: the chart bundles no backup destination and backups never go to the bundled RustFS; the local stack uses a second k3d cluster. The engine (CloudNativePG continuous backup plus an optional pg_dump job) is the 2026-12-03 spec's agent's call."
 tags: [backup, helm, kubernetes, postgres, rustfs]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:12:41Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T01:17:03Z" }
 status: stable
-code_refs: ["charts/llmoxie/**", "scripts/k3s/**"]
 governance: constraint
+code_refs: ["charts/llmoxie/**", "scripts/k3s/**"]
 ---
 
 **Status at a7e7d32:** directive from the project owner on 2026-11-12 for the Helm chart tracked in #236. Implemented only in the uncommitted prototype on branch `llmoxie-helm`. The maintainer repeated it on 2026-12-03.
@@ -21,9 +21,9 @@ A site's database backups live in a separate place from the cluster they protect
 - `backup.storage` (endpoint, region, bucket, key Secret) is configured separately from `objectStorage`.
 - With `backup.enabled=true` and no destination, the chart refuses to install. It also refuses a destination equal to its own bundled store. These two checks are the agent's choice of enforcement, not the owner's words; the chart cannot verify that a destination is really elsewhere.
 
-## Backup engine
+## Backup engine (an agent's call)
 
-Settled in docs/superpowers/specs/2026-12-03-llmoxie-helm-chart-design.md (an agent's call stated to the maintainer): CloudNativePG continuous backup to the off-cluster destination for bundled PostgreSQL, which gives point-in-time restore, plus an optional `pg_dump` job, one per database. With a site's own PostgreSQL the server's own point-in-time restore is the site's, and the `pg_dump` job is on by default as the off-server copy. Both write to the destination this requirement describes.
+Chosen in the 2026-12-03 spec (docs/superpowers/specs/2026-12-03-llmoxie-helm-chart-design.md) as an agent's call, which the maintainer can overturn; it is not an owner directive like the location rule above: CloudNativePG continuous backup to the off-cluster destination for bundled PostgreSQL, which gives point-in-time restore, plus an optional `pg_dump` job, one per database. With a site's own PostgreSQL the server's own point-in-time restore is the site's, and the `pg_dump` job is on by default as the off-server copy. Both write to the destination this requirement describes.
 
 ## Local stack
 
@@ -39,4 +39,4 @@ Verified on 2026-11-12: with the main cluster stopped, the dump was read from th
 
 # Related Concepts
 - [Backup storage is a separate Pulumi stack; the backup job stays in the main stack](../architecture/backup-storage-isolated-stack.md): The same rule on Azure, where backup storage is a separate Pulumi stack
-- [RustFS is the Helm chart's bundled object store, and S3 is the storage protocol](../decisions/rustfs-bundled-object-store.md): The bundled RustFS holds application data only; backups use a separate store
+- [RustFS is the Helm chart's bundled object store, and S3 is its protocol](../decisions/rustfs-bundled-object-store.md): The bundled RustFS holds application data only; backups use a separate store
