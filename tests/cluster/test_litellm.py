@@ -61,6 +61,7 @@ def test_migrations_ran_in_one_job(kube: Kube, fullname: str, litellm: str) -> N
 
 def test_an_unchanged_upgrade_adds_no_job(kube: Kube, fullname: str) -> None:
     before = migration_jobs(kube)
+    assert before, "no migration Job to compare against"
     result = subprocess.run(
         [
             "helm",
