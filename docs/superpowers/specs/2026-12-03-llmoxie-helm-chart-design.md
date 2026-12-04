@@ -641,6 +641,12 @@ the metrics ports. This closes the gap recorded for the Azure edge, where other
 workloads can reach LiteLLM and MLflow without passing Traefik, and it is where
 the JupyterHub hookup will plug in.
 
+Each allowed caller is a namespace selector with an optional pod selector, never
+a namespace alone. A standard JupyterHub install runs the hub pod and every
+user's notebook pod in one namespace, so allowing that namespace would let
+notebooks call the management routes too. The hub is allowed by its pod label
+(`component: hub` in the Zero to JupyterHub chart).
+
 ### Workload settings
 
 Every pod sets resource requests and limits, runs as non-root with the tightest
