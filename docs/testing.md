@@ -1,10 +1,10 @@
 # Testing
 
-LLMoxie has two test suites: the main suite in `tests/`, which runs anywhere
-without services or cloud accounts, and the console's end-to-end suite in
-`services/console/tests`, which needs the full local stack. Every command below
-runs in a Pixi environment; install the development one once with
-`pixi install -e llmoxie`.
+LLMoxie's main test suite is in `tests/` and runs anywhere without services or
+cloud accounts. The console has its own tests: an end-to-end suite in
+`services/console/tests`, which needs the full local stack, and front-end tests
+in `services/console/frontend`, which don't. Most commands below run in the
+`llmoxie` Pixi environment; install it once with `pixi install -e llmoxie`.
 
 ## Before a pull request
 
@@ -26,9 +26,9 @@ first. `pixi run -e llmoxie pre-commit` checks only staged files, and
 commit. The hooks are listed in
 [`.pre-commit-config.yaml`](https://github.com/uw-ssec/llmoxie/blob/main/.pre-commit-config.yaml).
 
-`verify` doesn't run the console suite or build the docs site. If your change
-touches the console or the stack, also run
-[the console suite](#the-console-suite); if it touches the docs, also run
+`verify` doesn't run the console's tests or build the docs site. If your change
+touches the console or the stack, also run [the console's tests](#the-console)
+(for a front-end change, at least `ui-check`); if it touches the docs, also run
 `pixi run -e docs docs-build`.
 
 ## The main suite
@@ -83,7 +83,7 @@ Always give pytest a path under `tests/`. A bare `pytest` also collects
 `services/console/tests`, whose modules import packages the `llmoxie`
 environment doesn't have, and stops with collection errors.
 
-## The console suite
+## The console
 
 `services/console/tests` is a separate, end-to-end suite: it signs in through
 Keycloak and works through the console and the gateway over HTTP, so it needs
@@ -100,6 +100,24 @@ builds the suite's image and runs it in a container on the stack's network.
 Setting up `docker/.env` is covered in [Local stack](local-stack.md). What the
 suite covers, and how to run it against another stack, is in
 [Console](console.md#tests).
+
+Two parts need no stack. `tests/test_shapes.py` checks which fields each
+response may carry, and runs from the repository root with
+`pixi run -e llmoxie pytest services/console/tests/test_shapes.py`. The front
+end's own tests are Vitest files beside the code in
+`services/console/frontend/src`. They use the console's own Pixi workspace,
+which provides Node.js, so run them from `services/console`:
+
+```bash
+cd services/console
+pixi run ui-install   # npm ci: install the front end's packages, once
+pixi run ui-check     # npm run check: eslint, tsc -b, then vitest run
+```
+
+In CI, `test_shapes.py` runs as part of the Console end-to-end job, but
+`ui-check` doesn't run, so run it yourself. That job builds the console image,
+which runs `npm run build` (`tsc -b && vite build`), so a type error does fail
+it; lint and the Vitest tests don't run in CI.
 
 ## What CI runs
 
