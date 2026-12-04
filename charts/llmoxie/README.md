@@ -22,6 +22,10 @@ Uninstalling the release, or changing `postgres.mode`, leaves the bundled
 CloudNativePG Cluster and its volumes in place, as it leaves the bundled object
 store's; installing the release again adopts the Cluster. Delete it with
 `kubectl delete cluster <fullname>-postgres` when the data is no longer wanted.
+CloudNativePG reads `bootstrap` only when it creates a Cluster, so installing
+again with `postgres.bundled.recovery.enabled: true` over a kept Cluster
+recovers nothing: to recover in the same Kubernetes cluster, delete the kept
+Cluster first (`kubectl delete cluster <fullname>-postgres`).
 
 The k3d stack that proves the chart runs k3s `rancher/k3s:v1.35.5-k3s1` with
 Helm 4.3 and pulls its images through

@@ -3,7 +3,7 @@ type: Fact
 title: "Operating the Helm chart: restoring a pg_dump, rotating a database login, and what is fixed at install"
 description: "Stop LiteLLM before a pg_dump restore, which records itself and skips a dump already restored; a changed login Secret needs the setup Job deleted before the upgrade; uninstalling keeps the bundled Cluster; the bundled object store's size and storage class cannot change after install."
 tags: [helm, operations, restore, postgres, runbook]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T08:46:11Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T09:14:27Z" }
 status: stable
 code_refs: [charts/llmoxie/templates/backup/pgdump-restore-job.yaml, scripts/restore_postgres.py, charts/llmoxie/templates/postgres/setup-job.yaml, charts/llmoxie/files/db_setup.sh, charts/llmoxie/templates/postgres/cluster.yaml, charts/llmoxie/templates/object-storage/statefulset.yaml]
 ---
@@ -31,7 +31,7 @@ The setup Job refuses, before changing anything, a database that already exists 
 
 ## Uninstalling, or leaving bundled PostgreSQL
 
-The CloudNativePG Cluster carries `helm.sh/resource-policy: keep`, so `helm uninstall`, or changing `postgres.mode` away from `bundled`, leaves the Cluster and its volumes, as it leaves the bundled object store's. Delete it with `kubectl delete cluster <fullname>-postgres` when the data is no longer wanted. Observed on the local stack on 2026-12-04 with Helm 4.3: after an uninstall the Cluster kept its uid, volume and data; installing again adopted it without error, and the setup Job set the login to a newly generated password. While the release is gone the Cluster still names its `ObjectStore`, which was not kept, so WAL archiving cannot succeed until the release is back; this follows from the code and was not observed.
+The CloudNativePG Cluster carries `helm.sh/resource-policy: keep`, so `helm uninstall`, or changing `postgres.mode` away from `bundled`, leaves the Cluster and its volumes, as it leaves the bundled object store's. Delete it with `kubectl delete cluster <fullname>-postgres` when the data is no longer wanted. Observed on the local stack on 2026-12-04 with Helm 4.3: after an uninstall the Cluster kept its uid, volume and data; installing again adopted it without error, and the setup Job set the login to a newly generated password. CloudNativePG reads `bootstrap` only when it creates a Cluster, so installing again with `postgres.bundled.recovery.enabled: true` over a kept Cluster recovers nothing: to recover in the same Kubernetes cluster, delete the kept Cluster first (`kubectl delete cluster <fullname>-postgres`); this follows from CloudNativePG's design and was not tried on this chart. While the release is gone the Cluster still names its `ObjectStore`, which was not kept, so WAL archiving cannot succeed until the release is back; this follows from the code and was not observed.
 
 ## Fixed at install
 

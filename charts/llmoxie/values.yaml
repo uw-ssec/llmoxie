@@ -62,6 +62,9 @@ mlflow:
 postgres:
   # Uninstalling the release, or changing mode, leaves the bundled Cluster and
   # its volumes in place: kubectl delete cluster <fullname>-postgres removes them.
+  # A re-install adopts the kept Cluster, and the operator reads bootstrap only
+  # when it creates one, so bundled.recovery then recovers nothing: to recover
+  # in the same Kubernetes cluster, delete the kept Cluster first.
   mode: bundled # bundled | external
   databases:
     litellm: litellm_db
