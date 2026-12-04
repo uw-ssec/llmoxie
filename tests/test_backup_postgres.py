@@ -193,12 +193,16 @@ def test_the_job_exits_non_zero_naming_the_supported_majors(
 
 
 @pytest.mark.parametrize("major", [16, 17])
-def test_the_client_matches_the_server(monkeypatch, fake_fs, job_env, popen, major):
+def test_the_client_matches_the_server(
+    monkeypatch, capsys, fake_fs, job_env, popen, major
+):
     monkeypatch.setattr(mod, "server_major", lambda url: major)
     fake_fs.buckets.add("backups")
     mod.backup()
     (call,) = popen
     assert call.argv[0] == f"{mod.PG_ROOT}/{major}/bin/pg_dump"
+    # The job's log names the client, so a cluster test can check it.
+    assert f"{mod.PG_ROOT}/{major}/bin/pg_dump" in capsys.readouterr().out
 
 
 def test_the_image_root_is_debians():

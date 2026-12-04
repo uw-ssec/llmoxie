@@ -235,7 +235,7 @@ def backup(config_path: str | None = None) -> None:
     pg_dump = pg_bin("pg_dump", major)
     ensure_destination(destination, storage_opts)
 
-    print(f"Backing up '{db_name}' (PostgreSQL {major}) → {dest_key}")
+    print(f"Backing up '{db_name}' (PostgreSQL {major}, {pg_dump}) → {dest_key}")
 
     proc = subprocess.Popen(
         [pg_dump, "--format=custom", "--no-password"],

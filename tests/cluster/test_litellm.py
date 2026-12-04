@@ -100,8 +100,12 @@ def test_litellm_holds_a_redis_connection(
     selector = (
         f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"
     )
+    # A Redis outside the cluster may see a pod's connection come from its
+    # node, when the pod network is translated on the way out.
     ips = {
-        p["status"]["podIP"] for p in kube.json("get", "pods", "-l", selector)["items"]
+        p["status"][field]
+        for p in kube.json("get", "pods", "-l", selector)["items"]
+        for field in ("podIP", "hostIP")
     }
     # Every other client Redis sees; the probe's own connection is left out.
     clients = json.loads(kube.exec_python(litellm, REDIS_CLIENTS))

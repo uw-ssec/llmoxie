@@ -40,13 +40,21 @@ def test_bundled_traefik_is_off(kube: Kube) -> None:
     assert "traefik" not in names, f"kube-system runs {names}"
 
 
-def test_pods_reach_the_offsite_cluster(kube: Kube) -> None:
-    # The backup store's readiness endpoint answers without credentials.
-    url = f"http://{OFFSITE_HOST}:{BACKUP_STORE_PORT}/health/ready"
+def test_pods_reach_the_offsite_cluster(kube: Kube, values: dict) -> None:
+    # The backup destination is off-site in every configuration.
+    destination = values["backup"]["destination"]
+    if destination["protocol"] == "azureBlob":
+        # The site's Azure Blob (Azurite) wants a signed request, and any HTTP
+        # answer shows the route.
+        settings = kube.secret(destination["existingSecret"], "connection-string")
+        url = dict(p.split("=", 1) for p in settings.split(";") if p)["BlobEndpoint"]
+        fetch = f"wget -S -T 10 -O /dev/null {url} 2>&1 | grep 'HTTP/1.1'"
+    else:
+        # The backup store's readiness endpoint answers without credentials.
+        url = f"http://{OFFSITE_HOST}:{BACKUP_STORE_PORT}/health/ready"
+        fetch = f"wget -q -T 10 -O - {url}"
     log = kube.run_once(
-        BUSYBOX,
-        ["sh", "-c", f"nslookup {OFFSITE_HOST} && wget -q -T 10 -O - {url}"],
-        {},
+        BUSYBOX, ["sh", "-c", f"nslookup {OFFSITE_HOST} && {fetch}"], {}
     )
     assert OFFSITE_HOST in log, log
 

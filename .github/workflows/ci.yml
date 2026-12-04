@@ -173,10 +173,66 @@ jobs:
         if: always()
         run: pixi run -e llmoxie k3s-delete
 
+  k3s-site:
+    name: k3s site
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1.8.1
+        with:
+          fetch-depth: 0 # tags, so hatch-vcs can derive the package version
+
+      - name: Setup pixi
+        uses: prefix-dev/setup-pixi@ad1da6449d9e506fd127fd67ab2d054a769f6a94 # v0.11.2
+        with:
+          pixi-version: ${{ env.PIXI_VERSION }}
+          cache: true
+          environments: llmoxie
+
+      # As in k3s-bundled: both clusters' nodes share one inotify limit.
+      - name: Raise the inotify instance limit
+        run: sudo sysctl -w fs.inotify.max_user_instances=512
+
+      - name: Install k3d
+        run: pixi run -e llmoxie install-k3d
+
+      # The release on the site's own PostgreSQL, Redis and Azure Blob, which
+      # run in the off-site cluster.
+      - name: Start the stack
+        run: pixi run -e llmoxie k3s-up-site
+
+      - name: Run the cluster suite
+        run: pixi run -e llmoxie k3s-test --tb=short --color=yes
+
+      - name: Show the cluster's state
+        if: failure()
+        run: |
+          pixi run -e llmoxie kubectl get pods -A -o wide || true
+          pixi run -e llmoxie kubectl get events -A --sort-by=.lastTimestamp || true
+          for pod in $(pixi run -e llmoxie kubectl -n llmoxie get pods -o name 2>/dev/null); do
+            echo "::group::${pod}"
+            pixi run -e llmoxie kubectl -n llmoxie logs "$pod" --all-containers --prefix --tail=500 || true
+            echo "::endgroup::"
+          done
+          # pixi sets KUBECONFIG to the main cluster's, so the flag names this one.
+          offsite="--kubeconfig=.kube/llmoxie-offsite-k3s.yaml"
+          pixi run -e llmoxie kubectl "$offsite" -n offsite get pods -o wide || true
+          for pod in $(pixi run -e llmoxie kubectl "$offsite" -n offsite get pods -o name 2>/dev/null); do
+            echo "::group::offsite ${pod}"
+            pixi run -e llmoxie kubectl "$offsite" -n offsite logs "$pod" --all-containers --prefix --tail=500 || true
+            echo "::endgroup::"
+          done
+
+      - name: Delete the stack
+        if: always()
+        run: pixi run -e llmoxie k3s-delete
+
   summary:
     name: CI Summary
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    needs: [test-linux, pre-commit, console-e2e, k3s-bundled]
+    needs: [test-linux, pre-commit, console-e2e, k3s-bundled, k3s-site]
     if: always()
 
     steps:
@@ -189,12 +245,14 @@ jobs:
           echo "- Pre-commit Hooks: ${{ needs.pre-commit.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- Console end-to-end: ${{ needs.console-e2e.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- k3s bundled: ${{ needs.k3s-bundled.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- k3s site: ${{ needs.k3s-site.result }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
 
           if [ "${{ needs.test-linux.result }}" == "success" ] && \
              [ "${{ needs.pre-commit.result }}" == "success" ] && \
              [ "${{ needs.console-e2e.result }}" == "success" ] && \
-             [ "${{ needs.k3s-bundled.result }}" == "success" ]; then
+             [ "${{ needs.k3s-bundled.result }}" == "success" ] && \
+             [ "${{ needs.k3s-site.result }}" == "success" ]; then
             echo "✅ All checks passed!" >> $GITHUB_STEP_SUMMARY
           else
             echo "⚠️ Some checks failed or were skipped" >> $GITHUB_STEP_SUMMARY

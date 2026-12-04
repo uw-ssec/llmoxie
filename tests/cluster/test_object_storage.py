@@ -11,8 +11,11 @@ from .conftest import Kube
 def test_the_store_answers_its_health_check(
     kube: Kube, values: dict, fullname: str
 ) -> None:
-    if values["objectStorage"]["mode"] != "bundled":
-        pytest.skip("object storage is the site's own, not bundled")
+    mode = values["objectStorage"]["mode"]
+    if mode != "bundled":
+        pytest.skip(
+            f"objectStorage.mode is {mode}; the release runs no store of its own"
+        )
     store = f"{fullname}-object-storage"
     # Helm's --wait can return before the StatefulSet is ready.
     kube.run("rollout", "status", f"statefulset/{store}", "--timeout=300s")

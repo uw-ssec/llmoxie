@@ -8,6 +8,10 @@
 #   llmoxie          the llmoxie release
 #   llmoxie-offsite  stands in for what a site keeps outside the release; pods
 #                    in the main cluster reach it as offsite.llmoxie.internal
+# What runs off-site follows the configuration (scripts/k3s/offsite.sh):
+#   bundled  the backup store; the release bundles everything else
+#   site     the site's own PostgreSQL (TLS, private CA), Azure Blob (Azurite)
+#            and Redis (Valkey), with the Secrets a site would bring
 # Both pull this repository's images from the registry k3d-llmoxie-registry.
 # Kubeconfigs are written under .kube/ and never merged into ~/.kube/config.
 #
@@ -46,6 +50,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 here="${root}/scripts/k3s"
 # shellcheck source=versions.env
 source "${here}/versions.env"
+# shellcheck source=offsite.sh
+source "${here}/offsite.sh"
 export KUBECONFIG="${root}/.kube/llmoxie-k3s.yaml"
 offsite_kubeconfig="${root}/.kube/llmoxie-offsite-k3s.yaml"
 values_file="${root}/charts/llmoxie/ci/${configuration}-values.yaml"
@@ -53,8 +59,6 @@ if [[ ! -f "$values_file" ]]; then
     echo "no values for configuration ${configuration}: ${values_file}" >&2
     exit 2
 fi
-
-offsite_kubectl() { KUBECONFIG="$offsite_kubeconfig" kubectl --namespace "$OFFSITE_NAMESPACE" "$@"; }
 
 # --- 1. Network and registry ---------------------------------------------------
 
@@ -207,57 +211,26 @@ prerequisite cnpg cloudnative-pg https://cloudnative-pg.github.io/charts \
 prerequisite barman-cloud plugin-barman-cloud https://cloudnative-pg.github.io/charts \
     "$BARMAN_CLOUD_CHART_VERSION" cnpg-system
 
-# --- 6. The off-site backup store ---------------------------------------------
-
-kubectl create namespace "$OFFSITE_NAMESPACE" --dry-run=client --output yaml |
-    KUBECONFIG="$offsite_kubeconfig" kubectl apply --filename - >/dev/null
-# Generated once; printf is a builtin, so the keys never reach a command line.
-# Each key is assigned before use: a failing substitution inside printf's
-# arguments would not stop the script, and would leave an empty key.
-if ! offsite_kubectl get secret backup-store-keys >/dev/null 2>&1; then
-    access_key="llmoxie$(openssl rand -hex 6)"
-    secret_key="$(openssl rand -hex 20)"
-    printf 'access-key=%s\nsecret-key=%s\n' "$access_key" "$secret_key" |
-        offsite_kubectl create secret generic backup-store-keys --from-env-file=/dev/stdin >/dev/null
-fi
-offsite_kubectl apply --filename "${here}/offsite/backup-store.yaml"
-offsite_kubectl rollout status statefulset backup-store --timeout=300s
-# The bucket the release backs up to (ci/bundled-values.yaml), made if missing:
-# CloudNativePG's WAL archiving does not create it. The store's own curl signs
-# the requests; the keys stay in the pod's environment and reach curl on stdin.
-offsite_kubectl exec --stdin backup-store-0 -- env BUCKET=pg-backups sh -s <<'EOF'
-set -eu
-url="http://127.0.0.1:9000/${BUCKET}"
-auth() { printf 'user = "%s:%s"\n' "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; }
-code="$(auth | curl --silent --config - --aws-sigv4 aws:amz:us-east-1:s3 \
-    --head --output /dev/null --write-out '%{http_code}' "$url")"
-case "$code" in
-200) ;;
-404) auth | curl --silent --show-error --fail --config - --aws-sigv4 aws:amz:us-east-1:s3 \
-    --request PUT "$url" && echo "bucket ${BUCKET} created" ;;
-*) echo "bucket ${BUCKET}: HTTP ${code}" >&2 && exit 1 ;;
-esac
-EOF
+# --- 6. The namespace's configuration ----------------------------------------
 
 kubectl create namespace "$NAMESPACE" --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
-# One key of an off-site Secret, decoded; fails when the Secret or key is missing.
-offsite_secret_key() {
-    local value
-    value="$(offsite_kubectl get secret "$1" --output "jsonpath={.data.$2}" | base64 --decode)" || return 1
-    if [[ -z "$value" ]]; then
-        echo "the off-site Secret $1 has no key $2" >&2
-        return 1
-    fi
-    printf '%s' "$value"
-}
-access_key="$(offsite_secret_key backup-store-keys access-key)"
-secret_key="$(offsite_secret_key backup-store-keys secret-key)"
-printf 'access-key=%s\nsecret-key=%s\n' "$access_key" "$secret_key" |
-    kubectl --namespace "$NAMESPACE" create secret generic llmoxie-backup-destination \
-        --from-env-file=/dev/stdin --dry-run=client --output yaml |
-    kubectl apply --filename - >/dev/null
+current="$(kubectl get namespace "$NAMESPACE" --output 'jsonpath={.metadata.labels.llmoxie\.dev/configuration}')"
+if [[ -n "$current" && "$current" != "$configuration" ]]; then
+    echo "the ${NAMESPACE} namespace holds the ${current} configuration;" \
+        "run \`pixi run -e llmoxie k3s-delete\` before bringing up ${configuration}" >&2
+    exit 1
+fi
+kubectl label namespace "$NAMESPACE" "llmoxie.dev/configuration=${configuration}" --overwrite >/dev/null
 
-# --- 7. Images ---------------------------------------------------------------------
+# --- 7. Off-site stand-ins and the Secrets the release reads ------------------
+
+# shellcheck disable=SC2218 # defined in offsite.sh, sourced at the top
+case "$configuration" in
+bundled) offsite_bundled ;;
+site) offsite_site ;;
+esac
+
+# --- 8. Images ---------------------------------------------------------------------
 
 # Build an image from this repository, tag it with a hash of its inputs, and
 # push it unless the registry already holds that tag. Sets built_tag to the tag.
@@ -308,16 +281,6 @@ build_image mlflow docker docker/dockerfiles/mlflow.dockerfile
 image_sets+=(--set "mlflow.image.repository=$(cluster_repository mlflow),mlflow.image.tag=${built_tag}")
 build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py
 image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${built_tag}")
-
-# --- 8. The namespace's configuration ----------------------------------------
-
-current="$(kubectl get namespace "$NAMESPACE" --output 'jsonpath={.metadata.labels.llmoxie\.dev/configuration}')"
-if [[ -n "$current" && "$current" != "$configuration" ]]; then
-    echo "the ${NAMESPACE} namespace holds the ${current} configuration;" \
-        "run \`pixi run -e llmoxie k3s-delete\` before bringing up ${configuration}" >&2
-    exit 1
-fi
-kubectl label namespace "$NAMESPACE" "llmoxie.dev/configuration=${configuration}" --overwrite >/dev/null
 
 # --- 9. The release --------------------------------------------------------------
 

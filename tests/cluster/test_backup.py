@@ -36,8 +36,10 @@ def poll(check: Callable[[], str | None], timeout: int, waiting_for: str) -> Non
 @pytest.fixture(scope="module")
 def cluster(kube: Kube, values: dict, fullname: str) -> str:
     """The bundled Cluster's name, once it is healthy with the plugin in place."""
-    if values["postgres"]["mode"] != "bundled" or not values["backup"]["enabled"]:
+    mode = values["postgres"]["mode"]
+    if mode != "bundled" or not values["backup"]["enabled"]:
         pytest.skip(
+            f"postgres.mode is {mode}, backup.enabled is {values['backup']['enabled']}: "
             "continuous backup runs only for bundled PostgreSQL with backups on"
         )
     name = f"{fullname}-postgres"
@@ -123,7 +125,8 @@ def test_wal_is_being_archived(kube: Kube, cluster: str) -> None:
 
 def _pg_dump_on(values: dict) -> bool:
     backup = values["backup"]
-    enabled = backup["pgDump"]["enabled"]
+    # Helm leaves a null value out of the computed values.
+    enabled = backup["pgDump"].get("enabled")
     if enabled is None:
         enabled = values["postgres"]["mode"] == "external"
     return bool(backup["enabled"] and enabled)

@@ -146,6 +146,9 @@ chart-lint = { cmd = "helm lint charts/llmoxie --strict", description = "Lint th
 k3s-up = { cmd = "bash scripts/k3s/up.sh", depends-on = [
     "install-k3d",
 ], description = "Create or start the local k3d stack and install the chart (bundled, or pass site)" }
+k3s-up-site = { cmd = "bash scripts/k3s/up.sh site", depends-on = [
+    "install-k3d",
+], description = "Create or start the local k3d stack and install the chart on the site's own PostgreSQL, Redis and Azure Blob" }
 k3s-test = { cmd = "pytest tests/cluster -v", env = { LLMOXIE_CLUSTER_TESTS = "1" }, description = "Run the cluster suite against the release KUBECONFIG names" }
 k3s-stop = { cmd = "k3d cluster stop llmoxie llmoxie-offsite && docker stop k3d-llmoxie-registry", description = "Stop the local k3d stack and keep its data" }
 # Delete the local stack (WARNING: This deletes both clusters and all their data)
