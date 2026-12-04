@@ -1,20 +1,11 @@
 {{/*
-The release's name prefix: the release name, or <release>-<chart> when the
-release name does not contain the chart name. Truncated to 35 characters so the
-longest name built on it, the migration Job `<fullname>-litellm-migrations-<8
-hex>`, stays within Kubernetes' 63.
+The prefix of every object name: fullnameOverride if set, else the release
+name. Truncated to 35 characters so the longest name built on it, the
+migration Job `<fullname>-litellm-migrations-<8 hex>`, stays within
+Kubernetes' 63.
 */}}
 {{- define "llmoxie.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 35 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 35 | trimSuffix "-" }}
-{{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 35 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
+{{- default .Release.Name .Values.fullnameOverride | trunc 35 | trimSuffix "-" }}
 {{- end }}
 
 {{/* Labels for every object. Call with (list $ "<component>"). */}}
