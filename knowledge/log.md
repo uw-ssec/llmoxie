@@ -1,4 +1,17 @@
 ## 2026-12-04
+* **Update**: Updated concept `bugs/infra-extract-completeness.md`.
+* **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
+* **Update**: Updated concept `facts/production-readiness-gaps.md`.
+* **Update**: Updated concept `decisions/console-design-direction.md`.
+* **Update**: Updated concept `facts/ruff-rules-pinned-explicitly.md`.
+* **Update**: Updated concept `decisions/data-pipeline-moves-to-llmoxie-analysis.md`.
+* **Update**: Updated concept `facts/rebrand-compat-and-safe-names.md`.
+* **Update**: Updated concept `architecture/pulumi-state-store-bootstrap.md`.
+* **Update**: Updated concept `requirements/keep-llmaven-blob-container.md`.
+* **Update**: Updated concept `decisions/docs-site-zensical-on-readthedocs.md`.
+* **Update**: Updated concept `bugs/backup-job-default-traps.md`.
+* **Update**: Updated concept `bugs/ci-false-green-and-repro-traps.md`.
+* **Update**: Updated concept `facts/known-stale-docs.md`.
 * **Update**: Linked `facts/zero-to-jupyterhub-auth.md` to `decisions/keycloak-identity-provider.md` (The realm a JupyterHub would sign in through, and the source of the preferred_username user id).
 * **Creation**: Documented concept `facts/zero-to-jupyterhub-auth.md` (How sign-in works in the Zero to JupyterHub chart).
 

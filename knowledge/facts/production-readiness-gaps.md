@@ -3,7 +3,7 @@ type: Fact
 title: "Production-readiness gaps are tracked in #193, and some settings do less than they suggest"
 description: "#193 tracks platform gaps; enable_application_insights provisions nothing, and enable_private_endpoints denies access without creating endpoints."
 tags: [production, security, config]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:07Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:47:42Z" }
 status: stable
 code_refs: [src/llmoxie/infrastructure/config/schema.py, src/llmoxie/infrastructure/config/defaults.py, src/llmoxie/infrastructure/resources/key_vault.py, src/llmoxie/infrastructure/resources/storage.py, src/llmoxie/deployment/validate.py]
 sources:
@@ -24,7 +24,7 @@ Settings that look active but aren't:
 - `monitoring.enable_application_insights` provisions nothing; its only use outside config is the cost estimate in `validate.py`, and loading a config with it set now raises a `FutureWarning`.
 - `security.enable_private_endpoints` sets deny rules on Key Vault and storage, but no private endpoint exists for them (`PrivateEndpoint` appears only in `redis.py`). The apps would probably lose access (inferred in #193, not tested), yet the production defaults set it to `True` with the comment "Required for production", and `validate` warns when it's off. Check before relying on `infra init -e prod` output.
 - The `mlflow` callbacks in `docker/config.yaml` are static and stay on when `mlflow.enabled` is false.
-- The README's Presidio PII masking isn't configured anywhere.
+- Nothing configures Presidio PII masking. The README claimed it until #294 removed the claim.
 
 No longer a gap:
 
