@@ -222,7 +222,8 @@ backup:
     # while the restore is enabled.
     # The old data stays until the commit, so the server needs room for about
     # the database's size again plus the WAL of the whole load; on bundled
-    # PostgreSQL a full WAL volume stops every database on it. The restore
+    # PostgreSQL the data volume also holds the WAL, and once it fills the
+    # server stops every database on it. The restore
     # takes exclusive locks and waits, with no timeout, for any session holding
     # locks on the database (a dump in flight, a psql, monitoring). Discard a
     # dump of that database that was already running when the restore started,
