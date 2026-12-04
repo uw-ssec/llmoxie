@@ -193,26 +193,30 @@ one. If LiteLLM gives no clear answer, it fails and changes nothing.
 
 ### Setting up the database
 
-`db_setup.py` needs no superuser, only a login that may create roles. It does
-not create databases: `console_db` (and `okf_hub`, with the hub) must exist
-first. On every run it creates the roles `console_web` and `console_broker` if
-they are missing and sets their passwords, closes `console_db` to everyone but
-them and the login it runs as, and closes the databases in
-`CONSOLE_OTHER_DATABASES`. It applies the schema once: the part of
-`db/console-db.sql` after its `\c console_db` line. The local stack (its
-`console-db` service, after `db-init` has made the databases) and the Azure
-deploy (its `console-db` job) both run it.
+`db_setup.py` needs no superuser, but more than a login that may create roles:
+it changes who may connect to `console_db` and the other databases, gives
+`okf_hub` a new owner and creates the schema in `console_db`, so the login must
+own or administer those databases. On Azure it runs as the server's admin login;
+locally, as the stack's Postgres user. It does not create databases:
+`console_db` (and `okf_hub`, with the hub) must exist first. On every run it
+creates the roles `console_web` and `console_broker` if they are missing and
+sets their passwords, revokes `PUBLIC`'s access to `console_db` and grants
+`CONNECT` on it to those two roles and the login it runs as, and revokes
+`PUBLIC`'s `CONNECT` on the databases in `CONSOLE_OTHER_DATABASES`. It applies
+the schema once: the part of `db/console-db.sql` after its `\c console_db` line.
+The local stack (its `console-db` service, after `db-init` has made the
+databases) and the Azure deploy (its `console-db` job) both run it.
 
-| Variable                                                | Default             | Meaning                                                                                                                      |
-| ------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `PGHOST`                                                |                     | The Postgres server                                                                                                          |
-| `PGUSER`, `PGPASSWORD`                                  |                     | The login it runs as; it must be able to create roles                                                                        |
-| `PGSSLMODE`                                             | `verify-full`       | libpq's `sslmode`; the local stack, which has no TLS, sets `disable`                                                         |
-| `PGSSLROOTCERT`                                         | `system`            | The roots the server's certificate must chain to; used only with `verify-full`                                               |
-| `CONSOLE_WEB_DB_PASSWORD`, `CONSOLE_BROKER_DB_PASSWORD` |                     | The two roles' passwords, set on every run so a changed secret takes effect                                                  |
-| `CONSOLE_OTHER_DATABASES`                               | none                | Other databases on the server, comma-separated, to close to every role but the login, so the console roles cannot reach them |
-| `OKF_HUB_DB_PASSWORD`                                   | none                | Optional. Makes the knowledge hub's role `okf_hub` with this password and gives it the database `okf_hub`                    |
-| `CONSOLE_SCHEMA_FILE`                                   | `db/console-db.sql` | The schema file                                                                                                              |
+| Variable                                                | Default             | Meaning                                                                                                                                                    |
+| ------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PGHOST`                                                |                     | The Postgres server                                                                                                                                        |
+| `PGUSER`, `PGPASSWORD`                                  |                     | The login it runs as; it must be able to create roles and own or administer the databases above                                                            |
+| `PGSSLMODE`                                             | `verify-full`       | libpq's `sslmode`; the local stack, which has no TLS, sets `disable`                                                                                       |
+| `PGSSLROOTCERT`                                         | `system`            | The roots the server's certificate must chain to; used only with `verify-full`                                                                             |
+| `CONSOLE_WEB_DB_PASSWORD`, `CONSOLE_BROKER_DB_PASSWORD` |                     | The two roles' passwords, set on every run so a changed secret takes effect                                                                                |
+| `CONSOLE_OTHER_DATABASES`                               | none                | Other databases on the server, comma-separated, whose `CONNECT` is revoked from `PUBLIC` so the console roles cannot reach them; the login keeps `CONNECT` |
+| `OKF_HUB_DB_PASSWORD`                                   | none                | Optional. Makes the knowledge hub's role `okf_hub` with this password and gives it the database `okf_hub`                                                  |
+| `CONSOLE_SCHEMA_FILE`                                   | `db/console-db.sql` | The schema file                                                                                                                                            |
 
 `db/console-db.sql` can also be run whole, once, as a superuser: then it creates
 the database and the roles itself, with local passwords, and closes databases
@@ -283,11 +287,11 @@ hold, the budget of each key and the days until a key expires; these stay as
 set.
 
 An organization's page has an Admin tab that only SSEC admins see. There the
-admin changes the budget ceiling (not below any team's budget), suspends or
-resumes the organization, and removes it. Suspending blocks every team's keys
-in LiteLLM and takes away their knowledge; until the admin resumes it, its leads
-and participants can look but not change anything, apart from deleting their
-own keys.
+admin changes the budget ceiling (not below any active team's budget), suspends
+or resumes the organization, and removes it. Suspending blocks every active
+team's keys in LiteLLM and takes away their knowledge; until the admin resumes
+it, its leads and participants can look but not change anything, apart from
+deleting their own keys.
 
 The admin's sidebar also links the Audit log page, which lists the latest 300
 console actions, newest first, and, when `LITELLM_ADMIN_URL` is set, LiteLLM's
@@ -351,9 +355,10 @@ has accepted the team's terms in the console (it gets `consent_required` and a
 `consent_url` to send the user to), or bring back someone a lead removed.
 Refusals come back as `{"error": "<code>", "message": "..."}` with codes
 `not_member`, `consent_required`, `key_limit`, `removed`, `email_not_verified`,
-`team_closed` and `not_allowed`. Successful calls and policy denials
-(`not_allowed`) are in the audit log under `integration:<client id>`; the other
-refusals are not. Disconnecting a service deletes the keys it issued.
+`team_closed` and `not_allowed`. Calls that change something (a new enrollment,
+a key issued, a key revoked) and policy denials (`not_allowed`) are in the audit
+log under `integration:<client id>`; successful calls that change nothing and
+the other refusals are not. Disconnecting a service deletes the keys it issued.
 
 Not covered: platforms whose users do not sign in through the same identity
 provider, such as GitHub Codespaces. They would need users to fetch their own
