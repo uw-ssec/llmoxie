@@ -34,7 +34,7 @@ repos:
         exclude: ^(knowledge/|tests/infrastructure/fixtures/)
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: "v0.17.3"
+    rev: "v0.17.6"
     hooks:
       - id: ruff-check
         args: ["--fix", "--show-fixes"]
@@ -55,7 +55,7 @@ repos:
         exclude: (\.pre-commit-config\.yaml|tests/data/fixtures/.*\.jsonl$)
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: "0.39.0"
+    rev: "0.40.0"
     hooks:
       - id: check-dependabot
       - id: check-github-workflows
