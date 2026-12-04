@@ -48,6 +48,7 @@ on cloud and HPC systems:
 │   ├── ISSUE_TEMPLATE/          # Bug report and feature request forms
 │   ├── pull_request_template.md # PR template (includes AI disclosure)
 │   └── workflows/               # ci, build-services, docs, publish, check-links, zizmor; see README.md there
+├── charts/llmoxie/              # Helm chart (stage 1); see its README.md
 ├── docker/
 │   ├── docker-compose.yml       # Local stack mirroring the cloud architecture
 │   ├── config.yaml              # LiteLLM config for the local stack
