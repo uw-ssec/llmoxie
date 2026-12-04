@@ -504,6 +504,9 @@
                 "dumpKey": {
                   "type": "string"
                 },
+                "force": {
+                  "type": "boolean"
+                },
                 "workspaceSize": {
                   "type": "string",
                   "minLength": 1

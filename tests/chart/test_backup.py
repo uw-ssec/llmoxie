@@ -436,6 +436,21 @@ def test_the_restore_job_is_named_by_its_dump():
     assert first == name(merge(restore(dumpKey=DUMP_KEY), {"litellm": {"replicas": 3}}))
 
 
+def test_a_forced_restore_is_off_by_default_and_reaches_the_job():
+    def job(values: dict) -> dict:
+        [job] = restore_jobs(render(values))
+        return job
+
+    plain = job(restore(dumpKey=DUMP_KEY))
+    assert env_of(container(plain))["RESTORE_FORCE"] == "false"
+    forced = job(restore(dumpKey=DUMP_KEY, force=True))
+    assert env_of(container(forced))["RESTORE_FORCE"] == "true"
+    # Turning force on is a new Job; turning it off again names the plain one,
+    # which then finds the dump already restored and does nothing.
+    assert forced["metadata"]["name"] != plain["metadata"]["name"]
+    assert "force" in render_error(restore(dumpKey=DUMP_KEY, force="yes"))
+
+
 def test_the_restore_job_restores_the_database_it_names():
     [job] = restore_jobs(
         render(

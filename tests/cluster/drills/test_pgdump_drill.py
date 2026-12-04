@@ -72,7 +72,18 @@ def test_pg_dump_restore_brings_litellm_back(
     selector = "app.kubernetes.io/component=pgdump-restore"
     jobs = kube.json("get", "jobs", "-l", selector)["items"]
     assert len(jobs) == 1, f"expected one restore Job, got {len(jobs)}"
-    kube.wait_job(jobs[0]["metadata"]["name"], timeout=900)
+    job = jobs[0]["metadata"]["name"]
+    kube.wait_job(job, timeout=900)
+    # A person, a cleanup policy or a GitOps self-heal deletes the finished Job
+    # while the restore is still requested: the Job that comes back must find
+    # the dump already restored and leave the database alone.
+    kube.run("delete", "job", job, "--cascade=foreground", "--wait=true")
+    helm_upgrade(litellm_replicas=0, restore=restore)
+    kube.wait_job(job, timeout=600)
+    log = kube.run("logs", f"job/{job}")
+    assert f"{dump_key} was already restored" in log, (
+        f"the re-run restore Job should have skipped {dump_key}:\n{log}"
+    )
     helm_upgrade()  # the values it was built with
 
     url = reconnect(kube, fullname)

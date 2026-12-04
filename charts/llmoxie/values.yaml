@@ -186,13 +186,19 @@ backup:
     # A Job that restores one dump into one database (pg_restore --clean),
     # rendered only while enabled. Set enabled false once it has run; a new
     # dumpKey or database starts a new Job. Stop LiteLLM first
-    # (litellm.replicas: 0). While enabled, deleting the finished Job restores
-    # again, and changing the image or destination fails ("field is immutable").
+    # (litellm.replicas: 0). Each restore is recorded in the database
+    # (llmoxie.restores), and a dump that was the last one restored there is
+    # not restored again, so a re-run of a deleted Job does nothing. While
+    # enabled, changing the image or destination fails ("field is immutable").
     restore:
       enabled: false
       # A key of postgres.databases, such as litellm.
       database: litellm
       # Relative to the destination, such as litellm_db/2026-12-03T02-00-00Z.dump.
       dumpKey: ""
+      # true: restore dumpKey again even though it was the last one restored,
+      # wiping what was written since. Turning it on runs a new Job; turn it
+      # off again once that Job has run.
+      force: false
       # The Job downloads the whole dump before restoring it: this must hold it.
       workspaceSize: 10Gi

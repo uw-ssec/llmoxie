@@ -303,9 +303,57 @@ def test_backup_writes_the_dump_under_the_database_name(
 # --- Restore ------------------------------------------------------------------------
 
 
+DUMP_KEY = "litellm_db/2026-12-03T02-00-00Z.dump"
+LATER_DUMP_KEY = "litellm_db/2026-12-04T02-00-00Z.dump"
+
+
 @pytest.fixture
 def restore_env(monkeypatch, job_env) -> None:
-    monkeypatch.setenv("RESTORE_DUMP_KEY", "litellm_db/2026-12-03T02-00-00Z.dump")
+    monkeypatch.setenv("RESTORE_DUMP_KEY", DUMP_KEY)
+    monkeypatch.delenv("RESTORE_FORCE", raising=False)
+
+
+class FakeDatabase:
+    """`subprocess.run` for the restore: pg_restore, and psql on the record.
+
+    `restores` is the record table's dump keys, oldest first, or None while
+    the table does not exist. pg_restore replaces it with `dumped`, the record
+    the dump itself holds (None: the dump has no record table, so an existing
+    one is left as it is).
+    """
+
+    def __init__(self, restores=None, dumped=None, pg_restore_exit=0) -> None:
+        self.restores = restores
+        self.dumped = dumped
+        self.pg_restore_exit = pg_restore_exit
+        self.pg_restores: list[tuple[list[str], dict, bytes]] = []
+        self.psql: list[tuple[list[str], dict, str]] = []
+
+    def __call__(self, argv, **kw):
+        if argv[0].endswith("pg_restore"):
+            self.pg_restores.append((argv, kw["env"], Path(argv[-1]).read_bytes()))
+            if self.pg_restore_exit == 0 and self.dumped is not None:
+                self.restores = list(self.dumped)
+            return subprocess.CompletedProcess(argv, self.pg_restore_exit)
+        assert argv[0].endswith("psql"), argv
+        sql = kw.get("input") or ""
+        self.psql.append((argv, kw["env"], sql))
+        out = ""
+        if "INSERT INTO" in sql:
+            prefix = "--set=dump_key="
+            (key,) = [a[len(prefix) :] for a in argv if a.startswith(prefix)]
+            self.restores = (self.restores or []) + [key]
+        elif "to_regclass" in sql:
+            out = "t" if self.restores is not None else "f"
+        elif "SELECT" in sql and self.restores:
+            out = f"2026-12-04 03:00:00+00|{self.restores[-1]}"
+        return subprocess.CompletedProcess(argv, 0, stdout=out + "\n", stderr="")
+
+
+@pytest.fixture
+def dump_in_destination(fake_fs) -> None:
+    for key in (DUMP_KEY, LATER_DUMP_KEY):
+        fake_fs.files[f"backups/llmoxie/{key}"] = b"PGDMP x"
 
 
 def test_restore_uses_the_matching_pg_restore_and_the_safe_flags(
@@ -313,15 +361,11 @@ def test_restore_uses_the_matching_pg_restore_and_the_safe_flags(
 ):
     fake_fs.files["backups/llmoxie/litellm_db/2026-12-03T02-00-00Z.dump"] = b"PGDMP x"
     monkeypatch.setattr(mod, "server_major", lambda url: 16)
-    seen = {}
-
-    def run(argv, **kw):
-        seen["argv"], seen["env"] = argv, kw["env"]
-        seen["dump"] = Path(argv[-1]).read_bytes()
-        return subprocess.CompletedProcess(argv, 0)
-
-    monkeypatch.setattr(restore_mod.subprocess, "run", run)
+    db = FakeDatabase()
+    monkeypatch.setattr(restore_mod.subprocess, "run", db)
     restore_mod.restore()
+    ((argv, env, dump),) = db.pg_restores
+    seen = {"argv": argv, "env": env, "dump": dump}
     assert seen["argv"][:-1] == [
         f"{mod.PG_ROOT}/16/bin/pg_restore",
         "--clean",
@@ -356,10 +400,80 @@ def test_restore_refuses_an_unsupported_server_before_downloading(
 def test_a_failed_pg_restore_fails_the_run(monkeypatch, fake_fs, restore_env):
     fake_fs.files["backups/llmoxie/litellm_db/2026-12-03T02-00-00Z.dump"] = b"PGDMP x"
     monkeypatch.setattr(mod, "server_major", lambda url: 17)
-    monkeypatch.setattr(
-        restore_mod.subprocess,
-        "run",
-        lambda argv, **kw: subprocess.CompletedProcess(argv, 1),
-    )
+    db = FakeDatabase(pg_restore_exit=1)
+    monkeypatch.setattr(restore_mod.subprocess, "run", db)
     with pytest.raises(RuntimeError, match="pg_restore exited 1"):
         restore_mod.restore()
+    assert db.restores is None  # nothing recorded
+
+
+# --- Restore record: a re-run does not restore the same dump again -------------------
+
+
+@pytest.fixture
+def database(monkeypatch, fake_fs, restore_env, dump_in_destination) -> FakeDatabase:
+    monkeypatch.setattr(mod, "server_major", lambda url: 17)
+    db = FakeDatabase()
+    monkeypatch.setattr(restore_mod.subprocess, "run", db)
+    return db
+
+
+def test_a_first_restore_records_its_dump_key(database):
+    restore_mod.restore()
+    assert len(database.pg_restores) == 1
+    assert database.restores == [DUMP_KEY]
+    # The record is written as the restoring login, to the restored database.
+    for argv, env, _ in database.psql:
+        assert argv[0] == f"{mod.PG_ROOT}/17/bin/psql"
+        assert env["PGDATABASE"] == "litellm_db"
+        assert not any(PASSWORD in arg for arg in argv)
+
+
+def test_the_same_dump_again_is_skipped(database, capsys):
+    restore_mod.restore()
+    restore_mod.restore()  # the Job deleted and run again
+    assert len(database.pg_restores) == 1
+    assert database.restores == [DUMP_KEY]
+    out = capsys.readouterr().out.strip().splitlines()
+    assert out[-1].startswith(f"{DUMP_KEY} was already restored into 'litellm_db'")
+
+
+def test_a_different_dump_is_restored(database, monkeypatch):
+    restore_mod.restore()
+    monkeypatch.setenv("RESTORE_DUMP_KEY", LATER_DUMP_KEY)
+    restore_mod.restore()
+    assert len(database.pg_restores) == 2
+    assert database.restores == [DUMP_KEY, LATER_DUMP_KEY]
+
+
+def test_force_restores_the_same_dump_again(database, monkeypatch):
+    restore_mod.restore()
+    monkeypatch.setenv("RESTORE_FORCE", "true")
+    restore_mod.restore()
+    assert len(database.pg_restores) == 2
+    assert database.restores == [DUMP_KEY, DUMP_KEY]
+
+
+def test_the_record_survives_restoring_a_dump_that_holds_an_older_record(
+    database, monkeypatch
+):
+    # A dump taken after an earlier restore holds the record table with that
+    # restore's row; pg_restore --clean puts it back, and then this restore's
+    # own row is the newest.
+    database.restores = ["litellm_db/2026-11-01T02-00-00Z.dump"]
+    database.dumped = ["litellm_db/2026-11-01T02-00-00Z.dump"]
+    monkeypatch.setenv("RESTORE_DUMP_KEY", LATER_DUMP_KEY)
+    restore_mod.restore()
+    assert database.restores[-1] == LATER_DUMP_KEY
+    restore_mod.restore()  # and a re-run of it is skipped
+    assert len(database.pg_restores) == 1
+
+
+def test_the_record_is_kept_in_its_own_schema(database):
+    # Not in public, which Prisma and Alembic manage for the services.
+    restore_mod.restore()
+    (insert,) = [sql for _, _, sql in database.psql if "INSERT INTO" in sql]
+    assert "INSERT INTO llmoxie.restores" in insert
+    assert "CREATE SCHEMA IF NOT EXISTS llmoxie" in insert
+    # The key reaches psql as a variable, never spliced into the SQL.
+    assert DUMP_KEY not in insert and ":'dump_key'" in insert
