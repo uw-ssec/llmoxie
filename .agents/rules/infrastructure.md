@@ -809,7 +809,10 @@ LiteLLM renders as before.
   `https://<litellm.admin_hostname>`. API clients on the gateway host keep
   working. `llmoxie infra loadtest` reads the same variable, but it sends
   `/v1/messages`, a default public path, so the gateway host works; only its
-  `/model/info` lookup, used to spot fallbacks, needs the admin host.
+  `/model/info` lookup, used to spot fallbacks, needs the admin host. Both go to
+  the one URL: on the gateway the lookup gets 404, the run logs a warning and
+  reports its fallback rate as unknown, and on the admin host both requests pass
+  only from a client IP in `litellm.admin_allowed_ips`.
 
 **Secrets and vaults, with no role assignments.** The people who run
 `infra deploy` are Contributor, which can't make Azure role assignments, and the
