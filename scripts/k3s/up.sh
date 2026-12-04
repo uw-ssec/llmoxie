@@ -87,10 +87,12 @@ fi
 
 # --- 2 and 3. Clusters ----------------------------------------------------------
 
+# Every step returns on failure itself: callers test it in an `if`, where
+# `set -e` does not apply.
 write_kubeconfig() {
     local name="$1" kubeconfig="$2"
-    mkdir -p "$(dirname "$kubeconfig")"
-    (umask 077 && k3d kubeconfig get "$name" >"$kubeconfig")
+    mkdir -p "$(dirname "$kubeconfig")" || return 1
+    (umask 077 && k3d kubeconfig get "$name" >"$kubeconfig") || return 1
     chmod 600 "$kubeconfig"
 }
 
@@ -134,9 +136,8 @@ explain_failure() {
 ensure_cluster() {
     local name="$1" config="$2" kubeconfig="$3" attempt
     if k3d cluster get "$name" >/dev/null 2>&1; then
-        k3d cluster start "$name" --wait --timeout 180s
-        write_kubeconfig "$name" "$kubeconfig"
-        if ! cluster_ready "$kubeconfig"; then
+        if ! k3d cluster start "$name" --wait --timeout 180s ||
+            ! write_kubeconfig "$name" "$kubeconfig" || ! cluster_ready "$kubeconfig"; then
             echo "cluster ${name} exists but is not ready; run k3s-delete to start over" >&2
             explain_failure "$name"
             return 1
@@ -211,8 +212,12 @@ prerequisite barman-cloud plugin-barman-cloud https://cloudnative-pg.github.io/c
 kubectl create namespace "$OFFSITE_NAMESPACE" --dry-run=client --output yaml |
     KUBECONFIG="$offsite_kubeconfig" kubectl apply --filename - >/dev/null
 # Generated once; printf is a builtin, so the keys never reach a command line.
+# Each key is assigned before use: a failing substitution inside printf's
+# arguments would not stop the script, and would leave an empty key.
 if ! offsite_kubectl get secret backup-store-keys >/dev/null 2>&1; then
-    printf 'access-key=llmoxie%s\nsecret-key=%s\n' "$(openssl rand -hex 6)" "$(openssl rand -hex 20)" |
+    access_key="llmoxie$(openssl rand -hex 6)"
+    secret_key="$(openssl rand -hex 20)"
+    printf 'access-key=%s\nsecret-key=%s\n' "$access_key" "$secret_key" |
         offsite_kubectl create secret generic backup-store-keys --from-env-file=/dev/stdin >/dev/null
 fi
 offsite_kubectl apply --filename "${here}/offsite/backup-store.yaml"
@@ -235,9 +240,19 @@ esac
 EOF
 
 kubectl create namespace "$NAMESPACE" --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
-printf 'access-key=%s\nsecret-key=%s\n' \
-    "$(offsite_kubectl get secret backup-store-keys --output 'jsonpath={.data.access-key}' | base64 --decode)" \
-    "$(offsite_kubectl get secret backup-store-keys --output 'jsonpath={.data.secret-key}' | base64 --decode)" |
+# One key of an off-site Secret, decoded; fails when the Secret or key is missing.
+offsite_secret_key() {
+    local value
+    value="$(offsite_kubectl get secret "$1" --output "jsonpath={.data.$2}" | base64 --decode)" || return 1
+    if [[ -z "$value" ]]; then
+        echo "the off-site Secret $1 has no key $2" >&2
+        return 1
+    fi
+    printf '%s' "$value"
+}
+access_key="$(offsite_secret_key backup-store-keys access-key)"
+secret_key="$(offsite_secret_key backup-store-keys secret-key)"
+printf 'access-key=%s\nsecret-key=%s\n' "$access_key" "$secret_key" |
     kubectl --namespace "$NAMESPACE" create secret generic llmoxie-backup-destination \
         --from-env-file=/dev/stdin --dry-run=client --output yaml |
     kubectl apply --filename - >/dev/null
@@ -245,25 +260,26 @@ printf 'access-key=%s\nsecret-key=%s\n' \
 # --- 7. Images ---------------------------------------------------------------------
 
 # Build an image from this repository, tag it with a hash of its inputs, and
-# push it unless the registry already holds that tag. Prints the tag.
+# push it unless the registry already holds that tag. Sets built_tag to the tag.
+# It runs in this shell, not in $(...), so `set -e` stops the script when a
+# build or push fails.
 #   build_image <name> <context> <dockerfile> [other inputs...]   (paths from the root)
 build_image() {
     local name="$1" context="$2" tag input pushed
     shift 2
     tag="$(cd "$root" && for input in "$@"; do
         printf '%s\0' "$input"
-        cat "$input"
+        cat "$input" || exit 1
     done | shasum -a 256 | cut -c1-12)"
+    built_tag="$tag"
     pushed="localhost:${registry_port}/llmoxie-local/${name}:${tag}"
     if curl --silent --fail --output /dev/null \
         --header 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json' \
         "http://localhost:${registry_port}/v2/llmoxie-local/${name}/manifests/${tag}"; then
-        echo "$tag"
         return 0
     fi
     docker build --tag "$pushed" --file "${root}/$1" "${root}/${context}" >&2
     docker push "$pushed" >&2
-    echo "$tag"
 }
 
 # The image reference as the clusters see it.
@@ -282,16 +298,16 @@ arm64 | aarch64)
     image_sets+=(--set "litellm.image.repository=${litellm_image%:*},litellm.image.tag=${litellm_image##*:},litellm.image.digest=${litellm_digest}")
     ;;
 *)
-    litellm_tag="$(build_image litellm . docker/dockerfiles/litellm.dockerfile \
+    build_image litellm . docker/dockerfiles/litellm.dockerfile \
         src/llmoxie/infrastructure/resources/adl_logger.py \
-        src/llmoxie/infrastructure/resources/spend_logger.py)"
-    image_sets+=(--set "litellm.image.repository=$(cluster_repository litellm),litellm.image.tag=${litellm_tag}")
+        src/llmoxie/infrastructure/resources/spend_logger.py
+    image_sets+=(--set "litellm.image.repository=$(cluster_repository litellm),litellm.image.tag=${built_tag}")
     ;;
 esac
-mlflow_tag="$(build_image mlflow docker docker/dockerfiles/mlflow.dockerfile)"
-image_sets+=(--set "mlflow.image.repository=$(cluster_repository mlflow),mlflow.image.tag=${mlflow_tag}")
-backup_tag="$(build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py)"
-image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${backup_tag}")
+build_image mlflow docker docker/dockerfiles/mlflow.dockerfile
+image_sets+=(--set "mlflow.image.repository=$(cluster_repository mlflow),mlflow.image.tag=${built_tag}")
+build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py
+image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${built_tag}")
 
 # --- 8. The namespace's configuration ----------------------------------------
 
