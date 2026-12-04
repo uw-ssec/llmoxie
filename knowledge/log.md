@@ -1,3 +1,7 @@
+## 2026-12-04
+* **Update**: Linked `facts/zero-to-jupyterhub-auth.md` to `decisions/keycloak-identity-provider.md` (The realm a JupyterHub would sign in through, and the source of the preferred_username user id).
+* **Creation**: Documented concept `facts/zero-to-jupyterhub-auth.md` (How sign-in works in the Zero to JupyterHub chart).
+
 ## 2026-12-03
 * **Update**: Updated concept `facts/zensical-docs-build-traps.md`.
 * **Update**: Updated concept `decisions/docs-site-zensical-on-readthedocs.md`.
