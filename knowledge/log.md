@@ -1,4 +1,6 @@
 ## 2026-12-04
+* **Update**: Updated concept `decisions/helm-chart-litellm-migrations-job.md`.
+* **Update**: Updated concept `facts/helm-chart-operating-caveats.md`.
 * **Update**: Linked `facts/helm-chart-operating-caveats.md` to `facts/litellm-restore-drill-results.md` (The pg_dump drill follows the restore steps recorded here).
 * **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-barman-cloud-plugin.md` (The continuous-backup caveats are recorded there).
 * **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-litellm-migrations-job.md` (The migration Job's own caveats are recorded there).

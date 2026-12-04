@@ -95,7 +95,9 @@ A generated value, base64-encoded for a Secret's `data`. Call with
 (list $ "<secret name>" "<key>" "<prefix>" <length>): the value the Secret in the
 cluster already holds, so an upgrade keeps it, else <prefix> plus <length>
 random alphanumerics. Only the generation path uses `lookup`; `helm template`
-sees no cluster and always generates.
+sees no cluster and always generates, so a renderer without cluster access
+(helm template piped to kubectl apply, Argo CD) makes new keys on every render,
+the LiteLLM salt key included: secrets.generate must be off there.
 */}}
 {{- define "llmoxie.secret.value" -}}
 {{- $root := index . 0 -}}

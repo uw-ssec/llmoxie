@@ -9,7 +9,10 @@ fullnameOverride: ""
 
 secrets:
   # Generate the Secrets no `existingSecret` names. Local and CI stacks only: a
-  # generated key exists nowhere else, so losing the cluster loses it.
+  # generated key exists nowhere else, so losing the cluster loses it. A
+  # renderer without cluster access (helm template piped to kubectl apply,
+  # Argo CD) cannot read the keys already there and makes new ones on every
+  # render, the LiteLLM salt key included, so keep this off there.
   generate: false
 
 litellm:
@@ -17,7 +20,8 @@ litellm:
     repository: ghcr.io/uw-ssec/llmoxie-litellm
     tag: main
     # Pin it. When a tag moves under an empty digest, the migration Job's name
-    # stays the same, no migration runs, and new replicas wait indefinitely.
+    # stays the same and no migration runs; if the new image ships a migration
+    # the database lacks, its replicas wait for it indefinitely.
     digest: ""
     pullPolicy: IfNotPresent
   replicas: 2
@@ -26,6 +30,8 @@ litellm:
     existingSecret: ""
     noSaltKey: false
   # <id>: { modelName: <defaults to id>, params: {...}, modelInfo: {...} }
+  # params land in a ConfigMap: put a provider key in a Secret named under
+  # envFromSecrets and refer to it as os.environ/<VAR>, never as a literal.
   models: {}
   # <id>: { secretName: <name> }, loaded as environment variables
   envFromSecrets: {}

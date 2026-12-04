@@ -3,10 +3,10 @@ type: Decision
 title: "The Helm chart runs LiteLLM's migrations in a plain Job named by a hash of its pod, never in a Helm hook"
 description: "Job <fullname>-litellm-migrations-<hash> runs prisma_migration.py only when the image or database inputs change; replicas set DISABLE_SCHEMA_UPDATE=true and wait on the _prisma_migrations ledger; hooks were rejected because a post-install hook deadlocks helm install --wait and a pre-install hook runs before bundled PostgreSQL exists."
 tags: [helm, litellm, migrations, prisma, kubernetes]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T07:44:56Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T08:46:11Z" }
 status: stable
-code_refs: ["charts/llmoxie/templates/litellm/migrations-job.yaml", "charts/llmoxie/templates/litellm/deployment.yaml", "charts/llmoxie/templates/litellm/configmap.yaml", "charts/llmoxie/files/wait_for_migrations.py"]
 governance: constraint
+code_refs: [charts/llmoxie/templates/litellm/migrations-job.yaml, charts/llmoxie/templates/litellm/deployment.yaml, charts/llmoxie/templates/litellm/configmap.yaml, charts/llmoxie/files/wait_for_migrations.py]
 ---
 
 **Status:** built in stage 1 of the Helm chart (commit `9771388`, 2026-12-03) and proven by the `k3s bundled` and `k3s site` CI jobs and by both restore drills (run 47287753716). The Job design is the stage 1 plan's call ("Decisions this plan makes", Migrations), which review can overturn; the hook rejection below is why the plan made it.
@@ -31,7 +31,7 @@ governance: constraint
 
 ## Operating caveats
 
-- **Pin `litellm.image.digest`.** With an empty digest and a tag that moves (the default is `main`), an upgrade renders the same Job name, so no migration runs. A new replica that pulls the newer image then waits in `wait-for-migrations` indefinitely, while the old replicas keep serving. This follows from how the name is built (task 9 review); it has not been observed.
+- **Pin `litellm.image.digest`.** With an empty digest and a tag that moves (the default is `main`), an upgrade renders the same Job name, so no migration runs. If the moved tag's image ships a migration the ledger lacks, a new replica that pulls it waits in `wait-for-migrations` indefinitely, while the old replicas keep serving; an image with no new migration starts as usual. This follows from how the name is built (task 9 review); it has not been observed.
 - **A failed migration Job stays behind** after the next successful upgrade, because Helm does not delete an object that only a failed release created. Delete it by hand. Serving is not affected, since the replicas read the ledger, but anything that counts migration Jobs sees two. Observed locally while building the chart.
 - **The connection budget.** `litellm.database.maxConnections` (default 40) is the budget across all replicas. Each replica's `database_connection_pool_limit` is `max(1, maxConnections // replicas)`, or the whole budget with zero replicas. The surge pod of a rollout holds one more share, and the migration Job's connections are not counted, so for the length of a rollout LiteLLM can hold more than `maxConnections` (task 9 review).
 

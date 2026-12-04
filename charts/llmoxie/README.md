@@ -103,3 +103,6 @@ particular:
   artifacts itself.
 - Backups to AWS S3 itself (no `backup.destination.s3.endpoint`) have not run.
   S3 backups have run only against an S3-compatible endpoint.
+
+Stage 1 renders no NetworkPolicy, and MLflow has no authentication, so any pod
+in the cluster can read its traces; network policy is stage 2.
