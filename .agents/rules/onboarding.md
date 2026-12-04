@@ -16,6 +16,14 @@ pixi run -e llmoxie pre-commit-install
 pixi run -e llmoxie llmoxie version
 ```
 
+## Devcontainer
+
+[`.devcontainer/`](../../.devcontainer/) defines a CPU-only Ubuntu 24.04
+container for VS Code or GitHub Codespaces. It comes with Pixi and the Docker
+CLI, runs `pixi install -e llmoxie` and installs the pre-commit hooks when it is
+created, and mounts the host's Docker socket so the local stack can be started
+from inside it. It forwards ports 4000, 8000 and 8080.
+
 ## Local Services
 
 ```bash
