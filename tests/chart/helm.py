@@ -1,7 +1,8 @@
 """Render harness for the llmoxie Helm chart: `helm template` driven from pytest.
 
 Every render uses release `llmoxie` in namespace `llmoxie`, so the chart's
-fullname is `llmoxie` and object names are `llmoxie-<name>`.
+fullname is `llmoxie` and object names are `llmoxie-<name>`, unless a test
+passes `release=`.
 """
 
 from __future__ import annotations
@@ -73,28 +74,52 @@ MODE_MATRIX: list = [
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
 
 
-def _merge(base: dict, override: dict) -> dict:
+# Every Secret the chart reads: (values path, values that make it required).
+# With generation off and `<path>` removed, the render must fail naming it.
+REQUIRED_SECRETS: list[tuple[str, dict]] = [
+    ("litellm.keys", {}),
+]
+
+
+def merge(base: dict, override: dict) -> dict:
     """Deep-merge `override` onto a copy of `base`; maps merge, the rest replaces."""
     merged = copy.deepcopy(base)
     for key, value in override.items():
         if isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged[key] = _merge(merged[key], value)
+            merged[key] = merge(merged[key], value)
         else:
             merged[key] = copy.deepcopy(value)
     return merged
 
 
+def without(values: dict, path: str) -> dict:
+    """A copy of `values` with the dotted key `path` removed, if present."""
+    result = copy.deepcopy(values)
+    *parents, last = path.split(".")
+    node = result
+    for key in parents:
+        node = node.get(key)
+        if not isinstance(node, dict):
+            return result
+    node.pop(last, None)
+    return result
+
+
 def _template(
-    values: dict | None, *, base: dict = LOCAL, api_versions=API_VERSIONS
+    values: dict | None,
+    *,
+    base: dict = LOCAL,
+    api_versions=API_VERSIONS,
+    release: str = RELEASE,
 ) -> subprocess.CompletedProcess[str]:
-    merged = _merge(base, values or {})
+    merged = merge(base, values or {})
     with tempfile.NamedTemporaryFile("w", suffix=".yaml") as values_file:
         yaml.safe_dump(merged, values_file)
         values_file.flush()
         cmd = [
             "helm",
             "template",
-            RELEASE,
+            release,
             str(CHART),
             "-n",
             NAMESPACE,
@@ -109,10 +134,14 @@ def _template(
 
 
 def render(
-    values: dict | None = None, *, base: dict = LOCAL, api_versions=API_VERSIONS
+    values: dict | None = None,
+    *,
+    base: dict = LOCAL,
+    api_versions=API_VERSIONS,
+    release: str = RELEASE,
 ) -> list[dict]:
     """Render the chart with `values` over `base` and return its documents."""
-    result = _template(values, base=base, api_versions=api_versions)
+    result = _template(values, base=base, api_versions=api_versions, release=release)
     assert result.returncode == 0, result.stderr
     return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
 
