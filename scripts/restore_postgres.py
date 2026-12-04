@@ -11,12 +11,19 @@ Environment:
 
 Each restore is recorded in the restored database, in the table
 llmoxie.restores (its own schema, apart from what Prisma and Alembic manage
-in public), with the dump key and the time. A run whose dump key is the most
-recent one recorded there prints so and exits 0 without touching the
-database, so a re-run of a finished Job (deleted by a person, a cleanup
-policy or a GitOps controller) does not wipe what was written since. A dump
+in public), with the destination, the dump key and the time. The destination
+is BACKUP_DESTINATION, a bucket or container URL such as s3://pg-backups/,
+and the store it is on: the S3 endpoint, or the Azure Blob endpoint the
+connection string names, as a bare URL (no user info, query, key or SAS).
+A run whose destination and dump key are those of the most recent restore
+recorded there prints so and exits 0 without touching the database, so a
+re-run of a finished Job (deleted by a person, a cleanup policy or a GitOps
+controller) does not wipe what was written since. A dump
 taken after an earlier restore carries that record with it; this restore's
-row is added after pg_restore, so it is the newest.
+row is added after pg_restore, so it is the newest. A row written before the
+record held a destination never matches, so that restore runs; recording it
+adds the column to an older table, whether it was there already or came back
+with the dump.
 
 The dump is downloaded in full to a temporary file (under TMPDIR, else /tmp)
 before pg_restore starts, so a failed download never leaves a half-cleaned
@@ -30,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit, urlunsplit
 
 import fsspec
 
@@ -44,7 +52,9 @@ CREATE TABLE IF NOT EXISTS llmoxie.restores (
     dump_key text NOT NULL,
     restored_at timestamptz NOT NULL DEFAULT now()
 );
-INSERT INTO llmoxie.restores (dump_key) VALUES (:'dump_key');
+ALTER TABLE llmoxie.restores ADD COLUMN IF NOT EXISTS destination text;
+INSERT INTO llmoxie.restores (destination, dump_key)
+    VALUES (:'destination', :'dump_key');
 COMMIT;
 """
 
@@ -82,19 +92,56 @@ def _psql(db_url: str, major: int, sql: str, **variables: str) -> str:
     return result.stdout.strip()
 
 
-def last_restore(db_url: str, major: int) -> tuple[str, str] | None:
-    """(dump key, time) of the most recent restore recorded, or None."""
+def _bare_url(url: str) -> str:
+    """scheme://host[:port]/path of `url`: no user info, query or fragment."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    return urlunsplit((parts.scheme, host, parts.path.rstrip("/"), "", ""))
+
+
+def source_location(destination: str) -> str:
+    """`destination` and the store it is on, as the record keeps it.
+
+    A bucket or container name alone does not say which server or storage
+    account holds it. Only the endpoint is read from the Azure connection
+    string, never its AccountKey or SharedAccessSignature.
+    """
+    if destination.startswith("s3://"):
+        store = os.getenv("AWS_ENDPOINT_URL", "")
+    else:
+        fields = {}
+        for part in os.getenv("AZURE_STORAGE_CONNECTION_STRING", "").split(";"):
+            name, _, value = part.partition("=")
+            fields[name.strip().lower()] = value.strip()
+        account = fields.get("accountname") or os.getenv(
+            "AZURE_STORAGE_ACCOUNT_NAME", ""
+        )
+        suffix = fields.get("endpointsuffix") or "core.windows.net"
+        store = fields.get("blobendpoint") or (
+            f"https://{account}.blob.{suffix}" if account else ""
+        )
+    return f"{destination} at {_bare_url(store)}" if store else destination
+
+
+def last_restore(db_url: str, major: int) -> tuple[str, str, str] | None:
+    """(destination, dump key, time) of the most recent restore recorded, or
+    None. The destination is "" for a row written before the record held one."""
     if _psql(db_url, major, f"SELECT to_regclass('{RECORD}') IS NOT NULL;") != "t":
         return None
+    # Read through to_jsonb, which yields NULL rather than an error when an
+    # older table has no destination column.
     row = _psql(
         db_url,
         major,
-        f"SELECT restored_at, dump_key FROM {RECORD} ORDER BY id DESC LIMIT 1;",
+        "SELECT restored_at, to_jsonb(r) ->> 'destination', dump_key"
+        f" FROM {RECORD} r ORDER BY id DESC LIMIT 1;",
     )
     if not row:
         return None
-    restored_at, _, dump_key = row.partition("|")
-    return dump_key, restored_at
+    restored_at, destination, dump_key = row.split("|", 2)
+    return destination, dump_key, restored_at
 
 
 def restore() -> None:
@@ -121,12 +168,14 @@ def restore() -> None:
 
     dump_key = dump_key.lstrip("/")
     force = os.getenv("RESTORE_FORCE", "").lower() == "true"
+    location = source_location(destination)
     last = last_restore(db_url, major)
-    if last and last[0] == dump_key:
+    if last and last[:2] == (location, dump_key):
         if not force:
             print(
-                f"{dump_key} was already restored into '{db_name}' at {last[1]};"
-                " nothing to do (RESTORE_FORCE=true restores it again)."
+                f"{dump_key} was already restored into '{db_name}' from"
+                f" {location} on {last[2]}; nothing to do"
+                " (RESTORE_FORCE=true restores it again)."
             )
             return
         print(f"RESTORE_FORCE is set: restoring {dump_key} again.")
@@ -153,7 +202,7 @@ def restore() -> None:
         )
     if result.returncode != 0:
         raise RuntimeError(f"pg_restore exited {result.returncode}")
-    _psql(db_url, major, _RECORD_SQL, dump_key=dump_key)
+    _psql(db_url, major, _RECORD_SQL, destination=location, dump_key=dump_key)
     print(f"Restore complete; recorded {dump_key} in {RECORD}.")
 
 

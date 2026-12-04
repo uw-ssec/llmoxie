@@ -305,6 +305,8 @@ def test_backup_writes_the_dump_under_the_database_name(
 
 DUMP_KEY = "litellm_db/2026-12-03T02-00-00Z.dump"
 LATER_DUMP_KEY = "litellm_db/2026-12-04T02-00-00Z.dump"
+DESTINATION = "s3://backups/llmoxie/"  # job_env's BACKUP_DESTINATION
+OTHER_DESTINATION = "s3://other-backups/llmoxie/"
 
 
 @pytest.fixture
@@ -317,14 +319,22 @@ class FakeDatabase:
     """`subprocess.run` for the restore: pg_restore, and psql on the record.
 
     `restores` is the record table's dump keys, oldest first, or None while
-    the table does not exist. pg_restore replaces it with `dumped`, the record
-    the dump itself holds (None: the dump has no record table, so an existing
-    one is left as it is).
+    the table does not exist, and `destinations` the destination of each row
+    (None for a row written before the record held one). `older_table` is
+    true while the table lacks the destination column, as one written before
+    then does. pg_restore replaces the table with `dumped` (and
+    `dumped_destinations`, and `dumped_older_table`), the record the dump
+    itself holds (None: the dump has no record table, so an existing one is
+    left as it is).
     """
 
     def __init__(self, restores=None, dumped=None, pg_restore_exit=0) -> None:
         self.restores = restores
+        self.destinations = [DESTINATION] * len(restores or [])
+        self.older_table = False
         self.dumped = dumped
+        self.dumped_destinations = None
+        self.dumped_older_table = False
         self.pg_restore_exit = pg_restore_exit
         self.pg_restores: list[tuple[list[str], dict, bytes]] = []
         self.psql: list[tuple[list[str], dict, str]] = []
@@ -334,19 +344,34 @@ class FakeDatabase:
             self.pg_restores.append((argv, kw["env"], Path(argv[-1]).read_bytes()))
             if self.pg_restore_exit == 0 and self.dumped is not None:
                 self.restores = list(self.dumped)
+                self.destinations = list(
+                    self.dumped_destinations or [DESTINATION] * len(self.dumped)
+                )
+                self.older_table = self.dumped_older_table
             return subprocess.CompletedProcess(argv, self.pg_restore_exit)
         assert argv[0].endswith("psql"), argv
         sql = kw.get("input") or ""
         self.psql.append((argv, kw["env"], sql))
         out = ""
         if "INSERT INTO" in sql:
-            prefix = "--set=dump_key="
-            (key,) = [a[len(prefix) :] for a in argv if a.startswith(prefix)]
-            self.restores = (self.restores or []) + [key]
+            if "ADD COLUMN IF NOT EXISTS destination" in sql:
+                self.older_table = False
+            if self.older_table:  # PostgreSQL: column "destination" does not exist
+                return subprocess.CompletedProcess(argv, 3, stdout="", stderr="ERROR")
+            variables = dict(
+                a.removeprefix("--set=").split("=", 1)
+                for a in argv
+                if a.startswith("--set=") and "ON_ERROR_STOP" not in a
+            )
+            self.restores = (self.restores or []) + [variables["dump_key"]]
+            self.destinations = self.destinations + [variables.get("destination")]
         elif "to_regclass" in sql:
             out = "t" if self.restores is not None else "f"
         elif "SELECT" in sql and self.restores:
-            out = f"2026-12-04 03:00:00+00|{self.restores[-1]}"
+            if self.older_table and "to_jsonb" not in sql:
+                return subprocess.CompletedProcess(argv, 3, stdout="", stderr="ERROR")
+            destination = "" if self.older_table else self.destinations[-1] or ""
+            out = f"2026-12-04 03:00:00+00|{destination}|{self.restores[-1]}"
         return subprocess.CompletedProcess(argv, 0, stdout=out + "\n", stderr="")
 
 
@@ -354,6 +379,7 @@ class FakeDatabase:
 def dump_in_destination(fake_fs) -> None:
     for key in (DUMP_KEY, LATER_DUMP_KEY):
         fake_fs.files[f"backups/llmoxie/{key}"] = b"PGDMP x"
+        fake_fs.files[f"other-backups/llmoxie/{key}"] = b"PGDMP y"
 
 
 def test_restore_uses_the_matching_pg_restore_and_the_safe_flags(
@@ -461,6 +487,7 @@ def test_the_record_survives_restoring_a_dump_that_holds_an_older_record(
     # restore's row; pg_restore --clean puts it back, and then this restore's
     # own row is the newest.
     database.restores = ["litellm_db/2026-11-01T02-00-00Z.dump"]
+    database.destinations = [DESTINATION]
     database.dumped = ["litellm_db/2026-11-01T02-00-00Z.dump"]
     monkeypatch.setenv("RESTORE_DUMP_KEY", LATER_DUMP_KEY)
     restore_mod.restore()
@@ -477,3 +504,108 @@ def test_the_record_is_kept_in_its_own_schema(database):
     assert "CREATE SCHEMA IF NOT EXISTS llmoxie" in insert
     # The key reaches psql as a variable, never spliced into the SQL.
     assert DUMP_KEY not in insert and ":'dump_key'" in insert
+
+
+def test_the_record_holds_the_destination_with_the_key(database):
+    restore_mod.restore()
+    assert database.destinations == [DESTINATION]
+    # Both reach psql as variables, never spliced into the SQL.
+    (insert,) = [sql for _, _, sql in database.psql if "INSERT INTO" in sql]
+    assert DESTINATION not in insert and ":'destination'" in insert
+
+
+def test_the_same_key_at_another_destination_is_restored(database, monkeypatch):
+    restore_mod.restore()
+    monkeypatch.setenv("BACKUP_DESTINATION", OTHER_DESTINATION)
+    restore_mod.restore()
+    assert [dump for _, _, dump in database.pg_restores] == [b"PGDMP x", b"PGDMP y"]
+    assert database.destinations == [DESTINATION, OTHER_DESTINATION]
+    restore_mod.restore()  # and a re-run of that one is skipped
+    assert len(database.pg_restores) == 2
+
+
+def test_an_older_record_without_a_destination_does_not_skip(database):
+    # A record written before it held a destination: its table lacks the
+    # column, and its newest row has this key.
+    database.restores = [DUMP_KEY]
+    database.destinations = [None]
+    database.older_table = True
+    restore_mod.restore()
+    assert len(database.pg_restores) == 1
+    # The table gained the column, and this restore's row names its destination.
+    assert not database.older_table
+    assert database.destinations == [None, DESTINATION]
+    restore_mod.restore()
+    assert len(database.pg_restores) == 1
+
+
+def test_a_row_without_a_destination_does_not_skip(database):
+    # The column exists, but the newest row was written without one.
+    database.restores = [DUMP_KEY]
+    database.destinations = [None]
+    restore_mod.restore()
+    assert len(database.pg_restores) == 1
+
+
+def test_a_dump_holding_the_older_record_table_is_brought_forward(
+    database, monkeypatch
+):
+    database.dumped = ["litellm_db/2026-11-01T02-00-00Z.dump"]
+    database.dumped_destinations = [None]
+    database.dumped_older_table = True
+    restore_mod.restore()
+    assert not database.older_table
+    assert database.restores[-1] == DUMP_KEY
+    assert database.destinations[-1] == DESTINATION
+
+
+def test_the_same_bucket_on_another_s3_server_is_restored(database, monkeypatch):
+    # A bucket name says nothing about the server it is on: the record keeps
+    # the endpoint too, with no user info, query or credential.
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://s3.one.example")
+    restore_mod.restore()
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://user:pw@s3.two.example:9000/?x=1")
+    restore_mod.restore()
+    assert len(database.pg_restores) == 2
+    assert database.destinations == [
+        f"{DESTINATION} at https://s3.one.example",
+        f"{DESTINATION} at https://s3.two.example:9000",
+    ]
+
+
+AZURE_ACCOUNT_KEY = "c2VjcmV0LWFjY291bnQta2V5"
+
+
+def azure_connection(account: str, **extra: str) -> str:
+    fields = {
+        "DefaultEndpointsProtocol": "https",
+        "AccountName": account,
+        "AccountKey": AZURE_ACCOUNT_KEY,
+        **extra,
+    }
+    return ";".join(f"{k}={v}" for k, v in fields.items())
+
+
+def test_the_same_container_in_another_azure_account_is_restored(
+    database, fake_fs, monkeypatch
+):
+    monkeypatch.setenv("BACKUP_DESTINATION", "az://backups/llmoxie/")
+    monkeypatch.setenv("AZURE_STORAGE_CONNECTION_STRING", azure_connection("one"))
+    restore_mod.restore()
+    monkeypatch.setenv(
+        "AZURE_STORAGE_CONNECTION_STRING",
+        azure_connection(
+            "devstoreaccount1",
+            BlobEndpoint="http://offsite.example:10000/devstoreaccount1",
+        ),
+    )
+    restore_mod.restore()
+    assert len(database.pg_restores) == 2
+    assert database.destinations == [
+        "az://backups/llmoxie/ at https://one.blob.core.windows.net",
+        "az://backups/llmoxie/ at http://offsite.example:10000/devstoreaccount1",
+    ]
+    assert not any(AZURE_ACCOUNT_KEY in d for d in database.destinations)
+    assert not any(
+        AZURE_ACCOUNT_KEY in arg for argv, _, _ in database.psql for arg in argv
+    )
