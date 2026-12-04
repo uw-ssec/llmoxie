@@ -24,20 +24,45 @@ KUBE_VERSION = "1.35.0"
 
 # The CRD kinds the chart renders, which a cluster with the CloudNativePG
 # operator and the Barman Cloud plugin serves.
-API_VERSIONS: tuple[str, ...] = ()
+API_VERSIONS: tuple[str, ...] = ("postgresql.cnpg.io/v1/Cluster",)
 
 # The local and CI stacks: the chart generates its secrets and backs up nothing.
-LOCAL: dict = {}
+LOCAL: dict = {
+    "secrets": {"generate": True},
+}
 
 # A site: every Secret already exists, and backups go to an S3 bucket.
-PRODUCTION: dict = {}
+PRODUCTION: dict = {
+    "secrets": {"generate": False},
+    "postgres": {
+        "logins": {
+            "litellm": {"existingSecret": "site-db-litellm"},
+            "mlflow": {"existingSecret": "site-db-mlflow"},
+        },
+        "external": {"existingSecret": "site-postgres"},
+    },
+}
+
+# The site's own PostgreSQL server, over the local base.
+EXTERNAL_PG: dict = {
+    "postgres": {"mode": "external", "external": {"existingSecret": "site-postgres"}},
+}
 
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
+    pytest.param(EXTERNAL_PG, id="external-postgres"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
+
+
+# Every Secret the chart reads: (values path, values that make it required).
+# With generation off and `<path>` removed, the render must fail naming it.
+REQUIRED_SECRETS: list[tuple[str, dict]] = [
+    ("postgres.logins.litellm", {}),
+    ("postgres.external", {"postgres": {"mode": "external"}}),
+]
 
 
 def merge(base: dict, override: dict) -> dict:

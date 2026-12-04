@@ -163,6 +163,7 @@ jobs:
         run: |
           pixi run -e llmoxie kubectl get pods -A -o wide || true
           pixi run -e llmoxie kubectl get events -A --sort-by=.lastTimestamp || true
+          pixi run -e llmoxie kubectl -n llmoxie get clusters,backups -o yaml || true
           for pod in $(pixi run -e llmoxie kubectl -n llmoxie get pods -o name 2>/dev/null); do
             echo "::group::${pod}"
             pixi run -e llmoxie kubectl -n llmoxie logs "$pod" --all-containers --prefix --tail=500 || true

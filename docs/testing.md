@@ -35,7 +35,7 @@ touches the console or the stack, also run [the console's tests](#the-console)
 
 ```text
 tests/
-├── chart/             # the Helm chart's renders
+├── chart/             # the Helm chart's renders, and the scripts its Jobs run
 ├── cluster/           # the chart on a running cluster; skipped unless opted in
 ├── data/              # llmoxie.data: the request-log reader and session grouping
 ├── infrastructure/    # Pulumi programs, config, deploy helpers and CLI commands
@@ -46,7 +46,8 @@ tests/
 ```
 
 - `tests/chart/` renders the Helm chart in `charts/llmoxie` with `helm template`
-  (from the `llmoxie` environment) and checks the objects. It needs no cluster.
+  (from the `llmoxie` environment) and checks the objects, and runs the scripts
+  its Jobs carry against stubs instead of a server. It needs no cluster.
 - `tests/cluster/` runs against the release in whatever cluster `KUBECONFIG`
   names. Every test is skipped unless `LLMOXIE_CLUSTER_TESTS=1`. `k3s-test` sets
   it against the local k3d stack that `k3s-up` starts.
