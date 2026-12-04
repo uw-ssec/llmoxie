@@ -116,8 +116,9 @@ def test_redis_router_settings():
     }
     assert "router_settings" not in config(render(NO_REDIS))
     for values in ({}, EXTERNAL_REDIS):
-        assert "force_redis_hash_tag_grouping" not in (
-            config(render(values))["litellm_settings"]
+        assert (
+            "force_redis_hash_tag_grouping"
+            not in (config(render(values))["litellm_settings"])
         )
     grouped = merge(EXTERNAL_REDIS, {"redis": {"external": {"hashTagGrouping": True}}})
     cfg = config(render(grouped))
@@ -262,7 +263,9 @@ def test_pdb_only_with_more_than_one_replica():
 
 def test_pods_roll_when_the_config_changes():  # checksum/config differs between two model maps
     def checksum(models: dict) -> str:
-        deployment = find(render({"litellm": {"models": models}}), "Deployment", "litellm")
+        deployment = find(
+            render({"litellm": {"models": models}}), "Deployment", "litellm"
+        )
         return deployment["spec"]["template"]["metadata"]["annotations"][
             "checksum/config"
         ]

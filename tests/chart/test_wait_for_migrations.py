@@ -151,7 +151,9 @@ def test_it_waits_until_the_job_has_applied_every_migration(
     assert PASSWORD not in out.out + out.err
 
 
-def test_it_gives_up_naming_what_is_missing(script, ledger, monkeypatch, capsys) -> None:
+def test_it_gives_up_naming_what_is_missing(
+    script, ledger, monkeypatch, capsys
+) -> None:
     monkeypatch.setenv("WAIT_SECONDS", "0")
     ledger.outcomes = [["20250326162113_baseline"]]
     assert script.main() == 1

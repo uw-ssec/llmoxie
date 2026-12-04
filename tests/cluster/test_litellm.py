@@ -50,7 +50,9 @@ def test_migrations_ran_in_one_job(kube: Kube, fullname: str, litellm: str) -> N
     kube.wait_job(name)
     assert kube.json("get", "job", name)["status"]["succeeded"] == 1
     # The replicas never migrated themselves.
-    selector = f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"
+    selector = (
+        f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"
+    )
     for pod in kube.json("get", "pods", "-l", selector)["items"]:
         log = kube.run("logs", pod["metadata"]["name"], "-c", "litellm", "--tail=-1")
         assert "migrate deploy" not in log, pod["metadata"]["name"]
@@ -95,8 +97,12 @@ def test_litellm_holds_a_redis_connection(
 ) -> None:
     if values["redis"]["mode"] == "disabled":
         pytest.skip("redis.mode is disabled")
-    selector = f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"
-    ips = {p["status"]["podIP"] for p in kube.json("get", "pods", "-l", selector)["items"]}
+    selector = (
+        f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"
+    )
+    ips = {
+        p["status"]["podIP"] for p in kube.json("get", "pods", "-l", selector)["items"]
+    }
     # Every other client Redis sees; the probe's own connection is left out.
     clients = json.loads(kube.exec_python(litellm, REDIS_CLIENTS))
     holding = {addr.rsplit(":", 1)[0] for addr in clients} & ips
