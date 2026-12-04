@@ -504,11 +504,13 @@ NAME_AT_942D497 = {
 
 
 def litellm_restore(database: str = "litellm", replicas: int = 0) -> dict:
-    """A restore requested as the runbook's first upgrade does it."""
+    """A restore requested as the runbook's first upgrade does it, with MLflow
+    stopped for a restore of its database."""
     return merge(
         BACKUP_S3,
         {
             "litellm": {"replicas": replicas},
+            "mlflow": {"replicas": 0 if database == "mlflow" else 1},
             "backup": {
                 "pgDump": {
                     "restore": {

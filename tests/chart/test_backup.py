@@ -43,11 +43,15 @@ def restore_jobs(docs: list[dict]) -> list[dict]:
 
 
 def restore(**restore_values) -> dict:
-    """A restore request, with LiteLLM stopped as a restore of its database needs."""
+    """A restore request, with LiteLLM stopped as a restore of its database
+    needs, and MLflow too for a restore of MLflow's."""
     return merge(
         BACKUP_S3,
         {
             "litellm": {"replicas": 0},
+            "mlflow": {
+                "replicas": 0 if restore_values.get("database") == "mlflow" else 1
+            },
             "backup": {"pgDump": {"restore": {"enabled": True, **restore_values}}},
         },
     )

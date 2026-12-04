@@ -5,8 +5,11 @@ from __future__ import annotations
 
 from base64 import b64decode
 
+import pytest
+
 from .helm import (
     AZURE_STORAGE,
+    BACKUP_S3,
     EXTERNAL_PG,
     PRODUCTION,
     S3_STORAGE,
@@ -14,6 +17,7 @@ from .helm import (
     find,
     merge,
     render,
+    render_error,
 )
 
 # The site's own S3-compatible server, not AWS itself.
@@ -242,3 +246,62 @@ def test_mlflow_does_not_change_the_migration_job_name():
     assert migrations_job_name(render()) == migrations_job_name(
         render({"mlflow": {"experimentName": "other"}})
     )
+
+
+# --- Stopping MLflow, as a restore of its database needs ------------------------------
+
+
+def mlflow_restore(replicas: int) -> dict:
+    """A restore of MLflow's database requested, with MLflow at `replicas`."""
+    return merge(
+        BACKUP_S3,
+        {
+            "mlflow": {"replicas": replicas},
+            "backup": {
+                "pgDump": {
+                    "restore": {
+                        "enabled": True,
+                        "database": "mlflow",
+                        "dumpKey": "mlflow_db/2026-12-01T02-00-00Z.dump",
+                    }
+                }
+            },
+        },
+    )
+
+
+def test_zero_replicas_stops_mlflow_and_changes_nothing_else():
+    running = render(base=PRODUCTION)
+    stopped = render({"mlflow": {"replicas": 0}}, base=PRODUCTION)
+    assert find(stopped, "Deployment", "mlflow")["spec"]["replicas"] == 0
+    # Everything else, the Service and LiteLLM's MLFLOW_* variables included,
+    # is as it is with MLflow running.
+    find(stopped, "Deployment", "mlflow")["spec"]["replicas"] = 1
+    assert stopped == running
+    assert find(stopped, "Service", "mlflow")
+    assert env_of(litellm(stopped))["MLFLOW_TRACKING_URI"] == (
+        "http://llmoxie-mlflow:8080"
+    )
+
+
+@pytest.mark.parametrize("replicas", [2, -1, "1"])
+def test_mlflow_is_one_replica_or_stopped(replicas):
+    # MLflow stays a single replica in this stage.
+    assert "replicas" in render_error({"mlflow": {"replicas": replicas}})
+
+
+def test_restoring_mlflows_database_while_it_runs_is_refused():
+    err = render_error(mlflow_restore(replicas=1))
+    assert "backup.pgDump.restore.database" in err and "mlflow.replicas" in err
+
+
+def test_a_restore_of_mlflows_database_with_mlflow_stopped_leaves_litellm_alone():
+    plain = render(BACKUP_S3)
+    docs = render(mlflow_restore(replicas=0))
+    assert any(
+        d["kind"] == "Job"
+        and d["metadata"]["name"].startswith("llmoxie-pgdump-restore-")
+        for d in docs
+    )
+    assert migrations_job_name(docs) == migrations_job_name(plain)
+    assert find(docs, "Deployment", "litellm") == find(plain, "Deployment", "litellm")

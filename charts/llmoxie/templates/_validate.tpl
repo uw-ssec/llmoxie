@@ -101,6 +101,9 @@ and a recovered Cluster never archives into the archive it recovers from.
 {{- if and (include "llmoxie.backup.restoringLitellm" .) (gt (int .Values.litellm.replicas) 0) }}
 {{- fail (printf "backup.pgDump.restore.database is litellm and litellm.replicas is %v: stop LiteLLM while its database is restored. Set litellm.replicas=0 with the restore; then, once the restore Job has run, turn backup.pgDump.restore.enabled off and set litellm.replicas back in a second upgrade, which migrates the restored database before LiteLLM starts on it" .Values.litellm.replicas) }}
 {{- end }}
+{{- if and (eq (toString $restore.database) "mlflow") (gt (int .Values.mlflow.replicas) 0) }}
+{{- fail (printf "backup.pgDump.restore.database is mlflow and mlflow.replicas is %v: stop MLflow while its database is restored. Set mlflow.replicas=0 with the restore; then, once the restore Job has run, turn backup.pgDump.restore.enabled off and set mlflow.replicas back to 1 in a second upgrade" .Values.mlflow.replicas) }}
+{{- end }}
 {{- end }}
 {{- $recovery := .Values.postgres.bundled.recovery }}
 {{- if and $recovery.enabled (eq (toString .Values.postgres.mode) "bundled") }}
