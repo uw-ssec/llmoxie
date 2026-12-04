@@ -158,11 +158,21 @@ jobs:
       - name: Run the cluster suite
         run: pixi run -e llmoxie k3s-test --tb=short --color=yes
 
+      # Each drill deletes and rebuilds the llmoxie cluster from the backups in
+      # llmoxie-offsite and leaves the rebuilt cluster running; the pg_dump
+      # drill starts from the one the point-in-time drill recovered.
+      - name: Drill a point-in-time restore
+        run: pixi run -e llmoxie k3s-drill-pitr --tb=short --color=yes
+
+      - name: Drill a pg_dump restore
+        run: pixi run -e llmoxie k3s-drill-pgdump --tb=short --color=yes
+
       - name: Show the cluster's state
         if: failure()
         run: |
           pixi run -e llmoxie kubectl get pods -A -o wide || true
           pixi run -e llmoxie kubectl get events -A --sort-by=.lastTimestamp || true
+          pixi run -e llmoxie kubectl -n llmoxie get clusters,backups -o yaml || true
           for pod in $(pixi run -e llmoxie kubectl -n llmoxie get pods -o name 2>/dev/null); do
             echo "::group::${pod}"
             pixi run -e llmoxie kubectl -n llmoxie logs "$pod" --all-containers --prefix --tail=500 || true

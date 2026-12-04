@@ -13,7 +13,8 @@ import httpx
 import pytest
 
 from .conftest import Kube, Store
-from .test_backup import _bucket, _pg_dump_on
+from .backups import bucket as _bucket
+from .backups import pg_dump_on as _pg_dump_on
 from .test_postgres import setup_job
 
 # The site's server is PostgreSQL 16; Debian's layout in the backup image.
