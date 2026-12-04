@@ -34,6 +34,22 @@ Nothing creates a bucket unless a consumer does: each consumer runs
 {{- end }}
 
 {{/*
+The variables a consumer's SDK reads to reach the store. S3:
+AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION, and
+AWS_ENDPOINT_URL only with an endpoint (the bundled store always has one; AWS
+itself has none). Azure Blob: AZURE_STORAGE_CONNECTION_STRING. For every pod
+but LiteLLM's, where these S3 names belong to the model providers (Bedrock
+reads them): it uses llmoxie.objectStorage.loggerEnv.
+*/}}
+{{- define "llmoxie.objectStorage.env" -}}
+{{- include "llmoxie.objectStorage.envAs" (list . (dict
+    "accessKey" "AWS_ACCESS_KEY_ID"
+    "secretKey" "AWS_SECRET_ACCESS_KEY"
+    "region" "AWS_DEFAULT_REGION"
+    "endpoint" "AWS_ENDPOINT_URL")) | trim -}}
+{{- end }}
+
+{{/*
 The same settings under the request logger's own names (adl_logger.py), so the
 LiteLLM container's standard AWS variables stay free for its model providers
 (litellm.envFromSecrets). S3: LLMOXIE_LOG_ACCESS_KEY_ID
@@ -91,4 +107,38 @@ starts with a newline: pipe it through trim.
   value: {{ $endpoint | quote }}
 {{- end }}
 {{- end }}
+{{- end }}
+
+{{/*
+An init container that creates a bucket (an Azure Blob container) if it is
+missing, and leaves an existing one alone. Call with
+(list $ "<bucket>" <image block>), where <bucket> is the bucket's name, such as
+.Values.objectStorage.buckets.mlflow; it runs files/ensure_bucket.py in the
+consumer's own image, which needs Python with boto3 (S3) or
+azure-storage-blob (Azure Blob). The pod needs the volume `scripts` (the
+<fullname>-scripts ConfigMap).
+*/}}
+{{- define "llmoxie.objectStorage.ensureInit" -}}
+{{- $root := index . 0 -}}
+{{- $image := index . 2 -}}
+- name: ensure-bucket
+  image: {{ include "llmoxie.image" $image }}
+  imagePullPolicy: {{ $image.pullPolicy }}
+  command: [python, /opt/llmoxie/ensure_bucket.py]
+  env:
+    - name: STORAGE_PROTOCOL
+      value: {{ include "llmoxie.objectStorage.protocol" $root }}
+    - name: BUCKET
+      value: {{ index . 1 | quote }}
+    {{- include "llmoxie.objectStorage.env" $root | nindent 4 }}
+  volumeMounts:
+    - name: scripts
+      mountPath: /opt/llmoxie
+      readOnly: true
+  securityContext:
+    {{- include "llmoxie.containerSecurityContext" $root | nindent 4 }}
+    readOnlyRootFilesystem: true
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
 {{- end }}

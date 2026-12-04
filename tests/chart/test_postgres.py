@@ -182,6 +182,27 @@ def test_service_env_and_url_use_the_services_own_login(probe):
 # --- The setup Job -----------------------------------------------------------------
 
 
+def test_setup_job_covers_only_enabled_services():
+    assert env_of(setup_job(render())["containers"][0])["SERVICES"] == "litellm mlflow"
+    env = env_of(setup_job(render({"mlflow": {"enabled": False}}))["containers"][0])
+    assert env["SERVICES"] == "litellm"
+    assert not [var for var in env if "MLFLOW" in var]
+
+
+def test_setup_job_creates_each_services_login():
+    env = env_of(setup_job(render())["containers"][0])
+    assert env["CREATE_LOGINS"] == "true"
+    for service in ("litellm", "mlflow"):
+        s = service.upper()
+        secret = f"llmoxie-db-{service}"
+        assert env[f"LOGIN_{s}_SECRET"] == secret
+        for key in ("username", "password"):
+            assert env[f"LOGIN_{s}_{key.upper()}"]["secretKeyRef"] == {
+                "name": secret,
+                "key": key,
+            }
+
+
 def test_shared_login(probe):
     shared = merge(EXTERNAL_PG, {"postgres": {"external": {"sharedLogin": True}}})
     docs = render(shared)
@@ -220,9 +241,26 @@ def test_setup_job_off_requires_every_login_secret():
     ]
 
 
+def test_database_names_are_values(probe):
+    named = {"postgres": {"databases": {"litellm": "llm"}}}
+    env = env_of(setup_job(render(named))["containers"][0])
+    assert env["DB_LITELLM_NAME"] == "llm"
+    assert env["DB_MLFLOW_NAME"] == "mlflow_db"
+    service_env, url, _ = probe(named)
+    assert service_env["PGDATABASE"] == "llm"
+    assert "/llm?" in url
+
+
 def test_a_database_name_that_breaks_a_url_is_refused():
     err = render_error({"postgres": {"databases": {"litellm": "llm/db"}}})
     assert "postgres.databases.litellm" in err
+
+
+def test_setup_job_name_changes_with_its_spec():
+    name = find(render(), "Job", "postgres-setup")["metadata"]["name"]
+    other = {"postgres": {"databases": {"mlflow": "tracking"}}}
+    assert find(render(other), "Job", "postgres-setup")["metadata"]["name"] != name
+    assert find(render(), "Job", "postgres-setup")["metadata"]["name"] == name
 
 
 def test_setup_job_runs_as_a_fixed_non_root_user():

@@ -25,6 +25,9 @@ The services with a database in this release, as a YAML list; read it with
 */}}
 {{- define "llmoxie.postgres.services" -}}
 {{- $services := list "litellm" -}}
+{{- if .Values.mlflow.enabled -}}
+{{- $services = append $services "mlflow" -}}
+{{- end -}}
 {{- toYaml $services -}}
 {{- end }}
 
