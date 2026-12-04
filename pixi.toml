@@ -143,7 +143,7 @@ install-k3d = { cmd = "bash scripts/k3s/install_k3d.sh", description = "Install 
 # Lint with each CI values file, then render each with the API versions the
 # render tests pass (helm lint takes none, so it cannot see the CRDs and reports
 # a refusal only at INFO); a refusal fails the render. Not part of verify or CI.
-chart-lint = { cmd = "helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml > /dev/null", description = "Lint and render the llmoxie Helm chart with each CI values file" }
+chart-lint = { cmd = "helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml -a postgresql.cnpg.io/v1/Cluster > /dev/null", description = "Lint and render the llmoxie Helm chart with each CI values file" }
 # The local stack (scripts/k3s/up.sh): clusters llmoxie and llmoxie-offsite,
 # the registry k3d-llmoxie-registry and the Docker network llmoxie-local.
 k3s-up = { cmd = "bash scripts/k3s/up.sh", depends-on = [

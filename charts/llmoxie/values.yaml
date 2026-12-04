@@ -6,3 +6,50 @@
 
 nameOverride: ""
 fullnameOverride: ""
+
+secrets:
+  # Generate the Secrets no `existingSecret` names. Local and CI stacks only: a
+  # generated key exists nowhere else, so losing the cluster loses it. A
+  # renderer without cluster access (helm template piped to kubectl apply,
+  # Argo CD) cannot read the keys already there and makes new ones on every
+  # render, the LiteLLM salt key included, so keep this off there.
+  generate: false
+
+postgres:
+  # Uninstalling the release, or changing mode, leaves the bundled Cluster and
+  # its volumes in place: kubectl delete cluster <fullname>-postgres removes them.
+  mode: bundled # bundled | external
+  databases:
+    litellm: litellm_db
+    mlflow: mlflow_db
+    keycloak: keycloak_db
+    console: console_db
+    knowledgeHub: okf_hub
+  # Each a Secret with keys `username` and `password`. A changed Secret does not
+  # re-run the setup Job: delete the Job, then upgrade.
+  logins:
+    litellm: { existingSecret: "" }
+    mlflow: { existingSecret: "" }
+  setupJob:
+    enabled: true
+  bundled:
+    instances: 3
+    imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie@sha256:1c5cf41945f978ab5d0147b48f73f5b39baa06c6c7e369726a25645c69db834f
+    storage: { size: 20Gi, storageClass: "" }
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: "2", memory: 2Gi }
+  external:
+    # Keys: host, port, username, password, sslmode, and optionally ca.crt.
+    existingSecret: ""
+    # true: mount ca.crt and verify against it.
+    caBundle: false
+    # true: every service uses the admin login.
+    sharedLogin: false
+
+backup:
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-backup
+    tag: main
+    digest: ""
+    pullPolicy: IfNotPresent

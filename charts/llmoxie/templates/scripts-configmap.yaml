@@ -1,0 +1,9 @@
+{{- /* The chart's scripts (files/), mounted at /opt/llmoxie by the pods that run them. */ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-scripts
+  labels:
+    {{- include "llmoxie.labels" (list $ "scripts") | nindent 4 }}
+data:
+  {{- (.Files.Glob "files/*").AsConfig | nindent 2 }}
