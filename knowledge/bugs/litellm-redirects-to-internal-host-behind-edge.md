@@ -3,11 +3,9 @@ type: Bug
 title: "LiteLLM's own redirects pointed at its internal address behind the edge"
 description: "Starlette builds trailing-slash redirects from Host, which the edge sets to LiteLLM's internal FQDN, so PROXY_BASE_URL alone left /ui and the SSO start on an Azure 404 until fork #13."
 tags: [litellm, edge, traefik, sso]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T01:52:25Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:48:41Z" }
 status: stable
-code_refs:
-  - "docker/dockerfiles/litellm.dockerfile"
-  - "src/llmoxie/infrastructure/resources/traefik.py"
+code_refs: [docker/dockerfiles/litellm.dockerfile, src/llmoxie/infrastructure/resources/traefik.py]
 ---
 
 **Status at 2026-11-15:** fixed in the LiteLLM fork (uw-ssec/llmoxie-litellm#13), pinned in `docker/dockerfiles/litellm.dockerfile` and deployed to dev.
@@ -22,7 +20,7 @@ It surfaced on dev once `AUTO_REDIRECT_UI_LOGIN_TO_SSO=true` was set, because th
 
 MLflow sits behind the edge the same way and has not been checked for this, since MLflow is off in dev.
 
-**Sources:** uw-ssec/llmoxie-litellm#13; LiteLLM revision logs on dev; `.agents/rules/infrastructure.md` (edge section)
+**Sources:** uw-ssec/llmoxie-litellm#13; LiteLLM revision logs on dev; `.agents/rules/infrastructure-traefik.md` (edge section)
 
 # Related Concepts
 - [LiteLLM is pinned by version and digest, and upgrades across migrations are one-way](../decisions/litellm-image-digest-pin-and-one-way-upgrade.md): The fix ships in the pinned fork build

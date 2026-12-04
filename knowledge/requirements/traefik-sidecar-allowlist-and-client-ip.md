@@ -3,7 +3,7 @@ type: Requirement
 title: Path-level access control uses a Traefik edge (or sidecar) with an allowlist
 description: "A standalone Traefik edge (or the older sidecar) enforces path allowlists because Container Apps restricts by IP per app; the edge requires an explicit trusted peer range, observed on ISS, and other environments are unproven."
 tags: [traefik, litellm, security, container-apps]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-02T18:50:07Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:48:42Z" }
 status: stable
 code_refs: [src/llmoxie/infrastructure/resources/traefik.py, src/llmoxie/infrastructure/resources/helpers.py, src/llmoxie/infrastructure/resources/container_apps.py, tests/infrastructure/test_litellm_proxy.py, tests/infrastructure/test_edge_config.py, tests/infrastructure/test_edge_routing.py, tests/infrastructure/test_edge_app.py, tests/infrastructure/test_edge_program.py]
 stale_after: 2027-05-01
@@ -15,7 +15,7 @@ sources:
   - resource: "https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers"
 ---
 
-**Status at dd91796, updated for the edge:** the sidecar (#217, closing #214) is implemented and off by default. The standalone Traefik edge (`edge.enabled`, branch keycloak-service) replaces it when on; `edge.enabled` with `litellm.proxy.enabled: true` is refused. The sidecar stays for stacks that have not moved and is removed in a follow-up once every stack has. No live Container Apps test has run for either. `.agents/rules/infrastructure.md` and the README cover how it works; this concept covers why, and what is unproven.
+**Status at dd91796, updated for the edge:** the sidecar (#217, closing #214) is implemented and off by default. The standalone Traefik edge (`edge.enabled`, branch keycloak-service) replaces it when on; `edge.enabled` with `litellm.proxy.enabled: true` is refused. The sidecar stays for stacks that have not moved and is removed in a follow-up once every stack has. No live Container Apps test has run for either. `.agents/rules/infrastructure-traefik.md` and the README cover how it works; this concept covers why, and what is unproven.
 
 LiteLLM serves `/v1/*` and its admin surface on one port, and Container Apps ingress restricts by IP only, per app. A separate gateway, Front Door or Application Gateway was rejected because the platform FQDN would still reach the app and skip their rules. The edge closes that bypass differently: LiteLLM and MLflow move to internal ingress, so their platform FQDNs stop answering from the internet and every request passes through Traefik, which routes by hostname. Traefik sends the backend its internal FQDN as `Host` (`passHostHeader: false`) because the environment's internal Envoy routes by `Host`. A request with no `Host` gets 400 (HTTP/1.1, rejected before routing) or 404 (HTTP/1.0); unknown hosts get 404.
 

@@ -3,7 +3,7 @@ type: Decision
 title: Keycloak is the identity provider
 description: "Keycloak, with its realm applied from the YAML by keycloak-config-cli, replaces the Entra External ID plan; keycloak_db rides the Postgres point-in-time backups."
 tags: [keycloak, identity, auth, infra]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-11-16T16:01:02Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:48:36Z" }
 status: stable
 governance: constraint
 code_refs: [src/llmoxie/infrastructure/resources/keycloak.py, src/llmoxie/infrastructure/resources/keycloak_realm.py, docker/dockerfiles/keycloak.dockerfile]
@@ -36,7 +36,7 @@ Run Keycloak 26.5.5 (optimized, `--cache=local`, one replica) as a Container App
 - Keycloak and the login apps are internal-ingress apps reachable from inside the environment without passing Traefik, the same open trust-boundary decision as stage 1.
 - Verified only locally with real containers over plain HTTP; TLS on internal FQDNs, Envoy peers and the hostname move are unverified until staging.
 
-See `.agents/rules/infrastructure.md`, "Keycloak and the logins".
+See `.agents/rules/infrastructure-keycloak.md`, "Keycloak and the logins".
 
 ## Update 2026-11-16: the console's client
 
