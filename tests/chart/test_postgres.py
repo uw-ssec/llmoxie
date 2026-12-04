@@ -75,6 +75,13 @@ def test_bundled_cluster():
     )
 
 
+def test_the_bundled_cluster_outlives_the_release():
+    # Uninstalling, or switching postgres.mode, must not take the database
+    # and its volumes with it, as it does not take the object store's.
+    c = find(render(), "Cluster", "postgres")
+    assert c["metadata"]["annotations"]["helm.sh/resource-policy"] == "keep"
+
+
 def test_bundled_cluster_sets_its_own_resources():
     # The workload-rule test cannot see the pods the operator makes, so the
     # Cluster carries requests and limits itself.

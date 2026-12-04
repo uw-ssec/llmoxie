@@ -3,6 +3,9 @@ Bundled PostgreSQL: a CloudNativePG Cluster, served at <fullname>-postgres-rw.
 bootstrap.initdb stays at the operator's defaults; the setup Job creates the
 services' databases and logins, as it does on a site's own server. The
 operator's superuser Secret, <fullname>-postgres-superuser, is the Job's login.
+Helm keeps the Cluster, and so its volumes, when the release is uninstalled or
+postgres.mode moves away from bundled; a re-install adopts it. Delete it with
+kubectl delete cluster <fullname>-postgres when the data is no longer wanted.
 */ -}}
 {{- if eq (toString .Values.postgres.mode) "bundled" }}
 {{- $bundled := .Values.postgres.bundled }}
@@ -12,6 +15,8 @@ metadata:
   name: {{ include "llmoxie.fullname" . }}-postgres
   labels:
     {{- include "llmoxie.labels" (list $ "postgres") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
 spec:
   instances: {{ $bundled.instances }}
   imageName: {{ $bundled.imageName | quote }}

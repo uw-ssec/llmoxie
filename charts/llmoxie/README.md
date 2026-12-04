@@ -18,6 +18,11 @@ With `postgres.mode: external`, none of CloudNativePG, the Barman Cloud plugin
 or cert-manager is needed: the chart backs up a site's own PostgreSQL with
 `pg_dump` only.
 
+Uninstalling the release, or changing `postgres.mode`, leaves the bundled
+CloudNativePG Cluster and its volumes in place, as it leaves the bundled object
+store's; installing the release again adopts the Cluster. Delete it with
+`kubectl delete cluster <fullname>-postgres` when the data is no longer wanted.
+
 The k3d stack that proves the chart runs k3s `rancher/k3s:v1.35.5-k3s1` with
 Helm 4.3 and pulls its images through
 `docker.io/library/registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373`.

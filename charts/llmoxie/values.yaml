@@ -54,6 +54,8 @@ mlflow:
     limits: { cpu: "1", memory: 1Gi }
 
 postgres:
+  # Uninstalling the release, or changing mode, leaves the bundled Cluster and
+  # its volumes in place: kubectl delete cluster <fullname>-postgres removes them.
   mode: bundled # bundled | external
   databases:
     litellm: litellm_db
