@@ -3,7 +3,7 @@ type: Fact
 title: "A litellm_db restore brings back virtual keys under any keys, but stored models need the old salt key"
 description: "The stage 1 chart's CI drills rebuild the cluster and bring LiteLLM back by point-in-time recovery and by pg_dump with no hand-edited password; as in November, stored models need the old salt key, virtual keys return under any keys, and pg_dump and server majors must match."
 tags: [restore, backup, litellm, postgres, helm]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T07:44:32Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T17:53:43Z" }
 status: stable
 code_refs: ["charts/llmoxie/**", "scripts/k3s/**", "tests/cluster/drills/**"]
 ---
@@ -21,7 +21,7 @@ This concept holds two sets of drills: the November prototype's, and the two dri
 What they showed:
 
 - **No password is edited by hand.** The rebuilt cluster generates new login Secrets. Recovery brings back the `litellm` and `mlflow` roles with their old password verifiers, and the setup Job, logged in as the operator's new superuser, runs `ALTER ROLE ... PASSWORD` from the current Secrets on every run, so the restored roles take the new passwords and LiteLLM connects.
-- **The migration Job and the ledger pass after both restores.** After point-in-time recovery the new migration Job ran against a complete `_prisma_migrations` and finished. After the dump restore, `pg_restore --clean --if-exists` replaced the freshly migrated database, ledger included, with the dump's; with the same image the replicas' `wait-for-migrations` passed at once. Neither needed a rerun or a ledger fix.
+- **The migration Job and the ledger pass after both restores.** After point-in-time recovery the new migration Job ran against a complete `_prisma_migrations` and finished. After the dump restore, the restore Job replaced the freshly migrated database, ledger included, with the dump's; with the same image the replicas' `wait-for-migrations` passed at once. Since codex's fourth review (item C7, 2026-12-04) the drill first gives the rebuilt database a table the dump lacks, with a foreign key to `LiteLLM_VerificationToken`, and asserts it is gone after the restore, before the migration Job runs and the old key chats again (CI run 47388720907, commit `987f1b0`). Under the earlier `pg_restore --clean` that table made the restore fail half-way (seen on scratch PostgreSQL 16 and 17). Neither needed a rerun or a ledger fix.
 - **The immediate base backup completes under the new server name**, `ContinuousArchiving` becomes True, and `<fullname>-postgres-r<n>/base/` holds objects off-site.
 - **The stored model's credential decrypts only because the salt key was carried over.** Both drills save the keys Secret before the disaster and supply it as `litellm.keys.existingSecret` to the rebuild; with it the old virtual key works on both the config-file model and `db-mock`. This agrees with the November result below.
 - Neither drill needed a chart change.
@@ -54,7 +54,7 @@ Inferred, not tested: the Azure deployment runs the same backup image against Po
 
 ## Not tested
 
-Restoring `mlflow_db`, restoring into a database that LiteLLM is still connected to, a dump from PostgreSQL 16 restored into 17, rotating the master key on a running install that has a salt key, and either chart drill on arm64 or against Azure Blob.
+Restoring `mlflow_db` through the chart (the restore script has restored MLflow 3.6's schema on scratch PostgreSQL 16 and 17), restoring into a database that LiteLLM is still connected to, a dump from PostgreSQL 16 restored into 17 through the chart (done only on a scratch PostgreSQL 17 with a test schema), rotating the master key on a running install that has a salt key, and either chart drill on arm64 or against Azure Blob.
 
 **Sources:** issue #236; docs/superpowers/specs/2026-11-12-llmoxie-helm-chart-design.md (branch `llmoxie-helm`); docs/superpowers/plans/2026-12-03-llmoxie-helm-chart-stage-1-core.md (Task 14); commit 6c52c0b; CI run 47287753716; tests/cluster/drills/; charts/llmoxie/values.yaml
 
