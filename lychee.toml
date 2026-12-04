@@ -1,5 +1,7 @@
 # External link check (check-links.yml). The docs build checks internal
-# cross-references, so lychee only follows web URLs.
+# cross-references in the pages under docs/, so lychee only follows web URLs.
+# Neither checks repo-relative links inside a README that a page pulls in
+# through a snippet, so those READMEs use full URLs.
 scheme = ["https", "http"]
 
 # Generated environments, caches and build output, and the local Claude Code
