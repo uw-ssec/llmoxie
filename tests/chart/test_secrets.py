@@ -59,6 +59,27 @@ def test_an_existing_secret_is_never_rendered():
     assert not [d for d in render(base=PRODUCTION) if d["kind"] == "Secret"]
 
 
+@pytest.mark.parametrize(
+    "release,values,prefix",
+    [
+        ("prod", {}, "prod"),
+        ("prod", {"fullnameOverride": "site-llm"}, "site-llm"),
+    ],
+)
+def test_generated_secret_names_follow_the_release(release, values, prefix):
+    secrets = [d for d in render(values, release=release) if d["kind"] == "Secret"]
+    assert [s["metadata"]["name"] for s in secrets] == [
+        f"{prefix}-{suffix}"
+        for suffix in (
+            "litellm-keys",
+            "db-litellm",
+            "db-mlflow",
+            "redis",
+            "object-storage",
+        )
+    ]
+
+
 def test_an_existing_secret_wins_when_generation_is_on():
     docs = render({"litellm": {"keys": {"existingSecret": "site-litellm-keys"}}})
     names = [d["metadata"]["name"] for d in docs if d["kind"] == "Secret"]

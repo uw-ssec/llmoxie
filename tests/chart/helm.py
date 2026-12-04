@@ -110,6 +110,7 @@ POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
 REQUIRED_SECRETS: list[tuple[str, dict]] = [
     ("litellm.keys", {}),
     ("postgres.logins.litellm", {}),
+    ("postgres.logins.mlflow", {}),
     ("postgres.external", {"postgres": {"mode": "external"}}),
     ("redis.bundled", {}),
     (
