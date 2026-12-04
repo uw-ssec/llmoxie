@@ -9,6 +9,8 @@ on:
       - "services/console/**"
       - "scripts/backup_postgres.py"
       - "scripts/restore_postgres.py"
+      - "src/llmoxie/infrastructure/resources/adl_logger.py"
+      - "src/llmoxie/infrastructure/resources/spend_logger.py"
       - ".github/workflows/build-services.yml"
   release:
     types: [published]
@@ -36,7 +38,7 @@ jobs:
           - name: litellm
             dockerfile: litellm.dockerfile
             file: ./docker/dockerfiles/litellm.dockerfile
-            context: ./docker
+            context: .
             platforms: linux/amd64
           - name: backup
             dockerfile: backup.dockerfile

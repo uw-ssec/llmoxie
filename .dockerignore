@@ -1,0 +1,15 @@
+# Build context for the images built from the repository root (backup,
+# keycloak, litellm). Their Dockerfiles copy only named files.
+.git
+.pixi
+node_modules
+**/node_modules
+site
+.kube
+**/__pycache__
+# Secrets and deployment config never enter a build context. No Dockerfile
+# needs a tracked *.example file, so none is let back in.
+**/.env
+**/.env.*
+**/llmoxie-config*.yaml
+**/llmaven-config*.yaml

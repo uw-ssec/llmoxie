@@ -304,6 +304,8 @@ This section covers the four core services. The other twelve are described in
 - Two checks fail the build: one if the base image is not the fork, and one if
   `mlflow` and LiteLLM's proxy do not import together. The image holds no
   config.
+- Also copied in: `adl_logger.py` and `spend_logger.py`, at `/app/llmoxie/`, for
+  the Helm chart, so compose builds the image from the repository root.
 
 **Features**:
 

@@ -25,3 +25,8 @@ RUN python -c "import litellm.proxy.management_endpoints.ui_sso as m; assert not
 # `timeout` (busybox in the fork image) fails the build on a hang instead of
 # stalling CI.
 RUN timeout 600 python -c "import mlflow, litellm.proxy.proxy_server"
+
+# The request and spend loggers. LiteLLM loads callback modules only from its
+# config file's directory, so the chart mounts config.yaml in /app/llmoxie/.
+# The Container Apps program still mounts its own copy beside its config.
+COPY src/llmoxie/infrastructure/resources/adl_logger.py src/llmoxie/infrastructure/resources/spend_logger.py /app/llmoxie/

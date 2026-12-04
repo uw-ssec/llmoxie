@@ -112,8 +112,9 @@ suite against the running stack. `pixi run -e llmoxie clean` runs
 - `.github/workflows/build-services.yml` builds the mlflow, litellm, backup,
   keycloak and console images and pushes them to GHCR on pushes to `main` that
   touch `docker/**`, `services/console/**`, `scripts/backup_postgres.py`,
-  `scripts/restore_postgres.py` or the workflow file itself, on published
-  releases, and on manual runs.
+  `scripts/restore_postgres.py`, the two request loggers in
+  `src/llmoxie/infrastructure/resources/` or the workflow file itself, on
+  published releases, and on manual runs.
 - `deploy` and `destroy` change real cloud resources. Even `deploy --preview`
   can create the resource group and Pulumi state storage first, so get explicit
   human approval before running any of them.
