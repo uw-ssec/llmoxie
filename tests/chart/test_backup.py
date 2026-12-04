@@ -345,6 +345,29 @@ def test_pg_dump_without_an_endpoint_sets_none():
     assert env["AWS_DEFAULT_REGION"] == "us-east-1"
 
 
+CHECKSUM_SETTINGS = {
+    "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
+    "AWS_RESPONSE_CHECKSUM_VALIDATION": "when_required",
+}
+
+
+def test_dump_and_restore_pods_get_the_sidecars_checksum_settings():
+    # pg_dump and restore must behave against an S3-compatible store as the
+    # continuous-backup sidecar does.
+    docs = render(merge(EXTERNAL_PG, BACKUP_ALL))
+    assert restore_jobs(docs)
+    for doc in (find(docs, "CronJob", "pgdump-litellm"), *restore_jobs(docs)):
+        env = env_of(container(doc))
+        assert {k: env.get(k) for k in CHECKSUM_SETTINGS} == CHECKSUM_SETTINGS
+    # AWS itself gets none.
+    env = env_of(
+        container(
+            find(render({**EXTERNAL_PG, **backup_to()}), "CronJob", "pgdump-litellm")
+        )
+    )
+    assert not set(env) & set(CHECKSUM_SETTINGS)
+
+
 def test_the_rule_test_sees_the_backup_pods():
     names = [name for name, _ in pod_specs(render(BACKUP_ALL))]
     assert "pgdump-litellm" in names and "pgdump-mlflow" in names

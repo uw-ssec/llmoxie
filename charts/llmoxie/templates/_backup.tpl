@@ -72,8 +72,9 @@ az://<container>/. Each dump goes under <database>/.
 {{/*
 The variables the backup scripts read to reach the destination, in the shape
 of llmoxie.objectStorage.env. S3: AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-AWS_DEFAULT_REGION, and AWS_ENDPOINT_URL only with an endpoint. Azure Blob:
-AZURE_STORAGE_CONNECTION_STRING. Then BACKUP_DESTINATION.
+AWS_DEFAULT_REGION, and with an endpoint AWS_ENDPOINT_URL and the checksum
+settings the continuous-backup sidecar has (backup/objectstore.yaml). Azure
+Blob: AZURE_STORAGE_CONNECTION_STRING. Then BACKUP_DESTINATION.
 */}}
 {{- define "llmoxie.backup.env" -}}
 {{- $dest := .Values.backup.destination -}}
@@ -94,6 +95,11 @@ AZURE_STORAGE_CONNECTION_STRING. Then BACKUP_DESTINATION.
 {{- with $dest.s3.endpoint }}
 - name: AWS_ENDPOINT_URL
   value: {{ . | quote }}
+# Newer AWS SDKs send checksums that S3-compatible servers may reject.
+- name: AWS_REQUEST_CHECKSUM_CALCULATION
+  value: when_required
+- name: AWS_RESPONSE_CHECKSUM_VALIDATION
+  value: when_required
 {{- end }}
 {{- end }}
 - name: BACKUP_DESTINATION
