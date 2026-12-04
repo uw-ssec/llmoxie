@@ -28,11 +28,11 @@ Run the checks that gate a commit or PR and report their real output.
 
    `verify` passing is not CI passing. On a PR, `ci.yml` also runs `console-e2e`
    (the console's end-to-end suite against the full Docker stack), `k3s-bundled`
-   (the Helm chart on the k3d local stack) and fails the run unless they, the
-   tests and pre-commit all succeed, and `docs.yml` fails the PR if the docs
-   site does not build. `verify` runs none of these, and pre-commit skips
-   `services/console/` entirely; the extra checks below cover the console and
-   the docs.
+   and `k3s-site` (the Helm chart on the k3d local stack) and fails the run
+   unless they, the tests and pre-commit all succeed, and `docs.yml` fails the
+   PR if the docs site does not build. `verify` runs none of these, and
+   pre-commit skips `services/console/` entirely; the extra checks below cover
+   the console and the docs.
 
 3. If a pre-commit hook reports "files were modified by this hook", re-stage
    those files and rerun `pixi run -e llmoxie verify`. Auto-fixes are expected,

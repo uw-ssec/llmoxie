@@ -64,12 +64,22 @@ end-to-end suite on every push and pull request.
   Clusters and Backups, and every pod's logs; it always deletes the stack
   (`k3s-delete`).
 
-#### 5. `summary` - CI Summary
+#### 5. `k3s-site` - k3s site
 
-- **Needs**: `test-linux`, `pre-commit`, `console-e2e`, `k3s-bundled`
+- **Timeout**: 60 minutes
+- **Steps**: as `k3s-bundled`, but the release runs on the site's own
+  PostgreSQL, Redis and Azure Blob (Azurite) in the off-site cluster
+  (`k3s-up-site`, values `charts/llmoxie/ci/site-values.yaml`), and only the
+  cluster suite runs, no drills. On failure it also prints the off-site
+  cluster's pods and logs; it always deletes the stack.
+
+#### 6. `summary` - CI Summary
+
+- **Needs**: `test-linux`, `pre-commit`, `console-e2e`, `k3s-bundled`,
+  `k3s-site`
 - **Always runs**: even if earlier jobs fail
 - **Result**: writes the job results to the run summary and fails the run unless
-  all four jobs succeeded
+  all five jobs succeeded
 
 ---
 

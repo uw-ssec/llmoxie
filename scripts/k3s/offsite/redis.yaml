@@ -1,0 +1,94 @@
+# The site's own Redis: Valkey in the llmoxie-offsite cluster, reached from the
+# main cluster at offsite.llmoxie.internal:30379. scripts/k3s/offsite.sh
+# applies this into the `offsite` namespace after creating the `redis-keys`
+# Secret (key `redis-password`).
+# Its Valkey settings match the chart's bundled Redis,
+# charts/llmoxie/templates/redis/deployment.yaml; keep the two in step.
+# One List, not several documents, so the repository's YAML check accepts it.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: redis
+    spec:
+      type: NodePort
+      # Keeps the client's address, so Valkey sees connections come from the
+      # main cluster's node rather than from this one.
+      externalTrafficPolicy: Local
+      selector:
+        app: redis
+      ports:
+        - name: redis
+          port: 6379
+          targetPort: redis
+          nodePort: 30379
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: redis
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: redis
+      template:
+        metadata:
+          labels:
+            app: redis
+        spec:
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: valkey
+              image: docker.io/valkey/valkey:9.2.1@sha256:169567d6288e5f08aa141847c0c3e0864a32e727682ca6f052a20567c7103ef8
+              # Not tini, whose command line would keep the expanded password.
+              command: ["docker-entrypoint.sh"]
+              args:
+                - valkey-server
+                - --save
+                - ""
+                - --appendonly
+                - "no"
+                - --requirepass
+                - $(VALKEY_PASSWORD)
+              env:
+                - name: VALKEY_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: redis-keys
+                      key: redis-password
+              ports:
+                - name: redis
+                  containerPort: 6379
+              readinessProbe:
+                tcpSocket:
+                  port: redis
+                periodSeconds: 5
+              livenessProbe:
+                tcpSocket:
+                  port: redis
+                initialDelaySeconds: 10
+                periodSeconds: 10
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: 500m, memory: 256Mi }
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              emptyDir: {}
