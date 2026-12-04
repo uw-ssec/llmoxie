@@ -149,8 +149,10 @@ RECOVERY: dict = {
 }
 
 # Every backup object at once: continuous backup, a dump of each database, and
-# a restore Job; over the local base.
+# a restore Job, with LiteLLM stopped as a restore of its database needs; over
+# the local base.
 BACKUP_ALL: dict = {
+    "litellm": {"replicas": 0},
     "backup": {
         **BACKUP_S3["backup"],
         "pgDump": {

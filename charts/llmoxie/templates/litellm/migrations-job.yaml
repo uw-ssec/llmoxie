@@ -7,14 +7,28 @@ changes neither runs none, whatever else it changes. No hook: it waits for the
 database like any other pod, and the replicas wait for it
 (files/wait_for_migrations.py). Safe to re-run: Prisma applies only what the
 ledger lacks. To run it again, delete the Job and upgrade.
+
+A restored database may be older than the image, so it gets a run of its own.
+While a restore of LiteLLM's database is requested no Job renders: that
+upgrade removes the completed one, nothing migrates under pg_restore, and the
+upgrade that turns the restore off creates the Job again (llmoxie.validate
+keeps LiteLLM stopped meanwhile). A point-in-time recovery of the bundled
+Cluster puts its source and target on the pod, so turning it on, or changing
+either, runs a new Job once the recovered Cluster accepts connections. With
+neither, the pod, and so the name, is what it was before either existed.
 */ -}}
 {{- define "llmoxie.litellm.migrationsPod" -}}
 {{- $image := .Values.litellm.image -}}
+{{- $recovery := .Values.postgres.bundled.recovery -}}
 metadata:
   # No chart version here: a chart upgrade alone must not run the Job.
   labels:
     {{- include "llmoxie.selectorLabels" (list $ "litellm-migrations") | nindent 4 }}
     app.kubernetes.io/part-of: llmoxie
+  {{- if and $recovery.enabled (eq (toString .Values.postgres.mode) "bundled") }}
+  annotations:
+    llmoxie/recovery: {{ printf "%s@%s" (include "llmoxie.backup.sourceServerName" .) (default "end" $recovery.targetTime) | quote }}
+  {{- end }}
 spec:
   restartPolicy: Never
   enableServiceLinks: false
@@ -53,6 +67,7 @@ spec:
       emptyDir: {}
     {{- with include "llmoxie.postgres.caVolume" . }}{{ . | nindent 4 }}{{ end }}
 {{- end }}
+{{- if not (include "llmoxie.backup.restoringLitellm" .) }}
 {{- $pod := include "llmoxie.litellm.migrationsPod" . }}
 apiVersion: batch/v1
 kind: Job
@@ -64,3 +79,4 @@ spec:
   backoffLimit: 3
   template:
     {{- $pod | nindent 4 }}
+{{- end }}

@@ -43,9 +43,13 @@ def restore_jobs(docs: list[dict]) -> list[dict]:
 
 
 def restore(**restore_values) -> dict:
+    """A restore request, with LiteLLM stopped as a restore of its database needs."""
     return merge(
         BACKUP_S3,
-        {"backup": {"pgDump": {"restore": {"enabled": True, **restore_values}}}},
+        {
+            "litellm": {"replicas": 0},
+            "backup": {"pgDump": {"restore": {"enabled": True, **restore_values}}},
+        },
     )
 
 
@@ -467,7 +471,9 @@ def test_the_restore_job_is_named_by_its_dump():
         restore(dumpKey="mlflow_db/2026-12-01T02-00-00Z.dump", database="mlflow")
     )
     # An unrelated upgrade does not start another restore.
-    assert first == name(merge(restore(dumpKey=DUMP_KEY), {"litellm": {"replicas": 3}}))
+    assert first == name(
+        merge(restore(dumpKey=DUMP_KEY), {"litellm": {"logLevel": "DEBUG"}})
+    )
 
 
 def test_a_forced_restore_is_off_by_default_and_reaches_the_job():

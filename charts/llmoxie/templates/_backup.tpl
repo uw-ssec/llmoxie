@@ -31,6 +31,16 @@ when that is null, with external PostgreSQL.
 {{- if and .Values.backup.enabled $enabled -}}true{{- end -}}
 {{- end }}
 
+{{/*
+True (non-empty) while a restore of LiteLLM's database is requested. The
+migration Job does not render then (litellm/migrations-job.yaml), so the
+upgrade that turns the restore off creates it again.
+*/}}
+{{- define "llmoxie.backup.restoringLitellm" -}}
+{{- $restore := .Values.backup.pgDump.restore -}}
+{{- if and $restore.enabled (eq (toString $restore.database) "litellm") -}}true{{- end -}}
+{{- end }}
+
 {{/* The CloudNativePG Cluster's name, the default archive server name. */}}
 {{- define "llmoxie.backup.clusterName" -}}
 {{- include "llmoxie.fullname" . }}-postgres
