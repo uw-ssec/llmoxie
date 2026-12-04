@@ -635,16 +635,22 @@ have); it ships the objects the operator reads.
 ### Network policy
 
 Agent's call. An optional policy set, on by default, that lets only Traefik
-reach the web-facing pods, lets only named namespaces or pods call LiteLLM's
-management routes inside the cluster, and lets the cluster's Prometheus reach
-the metrics ports. This closes the gap recorded for the Azure edge, where other
-workloads can reach LiteLLM and MLflow without passing Traefik, and it is where
-the JupyterHub hookup will plug in.
+reach the web-facing pods, lets only named namespaces or pods connect to LiteLLM
+without passing Traefik, and lets the cluster's Prometheus reach the metrics
+ports. This closes the gap recorded for the Azure edge, where other workloads
+can reach LiteLLM and MLflow without passing Traefik, and it is where the
+JupyterHub hookup will plug in.
+
+A network policy filters by pod and port, not by path. A named caller therefore
+reaches every LiteLLM route, the management routes included, with none of the
+edge's path rules or rate limits; only the key it holds limits what it can do.
+Every other workload reaches LiteLLM through Traefik, where the gateway host
+exposes the AI paths alone.
 
 Each allowed caller is a namespace selector with an optional pod selector, never
 a namespace alone. A standard JupyterHub install runs the hub pod and every
-user's notebook pod in one namespace, so allowing that namespace would let
-notebooks call the management routes too. The hub is allowed by its pod label
+user's notebook pod in one namespace, so allowing that namespace would give
+notebooks the same direct access as the hub. The hub is allowed by its pod label
 (`component: hub` in the Zero to JupyterHub chart).
 
 ### Workload settings
