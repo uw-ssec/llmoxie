@@ -7,11 +7,14 @@ any `llmoxie infra` / `llmoxie backup-infra` command.
 ## Safety First
 
 `deploy`, `destroy`, `refresh`, `cancel` and `backup-infra deploy` change real
-Azure resources or Pulumi state. **Get explicit human approval before running
-any of them**, including `deploy --preview`. `--preview` skips the Pulumi
-update, but first `initialize_azure_infra()` (`deployment/deploy.py`) creates
-the resource group and Pulumi state storage if the config doesn't name existing
-ones. `deploy --expect-no-changes` refuses to run when those aren't set.
+Azure resources or Pulumi state. `keycloak-users` creates accounts in the live
+Keycloak realm, and `loadtest` sends real model requests, billed by the
+provider, to the LiteLLM proxy in `LLMOXIE_SECRETS_LITELLM_BASE_URL`. **Get
+explicit human approval before running any of them**, including
+`deploy --preview`. `--preview` skips the Pulumi update, but first
+`initialize_azure_infra()` (`deployment/deploy.py`) creates the resource group
+and Pulumi state storage if the config doesn't name existing ones.
+`deploy --expect-no-changes` refuses to run when those aren't set.
 
 ## Prerequisites
 
@@ -28,43 +31,52 @@ ones. `deploy --expect-no-changes` refuses to run when those aren't set.
 ## Commands
 
 Run them as `pixi run -e llmoxie llmoxie infra <command>`. `--config/-c` selects
-the config file.
+the config file; `init`, `install-pulumi`, `extract` and `loadtest` don't take
+it.
 
-| Command          | What it does                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `init`           | Writes a config with defaults (`-e dev\|staging\|prod`, `-o <path>`, `--no-interactive`)   |
-| `validate`       | Checks the config (`--strict` fails on warnings, `--env-file` for secrets)                 |
-| `install-pulumi` | Installs the Pulumi CLI the other commands drive (`--root`, `--version`)                   |
-| `deploy`         | Deploys (`--preview`, `--yes`, `--expect-no-changes`, `--env-file`)                        |
-| `status`         | Shows the deployed stack's status                                                          |
-| `refresh`        | Refreshes Pulumi state from Azure (`--yes`)                                                |
-| `cancel`         | Cancels a stuck Pulumi update                                                              |
-| `destroy`        | Tears down **all** resources (`--yes`)                                                     |
-| `extract`        | Downloads LiteLLM spend logs to a zip (`--source`, `--out`)                                |
-| `keycloak-users` | Creates Keycloak accounts for invitees from a CSV (`--csv`, `--out`, `--dry-run`, `--yes`) |
+| Command          | What it does                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`           | Writes a config with defaults (`-e dev\|staging\|prod`, `-o <path>`, `--no-interactive`)                                                                                                                       |
+| `validate`       | Checks the config (`--strict` fails on warnings, `--env-file` for secrets)                                                                                                                                     |
+| `install-pulumi` | Installs the Pulumi CLI the other commands drive (`--root`, `--version`)                                                                                                                                       |
+| `deploy`         | Deploys (`--preview`, `--yes`, `--expect-no-changes`, `--env-file`)                                                                                                                                            |
+| `status`         | Shows the deployed stack's status                                                                                                                                                                              |
+| `refresh`        | Refreshes Pulumi state from Azure (`--yes`)                                                                                                                                                                    |
+| `cancel`         | Cancels a stuck Pulumi update                                                                                                                                                                                  |
+| `destroy`        | Runs `pulumi destroy` on the stack (`--yes`). The resource group and the Pulumi state storage aren't in the stack and stay, and so do the hub's retained storage account and container                         |
+| `extract`        | Exports LiteLLM spend logs or MLflow traces (`--source litellm\|mlflow`) for UTC dates `--from` to `--to` (both required) as daily JSONL files in a zip (`--out`; `--no-zip` writes a directory; `--env-file`) |
+| `keycloak-users` | Creates Keycloak accounts for invitees from a CSV (`--csv`, `--out`, `--dry-run`, `--yes`)                                                                                                                     |
+| `loadtest`       | Replays the Anthropic Messages requests in a JSONL file against the LiteLLM proxy (`--model`, `--workers`, `--output`, `--env-file`)                                                                           |
 
 The separate backup stack has its own commands: `llmoxie backup-infra deploy`
 and `llmoxie backup-infra output`.
 
 ## Key Files
 
-| Path                                    | Purpose                                      |
-| --------------------------------------- | -------------------------------------------- |
-| `src/llmoxie/infrastructure/main.py`    | Pulumi program for the main stack            |
-| `src/llmoxie/infrastructure/resources/` | Container apps, database, Key Vault, storage |
-| `src/llmoxie/infrastructure/config/`    | Config models loaded from the YAML           |
-| `src/llmoxie/infrastructure_backup/`    | Pulumi program for the backup stack          |
-| `src/llmoxie/deployment/`               | `init`, `validate`, `deploy` logic           |
+| Path                                    | Purpose                                                                                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/llmoxie/infrastructure/main.py`    | Pulumi program for the main stack                                                                                                                                           |
+| `src/llmoxie/infrastructure/resources/` | Container apps, database, Key Vault, storage, Redis, Foundry, the Traefik edge, Keycloak, the console, the knowledge hub, monitoring, and the LiteLLM ADL and spend loggers |
+| `src/llmoxie/infrastructure/config/`    | Config models loaded from the YAML                                                                                                                                          |
+| `src/llmoxie/infrastructure_backup/`    | Pulumi program for the backup stack                                                                                                                                         |
+| `src/llmoxie/deployment/`               | `init`, `validate`, `deploy` logic, the backup stack deploy, `keycloak-users`, `loadtest` and the Pulumi CLI lookup                                                         |
 
 ## Deployed Resources
 
-- Resource group, virtual network and subnets, private DNS zone
+The program does not create the resource group. `deploy` creates it with `az`,
+together with the Pulumi state storage, unless the config names existing ones.
+
+- Virtual network with `container-apps-subnet` and `postgres-subnet`, and the
+  PostgreSQL private DNS zone
 - Container Apps managed environment, with the LiteLLM and MLflow container apps
-  and the scheduled backup job
+  (`litellm.enabled` and `mlflow.enabled`, both on by default)
 - Azure Database for PostgreSQL flexible server and its databases
-- Storage account and blob containers, with lifecycle management
-- Key Vault for secrets, plus a user-assigned managed identity
-- Log Analytics workspace
+- Storage account (ADLS Gen2) and the blob containers in `storage.containers`
+- Key Vault for secrets
+- One user-assigned managed identity, `<project>-<env>-apps-identity`, shared by
+  the stack's apps and jobs, with read access to the Key Vault
+- Log Analytics workspace (when `monitoring.enable_log_analytics`, on by
+  default)
 - Optional (`foundry.enabled`): Azure AI Foundry `AIServices` account and its
   model deployments (`resources/foundry.py`). Its network ACL allows only the
   Container Apps subnet through a `Microsoft.CognitiveServices` service
@@ -72,9 +84,51 @@ and `llmoxie backup-infra output`.
 - Azure Managed Redis for LiteLLM (when `redis.enabled`), behind a private
   endpoint in `private-endpoints-subnet` with a `privatelink.redis.azure.net`
   private DNS zone; public access is disabled
+- Optional (`edge.enabled`): the Traefik edge app,
+  `<project>-<env>-traefik-<env>`. See "Traefik edge in front of the stack".
+- Optional (`keycloak.enabled`): the Keycloak app, the realm job
+  `<project>-realm-<env>`, and an oauth2-proxy login app for each
+  `<app>.login.enabled`. See "Keycloak and the logins".
+- Optional (`console.enabled`): the console's web and broker apps, its
+  `console-db` and `console-init` jobs (and `console-know` with the hub), two
+  identities, two Key Vaults, a storage account with the `console-run` file
+  share, and the Communication Services mail resources. See "The console".
+- Optional (`knowledge_hub.enabled`): the hub's app, identity, Key Vault,
+  storage account and Blob container. See "The knowledge hub".
+- Optional (`backup_job.enabled`): the scheduled backup job
+  `<project>-backup-<env>`. See `src/llmoxie/infrastructure_backup/README.md`.
+- Optional (`monitoring.alerts.enabled_alerts` not empty): an email action
+  group, the enabled alert rules, and a monthly budget for `cloud_budget`. See
+  "Monitoring and the LiteLLM loggers".
 
-The container images come from GHCR. See
-[repository-map.md](repository-map.md#deployment) for how they're built.
+The images built in this repo (LiteLLM, MLflow, backup, Keycloak, console) come
+from GHCR. See [repository-map.md](repository-map.md#deployment) for how they're
+built. Traefik and keycloak-config-cli default to Docker Hub images and
+oauth2-proxy to Quay. The okf-hub image is built in `uw-ssec/okf-hub`, not here.
+
+## Monitoring and the LiteLLM loggers
+
+- **Monitoring** (`resources/monitoring.py`, called last in `main.py`). Nothing
+  is created while `monitoring.alerts.enabled_alerts` is empty. Otherwise it
+  creates the email action group `alerts-action-group`, one or more rules per
+  enabled alert, and for `cloud_budget` a monthly budget on the resource group.
+  `backup_job_failures` and `llm_spend` query Log Analytics, so they need
+  `monitoring.enable_log_analytics`. Thresholds and defaults are in
+  `docs/azure-deployment.md` ("Alerting").
+- **Spend logger** (`resources/spend_logger.py`). A LiteLLM callback that prints
+  one `LLMOXIE_SPEND {json}` line to stdout per successful request. Container
+  Apps forwards it to `ContainerAppConsoleLogs_CL`, where the `llm_spend` alert
+  reads it. It writes no prompts, responses or raw keys.
+- **ADL logger** (`resources/adl_logger.py`). A LiteLLM callback that stores
+  every successful request and response, **prompts included**, as one JSON blob
+  per request under `logs/<yyyy>/<mm>/<dd>/` in the `litellm-logs` container of
+  the stack's storage account (`ADLS_CONTAINER` overrides the name). It creates
+  the container at startup if it is missing, blanks credential fields first, and
+  raises an error when it loads without `AZURE_STORAGE_CONNECTION_STRING`.
+- **Wiring.** `main.py` mounts both modules next to the LiteLLM config file in
+  `/app/config` (`extra_modules`), and `docker/config.yaml` lists both under
+  `litellm_settings.callbacks`. A LiteLLM config that leaves them out gets
+  neither.
 
 ## Redis for LiteLLM
 
@@ -122,7 +176,8 @@ LiteLLM is started with `--host 127.0.0.1`. LiteLLM reads `--host` or `HOST`;
 the `LITELLM_HOST` env var has no effect.
 
 - Routing is an allowlist of exact paths. Never add `PathPrefix` routes for
-  `/v1/` or `/health/`: LiteLLM 1.106.6 serves management routes under both.
+  `/v1/` or `/health/`: LiteLLM serves management routes under both (seen in
+  1.106.6; the pinned fork is based on v1.108.6).
 - The client IP comes from `ipStrategy.depth: 1`, the rightmost
   `X-Forwarded-For` entry, which Envoy appends. Both the allowlist and the rate
   limiter use it. Traefik deletes X-Forwarded-* from peers outside
@@ -141,18 +196,20 @@ the `LITELLM_HOST` env var has no effect.
   name.
 - `ip_security_restrictions` must be IPv4 and use a single action, because
   Container Apps rejects mixed Allow/Deny lists.
-- Before prod, pass the README staging gates. Step 3 confirms the Envoy peer is
-  inside `trusted_proxy_ips`, using `log_forwarded_for`. Step 4 confirms that
-  another workload calling the replica's proxy port with a forged allowlisted
-  XFF is refused.
+- Before prod, pass the staging gates in `docs/litellm-admin-routes.md`
+  ("Sidecar", rollout). Step 3 confirms the Envoy peer is inside
+  `trusted_proxy_ips`, using `log_forwarded_for`. Step 4 confirms that another
+  workload calling the replica's proxy port with a forged allowlisted XFF is
+  refused.
 - With the proxy disabled the template is unchanged, so
   `deploy --expect-no-changes` still passes.
 
 ## Traefik edge in front of the stack
 
 `edge.enabled` (off by default) adds a standalone Traefik Container App,
-`<stack>-traefik`, built by `create_edge_app` in `resources/helpers.py` from the
-renderer in `resources/traefik.py`. With it on:
+`<project.name>-<project.environment>-traefik-<env>`, built by `create_edge_app`
+in `resources/helpers.py` from the renderer in `resources/traefik.py`. With it
+on:
 
 - Traefik is the only app with external ingress. All public hostnames
   (`edge.custom_domains`) are bound to it. Its own platform FQDN answers 404 for
@@ -170,8 +227,10 @@ renderer in `resources/traefik.py`. With it on:
   public paths open and rate limited, everything else only from
   `litellm.admin_allowed_ips`. MLflow's host is open.
 - `mlflow-tracking-uri` becomes MLflow's internal address automatically. If you
-  run `llmoxie infra extract --source mlflow`, set the public MLflow hostname in
-  your env file, plus `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` and
+  run `llmoxie infra extract --source mlflow`, set
+  `LLMOXIE_SECRETS_MLFLOW_TRACKING_URI` to the public MLflow URL
+  (`https://<mlflow.hostname>`) in your env file, plus
+  `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` and
   `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (both or neither) to pass the
   login.
 
@@ -248,13 +307,13 @@ The sidecar (`litellm.proxy`) still defaults to the subnet, tracked in #229.
 below 2. Rate limits stay per replica.
 
 `llmoxie infra validate` also warns when `litellm.hostname`,
-`litellm.admin_allowed_ips` or `mlflow.hostname` is set while `edge.enabled` is
-false. They have no effect then, so turning the edge off (or never turning it
-on) leaves the admin surface unrestricted unless the sidecar or
-`litellm.ip_security_restrictions` does it. With the edge on, `edge.env_vars`
-and `edge.key_vault_secret_refs` must be empty (the edge ignores them),
-`edge.min_replicas` must be at least 1, `edge.trusted_proxy_ips` must be set,
-and a pinned `edge.revision_suffix` must fit the whole revision name,
+`litellm.admin_hostname`, `litellm.admin_allowed_ips` or `mlflow.hostname` is
+set while `edge.enabled` is false. They have no effect then, so turning the edge
+off (or never turning it on) leaves the admin surface unrestricted unless the
+sidecar or `litellm.ip_security_restrictions` does it. With the edge on,
+`edge.env_vars` and `edge.key_vault_secret_refs` must be empty (the edge ignores
+them), `edge.min_replicas` must be at least 1, `edge.trusted_proxy_ips` must be
+set, and a pinned `edge.revision_suffix` must fit the whole revision name,
 `<app>--<suffix>-p<8 hex>` (at most 54 characters). `<app>` is
 `<project.name>-<project.environment>-traefik-<env>`, and the error states the
 maximum suffix length (#228). With the edge on, LiteLLM gets
@@ -429,9 +488,9 @@ enabling Keycloak means setting `keycloak.image` to a built tag and its digest.
 - `keycloak.hostname and <app>.hostname are both ...`: the hostnames must
   differ.
 - `realm.overrides.clients redefines the stack's client ...` (the stack owns
-  `mlflow-gate`, `litellm-gate`, `litellm`, `llmaven-cli` and `console`, the
-  last even with the console off), and
-  `... has clientId ... with a $( substitution`.
+  `mlflow-gate`, `litellm-gate`, `litellm`, `llmaven-cli`, `console`,
+  `console-provisioner` and `console-knowledge`, the last three even with the
+  console and hub off), and `... has clientId ... with a $( substitution`.
 - `Azure caps these names at 32 characters: ... Shorten project.name.` for the
   Keycloak app, the realm job and the login apps.
 - `Image ... must be pinned as <name>:<tag>@sha256:<64 hex digits>` (named
@@ -447,9 +506,9 @@ enabling Keycloak means setting `keycloak.image` to a built tag and its digest.
 
 `keycloak_db` is added to `database.databases` automatically. That also creates
 an unused `postgres://` connection-string secret for it; it is harmless. The
-database resource is retained on delete (only that one): turning
-`keycloak.enabled` off leaves `keycloak_db`, with its users, credentials and
-grants, on the server.
+database resource is retained on delete, as are `console_db` and `okf_hub`
+(`RETAINED_DATABASES` in `resources/database.py`): turning `keycloak.enabled`
+off leaves `keycloak_db`, with its users, credentials and grants, on the server.
 
 **Secrets** (Key Vault; the stack generates all of them):
 `keycloak-admin-password`, `keycloak-db-url`, `keycloak-db-username`,
@@ -476,7 +535,7 @@ the `admin` realm role and keep `admin` for the job.
 - It merges client attributes. Removing an attribute from the document does not
   clear it in an already-imported realm; set it to `""` explicitly instead.
 - `realm.overrides` is merged over the stack's realm, lists by key, and cannot
-  redefine the four stack clients. Add other clients under a new `clientId`.
+  redefine the seven stack clients. Add other clients under a new `clientId`.
 - `realm.secret_refs` maps an env var name to a Key Vault secret name, for
   operator secrets the document references as `$(env:NAME)`, such as a CILogon
   client secret.
@@ -566,7 +625,7 @@ check for it), which would corrupt them. That is read in the fork's
 `infra extract` off the master key, are still to do on dev.
 
 **`llmoxie infra extract`.** To pass the MLflow login, put both of these in the
-env file, next to the public MLflow hostname:
+env file, next to `LLMOXIE_SECRETS_MLFLOW_TRACKING_URI` (the public MLflow URL):
 `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
 `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (copy it from Key Vault secret
 `keycloak-client-llmaven-cli`). Set both or neither. The extract refreshes the
@@ -720,9 +779,10 @@ console:
 - LiteLLM's config without `store_model_in_db: true`, or `LITELLM_SALT_KEY` in
   neither `litellm.env_vars` nor `litellm.key_vault_secret_refs`. Elsewhere
   these are warnings; here they are errors, because the console stores provider
-  keys.
+  keys. These two are raised by `llmoxie infra validate`, not when the config
+  loads.
 - An app, job or console vault name over its limit (32 characters for Container
-  Apps and jobs, 24 for vaults).
+  Apps and jobs, 24 for vaults). The `console-know` job isn't in this check.
 
 `console_db` is added to `database.databases` automatically and, like
 `keycloak_db`, is retained on delete.
@@ -745,8 +805,14 @@ LiteLLM renders as before.
   host.
 - **Operator effect.** Anything that used a bearer key against the one host now
   needs the admin host. That includes `llmoxie infra extract --source litellm`:
-  set `LITELLM_BASE_URL` in its env file to `https://<litellm.admin_hostname>`.
-  API clients on the gateway host keep working.
+  set `LLMOXIE_SECRETS_LITELLM_BASE_URL` in its env file to
+  `https://<litellm.admin_hostname>`. API clients on the gateway host keep
+  working. `llmoxie infra loadtest` reads the same variable, but it sends
+  `/v1/messages`, a default public path, so the gateway host works; only its
+  `/model/info` lookup, used to spot fallbacks, needs the admin host. Both go to
+  the one URL: on the gateway the lookup gets 404, the run logs a warning and
+  reports its fallback rate as unknown, and on the admin host both requests pass
+  only from a client IP in `litellm.admin_allowed_ips`.
 
 **Secrets and vaults, with no role assignments.** The people who run
 `infra deploy` are Contributor, which can't make Azure role assignments, and the

@@ -7,7 +7,9 @@ main-stack destroy does not affect backup data.
 Outputs:
     backup_storage_connection_string  — storage account key-based connection
                                         string (secret); pass to the main stack
-                                        as BACKUP_STORAGE_CONNECTION_STRING.
+                                        in the variable named by
+                                        backup_job.connection_string_env
+                                        (default LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING).
 """
 
 from pathlib import Path
@@ -76,7 +78,9 @@ def create_backup_storage_program(config_path: Path):
         )
 
         # 4. Output: connection string (secret) — operator copies this into
-        #    BACKUP_STORAGE_CONNECTION_STRING before deploying the main stack.
+        #    the variable named by backup_job.connection_string_env (default
+        #    LLMOXIE_SECRETS_BACKUP_STORAGE_CONNECTION_STRING) before deploying
+        #    the main stack.
         key = get_storage_account_key(
             resource_group_name=rg.name,
             storage_account_name=sa.name,

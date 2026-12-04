@@ -43,19 +43,20 @@ down between its removal and its bind. A hostname whose managed certificate
 doesn't exist yet still needs a manual `az containerapp hostname add` / `bind`.
 Move callers of the backends' platform FQDNs before deploying, because they
 break at that deploy. See "Traefik edge in front of the stack" in
-`.agents/rules/infrastructure.md` for the trust model, validation errors and
-rollout, DNS, the two-deploy rollback and the trust boundary: with the edge on,
-LiteLLM and MLflow are reachable from inside the environment without passing
-Traefik's allowlist. Deploys and hostname binds change live infrastructure and
-are the owner's to run. Rehearse staging in the prod shape (edge off, sidecar
-on, hostnames bound) before turning the edge on, check on the staging flip that
-MLflow accepts its internal hostname (if not, set `MLFLOW_SERVER_ALLOWED_HOSTS`
-in `mlflow.env_vars`, keeping `MLFLOW_HOST: "0.0.0.0"` there), and pin
-`edge.refresh_trigger`. Don't enable the edge in prod until the staging
-client-IP checks there pass. With the edge on, run
-`llmoxie infra extract --source mlflow` with the public MLflow hostname set in
-your env file. To pass the MLflow login, also set
-`LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
+[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+for the trust model, validation errors and rollout, DNS, the two-deploy rollback
+and the trust boundary: with the edge on, LiteLLM and MLflow are reachable from
+inside the environment without passing Traefik's allowlist. Deploys and hostname
+binds change live infrastructure and are the owner's to run. Rehearse staging in
+the prod shape (edge off, sidecar on, hostnames bound) before turning the edge
+on, check on the staging flip that MLflow accepts its internal hostname (if not,
+set `MLFLOW_SERVER_ALLOWED_HOSTS` in `mlflow.env_vars`, keeping
+`MLFLOW_HOST: "0.0.0.0"` there), and pin `edge.refresh_trigger`. Don't enable
+the edge in prod until the staging client-IP checks there pass. With the edge
+on, run `llmoxie infra extract --source mlflow` with
+`LLMOXIE_SECRETS_MLFLOW_TRACKING_URI` set to the public MLflow URL
+(`https://<mlflow.hostname>`) in your env file. To pass the MLflow login, also
+set `LLMOXIE_SECRETS_KEYCLOAK_TOKEN_URL` (the realm's token endpoint) and
 `LLMOXIE_SECRETS_KEYCLOAK_CLI_CLIENT_SECRET` (the `llmaven-cli` client secret)
 there; set both or neither.
 
@@ -63,7 +64,8 @@ Keycloak sign-in (stage 2, off by default) goes further: `keycloak.enabled` adds
 Keycloak behind the edge on its own hostname, applies a realm from the YAML with
 keycloak-config-cli after each `infra deploy`, and `mlflow.login.enabled` /
 `litellm.login.enabled` put a Keycloak login in front of the two UIs. On
-LiteLLM, the exact public inference and health paths stay open, but any other
+LiteLLM's host (without `litellm.admin_hostname`; see "Gateway and admin hosts"
+below), the exact public inference and health paths stay open, but any other
 path needs a Keycloak session unless it carries `Authorization: Bearer` from an
 allowlisted IP, and encoded paths (`%`, `;`, backslash) and the UI paths always
 need one, so admin scripts that use them or other key headers must change.
@@ -72,8 +74,40 @@ so other workloads in the environment can reach them without passing Traefik.
 The realm name is permanent, and `keycloak.image` must be pinned by digest once
 Keycloak is on. Removing a role or disabling a user ends gate access within
 about a minute; API keys minted earlier keep their LiteLLM role. See "Keycloak
-and the logins" in `.agents/rules/infrastructure.md` for config, secrets,
-rollout, rollback and what was tested locally versus still unverified.
+and the logins" in
+[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+for config, secrets, rollout, rollback and what was tested locally versus still
+unverified.
+
+## Gateway and admin hosts
+
+`litellm.admin_hostname` (unset by default) splits LiteLLM behind the edge into
+two hosts. It must be listed in `edge.custom_domains` and differ from the
+stack's other hostnames, and the console requires it.
+
+- `litellm.hostname` becomes the **gateway**. It serves only the exact
+  `litellm.public_paths` (rate limited) and `litellm.health_paths`. Every other
+  path, including `/ui`, `/key/list`, `/sso/key/generate`, `/oauth2/start`, `/`
+  and case, encoding or trailing-slash variants of the public paths, gets
+  Traefik's 404 from any IP, with or without a key or a login cookie.
+- `litellm.admin_hostname` is the **admin host**, with the rules the single host
+  had for everything that isn't public. With `litellm.login.enabled`, a request
+  needs a Keycloak session, or `Authorization: Bearer` from
+  `litellm.admin_allowed_ips` outside the UI paths. Without the login, it needs
+  a client IP in `litellm.admin_allowed_ips`. The inference paths aren't open
+  there.
+- LiteLLM's `PROXY_BASE_URL` and the login redirect URIs use the admin host.
+  Scripts that call management routes with a key, including
+  `llmoxie infra extract --source litellm`, must use the admin host: set
+  `LLMOXIE_SECRETS_LITELLM_BASE_URL` to `https://<litellm.admin_hostname>`. API
+  clients on the gateway keep working.
+
+With `knowledge_hub.enabled`, LiteLLM's host (the gateway, when split) also
+serves the exact paths `/mcp` and `/mcp/`, rate limited like the public paths.
+The console has a host of its own, `console.hostname`: everything there goes to
+the console's web app, rate limited and without a login gate, because the
+console signs people in itself. Console paths on the gateway and admin hosts
+never reach the console.
 
 ## Sidecar (stacks without the edge)
 

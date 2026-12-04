@@ -9,6 +9,10 @@ description:
 
 Merge a pull request and clean up branches.
 
+Remotes: in a plain clone `origin` is `uw-ssec/llmoxie`; in a fork clone
+`origin` is your fork and `upstream` is `uw-ssec/llmoxie`, and local `main`
+should track `upstream/main` (`git branch -u upstream/main main`).
+
 ## Arguments
 
 Optional: a PR number or URL. Defaults to the current branch's PR.
@@ -43,7 +47,7 @@ Optional: a PR number or URL. Defaults to the current branch's PR.
 5. Clean up locally:
 
    - Switch to main if not already: `git checkout main`
-   - Pull the merged changes: `git pull origin main`
+   - Pull the merged changes from the branch `main` tracks: `git pull`
    - Prune stale remote refs: `git fetch --prune`
    - Delete the local branch if it still exists: `git branch -d <branch-name>`
    - If changes were stashed, restore them: `git stash pop`

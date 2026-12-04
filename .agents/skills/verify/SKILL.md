@@ -26,6 +26,12 @@ Run the checks that gate a commit or PR and report their real output.
    This runs `pre-commit-all`, `okf-validate` (`okf validate --strict --drift`),
    and `test` (`pytest tests/`, the full suite).
 
+   `verify` passing is not CI passing. On a PR, `ci.yml` also runs `console-e2e`
+   (the console's end-to-end suite against the full Docker stack) and fails the
+   run unless it, the tests and pre-commit all succeed, and `docs.yml` fails the
+   PR if the docs site does not build. `verify` runs neither, and pre-commit
+   skips `services/console/` entirely; the extra checks below cover them.
+
 3. If a pre-commit hook reports "files were modified by this hook", re-stage
    those files and rerun `pixi run -e llmoxie verify`. Auto-fixes are expected,
    not failures. If a hook modified a file you did not touch, tell the user
@@ -41,6 +47,15 @@ Run the checks that gate a commit or PR and report their real output.
    | `src/llmoxie/infrastructure/`, `deployment/` | `pytest tests/infrastructure/`; `llmoxie infra deploy --preview` only with human approval       |
    | `pixi.toml` / `pixi.lock`                    | `head -1 pixi.lock` still reads `version: 7` (CI runs Pixi 0.85.0); review `git diff pixi.lock` |
    | `knowledge/`                                 | Covered by `okf-validate`; see the `okf-memory` skill for its traps                             |
+   | `docs/`, `zensical.toml`, included files     | `pixi run -e docs docs-build`, as `docs.yml` runs it; see below                                 |
+   | `services/console/`                          | The console checks below — ask first; they build images and start the full stack                |
+
+   Docs changes include any README or other file a docs page pulls in with
+   `--8<--`, and docstrings in `src/llmoxie/`, which the API reference pages
+   render. For console changes, start the stack as `console-e2e` does
+   (`docker compose up -d --build --wait` in `docker/`), then run
+   `pixi run -e llmoxie console-test`; for front-end changes, also run
+   `pixi run ui-install` and `pixi run ui-check` in `services/console/`.
 
    If Docker is not available, say the check was skipped and why.
 

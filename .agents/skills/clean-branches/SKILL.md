@@ -9,6 +9,10 @@ description:
 
 Clean up local and remote git branches.
 
+Remotes: in a plain clone `origin` is `uw-ssec/llmoxie`; in a fork clone
+`origin` is your fork and `upstream` is `uw-ssec/llmoxie`. Your branches live on
+`origin` in both; never delete a branch on `upstream` without asking.
+
 ## Arguments
 
 Optional: `all`, `stale`, `merged`, or a specific branch name. If omitted,
@@ -50,7 +54,8 @@ prompt the user.
 
    - Local branches: `git branch -d <name>` (safe delete, merged only) or
      `git branch -D <name>` (if user confirms force delete for unmerged)
-   - Remote branches: `git push origin --delete <name>`
+   - Remote branches: `git push origin --delete <name>` (the remote you push to;
+     `git branch -r` also lists `upstream`'s branches in a fork clone)
    - Run `git fetch --prune` after remote deletions
 
 6. Confirm results: show what was deleted and what remains.

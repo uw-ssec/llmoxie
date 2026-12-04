@@ -8,23 +8,31 @@ accepts the team's terms and creates API keys. Nobody outside the admins touches
 LiteLLM's own UI or management API.
 
 It follows the
-[LLMoxie console design](https://github.com/uw-ssec/llmoxie/blob/docs/azure-console-design/docs/superpowers/specs/2026-11-06-azure-console-design.md).
-This repository holds the console's code, its database schema, its image and its
+[console's Azure design](https://github.com/uw-ssec/llmoxie/blob/main/docs/superpowers/specs/2026-11-15-console-azure-design.md)
+and its
+[front-end design](https://github.com/uw-ssec/llmoxie/blob/main/docs/superpowers/specs/2026-11-12-console-react-frontend-design.md).
+This directory holds the console's code, its database schema, its image and its
 test suite. The services it works with (LiteLLM, an identity provider, Postgres,
-a reverse proxy, mail) are deployed separately; what the console expects of them
-is listed under [What the console needs](#what-the-console-needs).
+a reverse proxy, mail) run beside it: this repository's local stack
+(`docker/docker-compose.yml`) and `llmoxie infra deploy` on Azure both run them.
+What the console expects of them is listed under
+[What the console needs](#what-the-console-needs).
 
 ## What is in the image
 
-One image runs three services; the command picks which.
+One image runs three services and two one-shot setup scripts; the command picks
+which.
 
 | Service          | Command                                                         | Role                                                                                                                                                                                                               |
 | ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `console-web`    | `uvicorn console_app.web.app:app --host 0.0.0.0 --port 8200`    | The pages. Serves the React application that draws them (`frontend/`), signs people in (authorization code + PKCE), keeps sessions, and turns the application's calls into broker calls. Holds no LiteLLM credential; its database role can read only its session table.                          |
 | `console-broker` | `uvicorn console_app.broker.app:app --host 0.0.0.0 --port 8100` | Internal. Holds the LiteLLM admin key and all organization data. Offers fixed operations only (`console_app/broker/app.py`), each building its LiteLLM request from a template in `console_app/broker/litellm.py`. |
 | `console-init`   | `python init_admin_key.py`                                      | One-shot. Creates the broker's key as a `proxy_admin` user's key and writes it to a file the broker reads, so the broker never has the master key.                                                                 |
+| `console-db`     | `python db_setup.py`                                            | One-shot. Creates the two database roles, sets their passwords and applies the schema; see [Setting up the database](#setting-up-the-database).                                                                     |
+| `console-know`   | `python knowledge_backfill.py`                                  | One-shot. Sets up knowledge for organizations made while the console had no hub; see [Without the hub](#without-the-hub).                                                                                          |
 
-Each service answers `GET /healthz`.
+`console-web` and `console-broker` answer `GET /healthz`; the one-shot scripts
+run and exit, with no HTTP server.
 
 Who may do what is decided in one module, `console_app/policy.py`, deny by
 default. Three layers apply it:
@@ -40,17 +48,25 @@ default. Three layers apply it:
 ## Getting started
 
 This project uses [Pixi](https://pixi.sh) for its tasks and for Node, and the
-`docker` CLI to build and test the image.
+`docker` CLI to build and test the image. It is a Pixi workspace of its own, so
+run these from `services/console/`; from the repository root they do not exist,
+or are different tasks.
 
 ```bash
 pixi run image      # build llmoxie-console:dev, front end included
 pixi run ui-install # the front end's packages, for working on it locally
 pixi run ui-check   # lint, type-check and test the front end
 pixi run ui-build   # build it into console_app/web/dist, where console-web serves it
+pixi run ui-watch   # rebuild it whenever a source file changes
 ```
 
 The image installs the locked versions in `requirements.txt`; the test image
-adds `requirements-test.txt`.
+adds `requirements-test.txt`. Both files are pinned by hand: no lock tool or
+Dependabot entry updates them.
+
+CI publishes the image as `ghcr.io/uw-ssec/llmoxie-console` (for `linux/amd64`
+only) on every change to `main` that touches this directory, and on each
+release.
 
 ## The front end
 
@@ -103,17 +119,20 @@ whatever the page shows.
 | Piece             | What the console expects                                                                                                                                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LiteLLM           | Reachable by the broker and `console-init` at `LITELLM_URL`, with `store_model_in_db: true` so that models can be added through its API. Only `console-init` is given the master key.                                                                                                                               |
-| Postgres          | A database `console_db` with the roles `console_web` and `console_broker`, created by [`db/console-db.sql`](https://github.com/uw-ssec/llmoxie/blob/main/services/console/db/console-db.sql). Neither role can connect to LiteLLM's database.                                                                                                                                     |
+| Postgres          | A database `console_db`, already created, in which `db_setup.py` makes the roles `console_web` and `console_broker` and applies the schema; see [Setting up the database](#setting-up-the-database). Neither role can connect to the databases listed in `CONSOLE_OTHER_DATABASES`, which the local stack and the Azure deploy both set to include LiteLLM's. |
 | Identity provider | Keycloak. A confidential client for `console-web` (standard flow, PKCE `S256`, redirect URI `<console URL>/auth/callback`) with an audience mapper that adds `console-broker` to the access token. Email is used only when the provider has verified it.                                                            |
 | Knowledge hub     | An [okf-hub](https://github.com/uw-ssec/okf-hub) that checks the same provider's tokens, reads the organization from the claim `okf_org`, lets a token write only the bundle named after that organization (`orgs/oidc-<short name>`), and lets the role `knowledge-reader` read every bundle.                      |
 | Two more clients  | `console-provisioner`: a service account with the `manage-clients` role of `realm-management`, which the broker uses to create one client per organization. `console-knowledge`: a service account with the realm role `knowledge-reader`, the hub as audience, and a hardcoded claim `okf_org` = `console_reader`. |
 | Reverse proxy     | Serves `console-web` at `CONSOLE_PUBLIC_URL` over https or on a `*.localhost` name (the session cookie is Secure), and LiteLLM's AI paths and `/mcp`, and nothing else of LiteLLM, at `GATEWAY_PUBLIC_URL`. The broker is not public.                                                                               |
-| Mail              | An SMTP server for invitations and key-rotation notices.                                                                                                                                                                                                                                                            |
+| Mail              | For invitations and key-rotation notices: an SMTP server (`MAIL_BACKEND=smtp`, the default), or Azure Communication Services (`MAIL_BACKEND=acs`), which the Azure deploy uses.                                                                                                                                    |
 | Shared volume     | One volume mounted at the directory of `LITELLM_ADMIN_KEY_FILE`: writable for `console-init`, read-only for the broker. The image's user (uid 10001) owns `/run/console` for this.                                                                                                                                  |
 
 ## Configuration
 
-Every setting is an environment variable. Those without a default are required.
+Every setting is an environment variable. Those without a default are required,
+except where a row says when: `SMTP_HOST` only with `MAIL_BACKEND=smtp`,
+`ACS_CONNECTION_STRING` only with `MAIL_BACKEND=acs`, and the `KEYCLOAK_*` and
+`KNOWLEDGE_READER_*` settings only with `KNOWLEDGE_HUB_URL` set.
 
 ### console-web
 
@@ -140,20 +159,20 @@ Every setting is an environment variable. Those without a default are required.
 | `CONSOLE_BROKER_DATABASE_URL`                                          |                             | `console_db` as the role `console_broker`                                                                 |
 | `CONSOLE_BROKER_CALLER_SECRET`                                         |                             | The same value as in `console-web`                                                                        |
 | `CONSOLE_PUBLIC_URL`                                                   |                             | Used in the links of invitation emails                                                                    |
-| `CONSOLE_ADMIN_SUBJECTS`                                               | none                        | The first SSEC admins: the provider's user ids, comma-separated                                           |
+| `CONSOLE_ADMIN_SUBJECTS`                                               | none                        | Every SSEC admin: the provider's user ids, comma-separated. Nothing else makes someone an admin           |
 | `CONSOLE_INVITE_TTL_HOURS`                                             | `72`                        | How long an invitation works                                                                              |
 | `LITELLM_URL`                                                          |                             | LiteLLM, internally                                                                                       |
 | `LITELLM_ADMIN_KEY_FILE`                                               |                             | The file `console-init` wrote                                                                             |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_JWKS_URL`                       |                             | As for `console-web`; the broker verifies every user token itself                                         |
 | `MAIL_BACKEND` | `smtp` | `smtp` (Mailpit and the local stack) or `acs` (Azure Communication Services) |
 | `ACS_CONNECTION_STRING` | | With `MAIL_BACKEND=acs`: the Communication Service's connection string |
-| `SMTP_HOST`                                                            |                             | The SMTP server                                                                                           |
+| `SMTP_HOST`                                                            |                             | With `MAIL_BACKEND=smtp`: the SMTP server                                                                 |
 | `SMTP_PORT`                                                            | `25`                        | Its port                                                                                                  |
 | `MAIL_FROM`                                                            | `console@llmoxie.localhost` | The sender of the console's mail                                                                          |
 | `KEYCLOAK_ADMIN_URL`                                                   |                             | `<keycloak>/admin/realms/<realm>`                                                                         |
 | `KEYCLOAK_TOKEN_URL`                                                   |                             | The realm's token endpoint; LiteLLM fetches each organization's token here too                            |
 | `KEYCLOAK_PROVISIONER_CLIENT_ID`, `KEYCLOAK_PROVISIONER_CLIENT_SECRET` |                             | The client that creates each organization's client                                                        |
-| `KNOWLEDGE_HUB_URL` | | Optional. The hub, as LiteLLM reaches it; also the audience the hub expects. Unset turns knowledge off (see [Without the hub](#without-the-hub)) |
+| `KNOWLEDGE_HUB_URL` | | Optional. The hub, as LiteLLM and the broker reach it; also the audience the hub expects. Unset turns knowledge off (see [Without the hub](#without-the-hub)) |
 | `KNOWLEDGE_READER_CLIENT_ID`, `KNOWLEDGE_READER_CLIENT_SECRET`         |                             | The client the broker reads the hub with, for the leads' knowledge page                                   |
 | `CONSOLE_DLP_AUDIT_FILE`                                               | none                        | The audit log ceil-dlp writes, mounted read-only; without it the Data protection page has nothing to show |
 | `CONSOLE_ENABLE_MOCK_PROVIDER`                                         | `false`                     | Development only: a provider `mock` that answers without a real provider key                              |
@@ -172,6 +191,39 @@ start. It makes a new key only when LiteLLM rejects the file's key or there is
 no file, and then first deletes the broker's earlier keys, so the broker holds
 one. If LiteLLM gives no clear answer, it fails and changes nothing.
 
+### Setting up the database
+
+`db_setup.py` needs no superuser, but more than a login that may create roles:
+it changes who may connect to `console_db` and the other databases, gives
+`okf_hub` a new owner and creates the schema in `console_db`, so the login must
+own or administer those databases. On Azure it runs as the server's admin login;
+locally, as the stack's Postgres user. It does not create databases:
+`console_db` (and `okf_hub`, with the hub) must exist first. On every run it
+creates the roles `console_web` and `console_broker` if they are missing and
+sets their passwords, revokes `PUBLIC`'s access to `console_db` and grants
+`CONNECT` on it to those two roles and the login it runs as, and revokes
+`PUBLIC`'s `CONNECT` on the databases in `CONSOLE_OTHER_DATABASES`. It applies
+the schema once: the part of `db/console-db.sql` after its `\c console_db` line.
+The local stack (its `console-db` service, after `db-init` has made the
+databases) and the Azure deploy (its `console-db` job) both run it.
+
+| Variable                                                | Default             | Meaning                                                                                                                                                    |
+| ------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PGHOST`                                                |                     | The Postgres server                                                                                                                                        |
+| `PGUSER`, `PGPASSWORD`                                  |                     | The login it runs as; it must be able to create roles and own or administer the databases above                                                            |
+| `PGSSLMODE`                                             | `verify-full`       | libpq's `sslmode`; the local stack, which has no TLS, sets `disable`                                                                                       |
+| `PGSSLROOTCERT`                                         | `system`            | The roots the server's certificate must chain to; used only with `verify-full`                                                                             |
+| `CONSOLE_WEB_DB_PASSWORD`, `CONSOLE_BROKER_DB_PASSWORD` |                     | The two roles' passwords, set on every run so a changed secret takes effect                                                                                |
+| `CONSOLE_OTHER_DATABASES`                               | none                | Other databases on the server, comma-separated, whose `CONNECT` is revoked from `PUBLIC` so the console roles cannot reach them; the login keeps `CONNECT` |
+| `OKF_HUB_DB_PASSWORD`                                   | none                | Optional. Makes the knowledge hub's role `okf_hub` with this password and gives it the database `okf_hub`                                                  |
+| `CONSOLE_SCHEMA_FILE`                                   | `db/console-db.sql` | The schema file                                                                                                                                            |
+
+`db/console-db.sql` can also be run whole, once, as a superuser: then it creates
+the database and the roles itself, with local passwords, and closes databases
+named `litellm` and `mlflow_db`. Neither stack in this repository runs it that
+way. The local stack's LiteLLM database is `litellm_db`, so a stack like it
+would need those two `REVOKE` lines edited first.
+
 ## Without the hub
 
 Knowledge is optional. With `KNOWLEDGE_HUB_URL` unset, the broker starts without
@@ -180,20 +232,34 @@ Keycloak `okf-org-*` client and its MCP server, teams get no MCP server, and
 suspending or removing an organization skips the knowledge steps it never had.
 The knowledge page and the team page say "Knowledge isn't set up on this
 console." Set `KNOWLEDGE_HUB_URL` and the rest to turn it on. On Azure, `knowledge_hub.enabled`
-sets them all; see "The knowledge hub" in `.agents/rules/infrastructure.md`.
+sets them all; see
+["The knowledge hub"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md#the-knowledge-hub)
+in the infrastructure notes.
+
+Turning the hub on later does not reach the organizations made while it was
+off: they have no Keycloak client or MCP server, and their teams no knowledge.
+`knowledge_backfill.py` gives each of them what creating it with the hub on
+would have, and skips the ones that have it, so it is safe to run again. It
+runs with the broker's database URL, LiteLLM settings and knowledge settings,
+prints each organization it set up, and exits non-zero if any failed (the audit
+log says why). On Azure the `console-know` job runs it on every deploy with the
+hub on, after `console-init`. The local stack has no service that runs it.
 
 ## On Azure
 
 `llmoxie infra deploy` runs the console from this image when `console.enabled`
-is set; see "The console" in `.agents/rules/infrastructure.md`. There:
+is set; see
+["The console"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md#the-console)
+in the infrastructure notes. There:
 
 - `MAIL_BACKEND=acs`, with `ACS_CONNECTION_STRING` from a Key Vault secret. If
-  the sender domain isn't verified yet, an invitation fails with HTTP 502
-  `{"error": "mail_failed"}`, and inviting again works once mail does.
-- [`db_setup.py`](https://github.com/uw-ssec/llmoxie/blob/main/services/console/db_setup.py) replaces `db/console-db.sql`, which needs a
-  superuser. A Container Apps Job runs it on every deploy as the server's admin
-  login: it creates the roles and sets their passwords from Key Vault each run,
-  applies the schema once, and closes the other databases to the console roles.
+  the sender domain isn't verified yet, an invitation fails: the broker answers
+  HTTP 502 `{"error": "mail_failed"}`, and the page shows "The console could
+  not complete that." Inviting again works once mail does.
+- The `console-db` job runs
+  [`db_setup.py`](https://github.com/uw-ssec/llmoxie/blob/main/services/console/db_setup.py)
+  on every deploy as the server's admin login, with the roles' passwords from
+  Key Vault (see [Setting up the database](#setting-up-the-database)).
 - `console-init` writes the broker's key to an Azure Files share mounted at
   `/run/console`. Both services answer `/healthz` before the database job has
   made their roles, and the broker also before the key and the schema exist, so
@@ -212,6 +278,24 @@ is set; see "The console" in `.agents/rules/infrastructure.md`. There:
    `<org short name>/<model>`.
 5. The lead watches usage, removes people, and archives the team when it is
    done.
+
+Money is capped at three levels. The admin gives each organization a budget
+ceiling when creating it: the most any one of its teams' budgets can be. A lead
+sets a team's budget, up to that ceiling, and can change it later on the team's
+page. When creating the team, the lead also sets how many keys each person may
+hold, the budget of each key and the days until a key expires; these stay as
+set.
+
+An organization's page has an Admin tab that only SSEC admins see. There the
+admin changes the budget ceiling (not below any active team's budget), suspends
+or resumes the organization, and removes it. Suspending blocks every active
+team's keys in LiteLLM and takes away their knowledge; until the admin resumes
+it, its leads and participants can look but not change anything, apart from
+deleting their own keys.
+
+The admin's sidebar also links the Audit log page, which lists the latest 300
+console actions, newest first, and, when `LITELLM_ADMIN_URL` is set, LiteLLM's
+own UI.
 
 A lead can remove a member from a team, or cancel an invitation that has not
 been accepted, on the team's page. The admin can open any team from its
@@ -236,7 +320,7 @@ paste. It uses three calls on the console's public address:
 
 | Call                      | What it does                                                                                                                                                                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/v1/enroll`     | Makes the signed-in user a member of the service's team. Only if the service was connected with "may add members".                                                                                                                                 |
+| `POST /api/v1/enroll`     | Makes the signed-in user a member of the service's team. Only if the service was connected with "It may add its signed-in users to this team without an invitation" ticked.                                                                        |
 | `POST /api/v1/key`        | Returns the user's key for this service, with `base_url`, `mcp_url` (the organization's knowledge) and the team's `models`. There is one such key per user: each call replaces the last, which stops working, and the new one continues its spend. |
 | `POST /api/v1/key/revoke` | Deletes that key, for example when the user's server stops.                                                                                                                                                                                        |
 
@@ -262,7 +346,8 @@ To connect one:
    type "Audience" that adds the custom audience `console-broker` to the access
    token. Configure the service to sign users in with it.
 2. As the SSEC admin, open the team's page in the console and fill in "Connect a
-   service" with that client ID. A client can be connected to one team only.
+   service" with that client ID and a name, which also names the keys it
+   issues. A client can be connected to one team only.
 
 What a service cannot do: choose the team (it is fixed when the admin connects
 it), exceed the team's key limit, budget or expiry, issue a key before the user
@@ -270,8 +355,10 @@ has accepted the team's terms in the console (it gets `consent_required` and a
 `consent_url` to send the user to), or bring back someone a lead removed.
 Refusals come back as `{"error": "<code>", "message": "..."}` with codes
 `not_member`, `consent_required`, `key_limit`, `removed`, `email_not_verified`,
-`team_closed` and `not_allowed`. Every call is in the audit log under
-`integration:<client id>`. Disconnecting a service deletes the keys it issued.
+`team_closed` and `not_allowed`. Calls that change something (a new enrollment,
+a key issued, a key revoked) and policy denials (`not_allowed`) are in the audit
+log under `integration:<client id>`; successful calls that change nothing and
+the other refusals are not. Disconnecting a service deletes the keys it issued.
 
 Not covered: platforms whose users do not sign in through the same identity
 provider, such as GitHub Codespaces. They would need users to fetch their own
@@ -283,7 +370,8 @@ key from inside the environment (a device-login command), which is not built.
   to match invitations, and only when the provider has verified it. Each person
   gets a console-made `participant_id`, which is the only identity LiteLLM and
   the request logs see.
-- Invitation tokens are stored hashed, work once and expire after 72 hours.
+- Invitation tokens are stored hashed, work once and expire after 72 hours by
+  default (`CONSOLE_INVITE_TTL_HOURS`).
   Opening the link changes nothing; only the button's POST uses it, so an email
   scanner cannot.
 - Provider keys are write-only: sent to LiteLLM, never stored in the console or
@@ -292,8 +380,8 @@ key from inside the environment (a device-login command), which is not built.
 - A team starts with no models. The lead picks from the organization's models,
   named `<org short name>/<model>`.
 - No consent, no key. Consent rows and the audit log are append-only for the
-  broker's database role. Every action, allowed or denied, is an audit event,
-  also printed to the broker's log.
+  broker's database role. Every change the broker completes, and every policy
+  denial, is an audit event, also printed to the broker's log.
 - The per-person key limit is enforced by the broker inside a transaction that
   locks the membership row.
 - A participant can rotate a key: same name, new secret shown once, the old one
@@ -303,9 +391,9 @@ key from inside the environment (a device-login command), which is not built.
   it, so the lead never sees it and no key is stored in between.
 - Archiving deletes the team's keys, empties its model list and blocks it in
   LiteLLM.
-- Leads see per-person request counts, tokens and spend, and each person's keys
-  by name, with expiry, last use and spend. They never see a key itself or any
-  prompt or response content.
+- Leads see per-person request counts, failed requests, tokens and spend, and
+  each person's keys by name, with expiry, last use and spend. They never see a
+  key itself or any prompt or response content.
 - The session cookie is `__Host-Http-console`: Secure, HttpOnly,
   SameSite=Strict. Every post carries a per-session token (a header on the
   application's calls, a field on the three plain forms) and cross-site posts
@@ -330,7 +418,8 @@ Each organization has one knowledge base, shared by all its teams. It lives in
 the knowledge hub, which is internal like LiteLLM: people reach it only as MCP
 tools through LiteLLM, at `<gateway>/mcp`, with the key they already have. A
 participant's team page shows the URL and the tool names
-(`knowledge_<short name>-okf_search`, `-okf_create`, `-okf_show` and so on).
+(`knowledge_<short name>-okf_search`, `-okf_create`, `-okf_show` and so on,
+with any hyphen in the short name made an underscore).
 
 The identity provider decides who gets in, in two steps:
 
@@ -360,7 +449,8 @@ is read-only and for that organization's leads alone; an SSEC admin gets no such
 view, and members see the knowledge through their MCP client. Each look is
 written to the audit log. A concept's Markdown is shown formatted. It is
 members' writing, so HTML in it stays text, images are not loaded, and only
-links to http(s) addresses or to other concepts of the bundle are kept.
+links to http(s) and `mailto:` addresses or to other concepts of the bundle are
+kept.
 
 - `console-provisioner` may manage clients and nothing else. That is still a
   strong right: it covers every client in the realm, including the console's
@@ -386,21 +476,25 @@ part of LiteLLM's configuration, not the console's.
 
 ## Tests
 
-The suite in `tests/` is end to end: it signs in through Keycloak, works
-through the console as admin, lead and participant by calling the browser API
-the pages call, reads invitations from a
+Most of the suite in `tests/` is end to end: it signs in through Keycloak,
+works through the console as admin, lead and participant by calling the browser
+API the pages call, reads invitations from a
 [Mailpit](https://mailpit.axllent.org) inbox, and sends requests through the
 gateway. It covers the gateway's path list, the full organization → team →
-participant → archive flow, every out-of-scope call being denied, connected
-services, each organization's knowledge, data loss prevention, and the
-admin-only LiteLLM UI. So it needs a complete running stack, and it runs in a
-container on that stack's Docker network.
+participant → archive flow, every out-of-scope call being denied, the browser
+API's shared plumbing (session, errors, CSRF header), connected services, each
+organization's knowledge and the knowledge backfill, the security fixes in
+`test_hardening.py`, data loss prevention, and the admin-only LiteLLM UI. So it
+needs a complete running stack, and it runs in a container on that stack's
+Docker network.
 
 The repository's own stack, `docker/docker-compose.yml`, is one: from the
 repository root, `pixi run -e llmoxie up`, then `pixi run -e llmoxie console-test`.
 CI runs it the same way. That stack has no ceil-dlp, so `test_dlp.py` is left
-out there; see "The Console Stack" in `docker/README.md`. Against any other
-stack:
+out there; see
+[the console stack](https://llmoxie.readthedocs.io/en/latest/local-stack/#the-console-stack)
+on the local stack page. Run the commands below from `services/console/`.
+Against any other stack:
 
 ```bash
 cp tests/env.example tests/.env   # then fill in the stack's addresses and secrets
@@ -420,11 +514,27 @@ suite expects of the stack under test:
 It creates organizations, teams and accounts with a random suffix on every run
 and leaves them in place.
 
-Two parts need no stack. `tests/test_shapes.py` checks what each response may
-carry and runs with any `pytest`. The front end's own tests
-(`pixi run ui-check`) run each screen against a stand-in for `console-web`;
-they cover what the pages show to whom, that a key is kept nowhere, and that no
-dialog adds a style element.
+Some parts need no stack. `tests/test_shapes.py` checks what each response may
+carry and runs with any `pytest`. These use stand-ins and need only the
+console's Python packages (`requirements.txt` and `requirements-test.txt`):
+
+- `test_access_log.py`: invitation tokens and sign-in codes are kept out of
+  `console-web`'s access log
+- `test_init_admin_key.py`: `init_admin_key.py` against a stand-in LiteLLM
+- `test_knowledge_off.py`: the broker without the hub, and before its setup
+  jobs have run
+- `test_mail.py`: the SMTP and Azure Communication Services mail backends
+- `test_knowledge_backfill_failures.py`: the backfill when some organizations
+  fail
+
+`test_db_setup.py` runs `db_setup.py` against a throwaway PostgreSQL 16 that it
+starts with Docker, or one named by `DB_SETUP_TEST_PG`. The test image has no
+Docker and the stack sets no `DB_SETUP_TEST_PG`, so under `console-test` and in
+CI its database tests skip.
+
+The front end's own tests (`pixi run ui-check`) run each screen against a
+stand-in for `console-web`; they cover what the pages show to whom, that a key
+is kept nowhere, and that no dialog adds a style element.
 
 The suite does not drive a browser. After a change to the pages, walk each
 role's main flow in a real browser with the developer console open, and check

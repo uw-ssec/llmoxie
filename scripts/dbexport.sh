@@ -5,15 +5,21 @@
 # Usage:
 #   ./scripts/dbexport.sh [--dump path/to/local.dump] [--out spend_logs.jsonl]
 #
-# Without --dump, downloads the latest backup from Azure Blob and skips the
-# download if the file is already present locally.
+# Without --dump, downloads the newest backup under
+# az://pg-backups/llmaven/litellm_db/ and skips the download if a file with
+# that name is already present locally. The destination and database name are
+# fixed by the BACKUP_DESTINATION and DB_NAME assignments in the script;
+# setting them in the environment has no effect. scripts/backup_postgres_dev.sh
+# writes its local backups under az://pg-backups/litellm_db/ instead, so pass
+# one of those with --dump.
 #
-# Environment variables (same as backup_postgres.py):
-#   BACKUP_DESTINATION              az://container/prefix/   (required unless --dump)
-#   DB_NAME                         database name in the backup path (required unless --dump)
+# Authentication for the download (environment variables, as in
+# backup_postgres.py):
 #   AZURE_STORAGE_CONNECTION_STRING  preferred auth
 #   AZURE_STORAGE_ACCOUNT_NAME       fallback auth
 #   AZURE_STORAGE_ACCOUNT_KEY        fallback auth
+#
+# Needs az, docker, pg_restore, psql and python3 on PATH.
 
 set -euo pipefail
 
@@ -65,7 +71,7 @@ if [[ -z "$DUMP_FILE" ]]; then
         [[ -n "${AZURE_STORAGE_ACCOUNT_KEY:-}" ]] && AZ_AUTH+=(--account-key "$AZURE_STORAGE_ACCOUNT_KEY")
     fi
 
-    echo "Listing backups under ${BACKUP_DESTINATION}${DB_NAME}/ ..."
+    echo "Listing backups under ${BACKUP_DESTINATION%/}/${DB_NAME}/ ..."
     LATEST_BLOB=$(az storage blob list \
         --container-name "$_container" \
         --prefix "$_blob_prefix" \

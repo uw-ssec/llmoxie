@@ -1,6 +1,6 @@
 """Initialize LLMoxie deployment configuration.
 
-This module provides the implementation for the 'llmoxie init' command.
+This module provides the implementation for the 'llmoxie infra init' command.
 """
 
 import subprocess
@@ -104,7 +104,10 @@ def initialize_config(
                 print("Operation cancelled.")
                 return
         else:
-            print("Use --force to overwrite or specify a different output path.")
+            print(
+                "Delete it, run interactively to confirm overwriting it, "
+                "or choose a different path with --output."
+            )
             return
 
     print(f"🚀 Initializing LLMoxie configuration for environment: {environment}")
@@ -183,14 +186,22 @@ def initialize_config(
     print()
     print("   Option A: Export as environment variables:")
     print('   export LLMOXIE_SECRETS_LITELLM_MASTER_KEY="$(openssl rand -base64 32)"')
-    print('   export LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY="your-azure-openai-key"')
+    print(
+        '   export LLMOXIE_SECRETS_AZURE_API_BASE="https://your-resource.openai.azure.com"'
+    )
+    print('   export LLMOXIE_SECRETS_AZURE_API_KEY="your-azure-openai-key"')
+    print('   export LLMOXIE_SECRETS_AZURE_API_VERSION="your-azure-openai-api-version"')
     print('   export LLMOXIE_SECRETS_ANTHROPIC_API_KEY="your-anthropic-key"')
+    print('   export LLMOXIE_SECRETS_MLFLOW_EXPERIMENT_NAME="your-experiment-name"')
     print()
     print("   Option B: Create a .env file and use --env-file flag:")
     print("   Create .env.secrets with:")
     print("     LLMOXIE_SECRETS_LITELLM_MASTER_KEY=your-key-here")
-    print("     LLMOXIE_SECRETS_AZURE_OPENAI_API_KEY=your-azure-openai-key")
+    print("     LLMOXIE_SECRETS_AZURE_API_BASE=https://your-resource.openai.azure.com")
+    print("     LLMOXIE_SECRETS_AZURE_API_KEY=your-azure-openai-key")
+    print("     LLMOXIE_SECRETS_AZURE_API_VERSION=your-azure-openai-api-version")
     print("     LLMOXIE_SECRETS_ANTHROPIC_API_KEY=your-anthropic-key")
+    print("     LLMOXIE_SECRETS_MLFLOW_EXPERIMENT_NAME=your-experiment-name")
     print()
     print("   To have the stack create the Azure AI Foundry model deployments,")
     print("   set foundry.enabled: true and list foundry.deployments; then skip the")
@@ -209,5 +220,5 @@ def initialize_config(
     )
     print()
     print("📚 Documentation:")
-    print("   https://github.com/uw-ssec/llmaven/blob/main/DEPLOYMENT_PLAN.md")
+    print("   https://llmoxie.readthedocs.io/en/latest/azure-deployment/")
     print()

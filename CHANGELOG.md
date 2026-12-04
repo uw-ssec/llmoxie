@@ -1,9 +1,10 @@
 # Changelog
 
 LLMoxie uses calendar versioning, `vYYYY.M.MICRO` (see the release section of
-[CONTRIBUTING.md](CONTRIBUTING.md#releases)). A version number says when a
-release was cut, not whether it breaks anything, so every release lists its
-breaking changes and the steps to upgrade under **Upgrade notes**.
+[CONTRIBUTING.md](https://github.com/uw-ssec/llmoxie/blob/main/CONTRIBUTING.md#releases)).
+A version number says when a release was cut, not whether it breaks anything, so
+every release lists its breaking changes and the steps to upgrade under
+**Upgrade notes**.
 
 The [GitHub releases](https://github.com/uw-ssec/llmoxie/releases) list every
 merged change. This file records what an operator or user has to know before
@@ -18,11 +19,9 @@ upgrading.
   [#272](https://github.com/uw-ssec/llmoxie/pull/272),
   [#274](https://github.com/uw-ssec/llmoxie/pull/274),
   [#275](https://github.com/uw-ssec/llmoxie/pull/275),
-  [#276](https://github.com/uw-ssec/llmoxie/pull/276)). The old names below keep
+  [#276](https://github.com/uw-ssec/llmoxie/pull/276)). These old names keep
   working for this release with a deprecation warning, and will be removed in a
   later one:
-  - The Python package and distribution are `llmoxie`; `import llmaven` no
-    longer works. `LLMavenConfig` is now `LLMoxieConfig`.
   - The CLI command is `llmoxie`. `llmaven` still runs, with a warning.
   - Secrets are read from `LLMOXIE_SECRETS_*`. `LLMAVEN_SECRETS_*` values are
     still picked up with a warning; setting the same secret under both prefixes
@@ -32,9 +31,14 @@ upgrading.
     with a warning, when the new one is absent. `llmoxie infra init` writes the
     new name.
   - The Pixi development environment is `llmoxie`. `-e llmaven` still works.
+
+  These changed with no fallback:
+  - The Python package and distribution are `llmoxie`; `import llmaven` no
+    longer works. `LLMavenConfig` is now `LLMoxieConfig`.
+
 - **The Pixi `backup` task now reads `llmoxie-backup-config.yaml`**, with no
   fallback ([#276](https://github.com/uw-ssec/llmoxie/pull/276)). Rename
-  `llmaven-backup-config.yaml` before running `pixi run backup`.
+  `llmaven-backup-config.yaml` before running `pixi run -e backup backup`.
 - **Local Docker container and network names changed**
   ([#276](https://github.com/uw-ssec/llmoxie/pull/276)): the compose containers
   are `llmoxie_*`, the network is `llmoxie-network`, and mounts are under
@@ -44,9 +48,44 @@ upgrading.
 - Deployed Azure resources, the Postgres database and user, the Keycloak
   `llmaven-cli` client and the Pulumi project keep their `llmaven` names, so a
   deploy renames nothing.
+- **The default images are now `ghcr.io/uw-ssec/llmoxie-*`**
+  ([#265](https://github.com/uw-ssec/llmoxie/pull/265)). The `llmaven-*`
+  packages stopped receiving builds at the rename. A config that leaves the
+  MLflow, LiteLLM or backup job `image` unset now gets the `llmoxie-*` images,
+  so the next deploy rolls out new revisions. A config that names the
+  `llmaven-*` images, as one written by an earlier `llmoxie infra init` does,
+  keeps the frozen pre-rename images until you change it. The `llmaven_api`
+  block is gone; a config that still has it loads, and the block is ignored.
+- **`pixi run -e llmoxie up` now also runs the console stack**
+  ([#254](https://github.com/uw-ssec/llmoxie/pull/254)): Keycloak, Traefik, the
+  knowledge hub, Mailpit, the console and their one-shot setup jobs, about
+  eleven more containers. Traefik binds `127.0.0.1:8000`, so that port must be
+  free. An existing `docker/.env` needs `OKF_HUB_MASTER_KEY_HEX`, or `up` fails;
+  generate it with `openssl rand -hex 32` and keep it, since a new value can't
+  read what the hub stored under the old one.
+
+### Added
+
+- The LLMoxie console, Keycloak sign-in and the knowledge hub, each an optional
+  part of the Azure deploy ([#240](https://github.com/uw-ssec/llmoxie/pull/240),
+  [#246](https://github.com/uw-ssec/llmoxie/pull/246),
+  [#252](https://github.com/uw-ssec/llmoxie/pull/252)).
+- `llmoxie infra install-pulumi` installs the Pulumi CLI the infra commands
+  drive, and `infra validate` checks for it
+  ([#282](https://github.com/uw-ssec/llmoxie/pull/282)).
+- The package declares its runtime dependencies, so a pip install of it gives a
+  working CLI; `infra extract` needs the `data` extra and `infra loadtest` the
+  `loadtest` extra ([#277](https://github.com/uw-ssec/llmoxie/pull/277)).
+- Merges to `main` publish a dev build to TestPyPI, and releases publish to PyPI
+  ([#279](https://github.com/uw-ssec/llmoxie/pull/279)).
+- A documentation site at <https://llmoxie.readthedocs.io/en/latest/>
+  ([#283](https://github.com/uw-ssec/llmoxie/pull/283)).
 
 ### Changed
 
+- The locally built MLflow and LiteLLM images are named `llmoxie-mlflow:dev` and
+  `llmoxie-litellm:dev` instead of `docker-mlflow` and `docker-litellm`
+  ([#267](https://github.com/uw-ssec/llmoxie/pull/267)).
 - The package version now comes from the git tag through hatch-vcs, so
   `llmoxie version` reports the release (for example `2026.12.0`) instead of a
   fixed `0.1.0`. Builds between tags report `YYYY.M.MICRO.devN`

@@ -9,15 +9,19 @@ description:
 
 Push the current branch to the remote repository.
 
+Remotes: in a plain clone `origin` is `uw-ssec/llmoxie`; in a fork clone
+`origin` is your fork and `upstream` is `uw-ssec/llmoxie`. Either way, push
+branches to `origin` and compare against the branch's tracked upstream (`@{u}`).
+
 ## Instructions
 
 1. Run `git status` to check:
    - Current branch name
    - Whether there are uncommitted changes (warn the user if so)
    - Whether the branch tracks a remote
-2. Run `git log --oneline origin/$(git branch --show-current)..HEAD 2>/dev/null`
-   to see unpushed commits. If the remote branch doesn't exist yet, show all
-   commits since diverging from `main`.
+2. Run `git log --oneline @{u}..HEAD 2>/dev/null` to see unpushed commits. If
+   the remote branch doesn't exist yet, show all commits since diverging from
+   `main`.
 3. Show the user what will be pushed (branch name + commit list).
 4. Push:
    - If the branch has no upstream yet: `git push -u origin <branch-name>`

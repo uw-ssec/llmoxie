@@ -30,14 +30,16 @@ These apply to every task, in every session:
    `pixi run -e llmoxie okf search --for-path <file>`. A `governance: hold` hit
    means stop and confirm with the user; a `governance: constraint` hit lists
    invariants the change must keep. See the `okf-memory` skill.
-7. **Never commit secrets or deployment config.** `llmoxie-config*.yaml`, the
-   deprecated `llmaven-config*.yaml`, `.env`, and `.env.*` are gitignored; only
+7. **Never commit secrets or deployment config.** `llmoxie-config*.yaml`,
+   `llmoxie-backup-config*.yaml`, the deprecated `llmaven-config*.yaml` and
+   `llmaven-backup-config*.yaml`, `.env`, and `.env.*` are gitignored; only
    `*.example` files are tracked.
 8. **Never touch live infrastructure without explicit approval.**
-   `llmoxie infra deploy` (including `--preview`), `llmoxie infra destroy`,
-   `pixi run -e llmoxie clean` (`docker-compose down -v`), and
-   `pixi run -e llmoxie k3s-delete` (both local k3d clusters) change or delete
-   real resources and data.
+   `llmoxie infra deploy` (including `--preview`), `destroy`, `refresh`,
+   `cancel`, `keycloak-users`, `extract`, and `loadtest`,
+   `llmoxie backup-infra deploy`, `pixi run -e llmoxie clean`
+   (`docker-compose down -v`), and `pixi run -e llmoxie k3s-delete` (both local
+   k3d clusters) change, read, or load real resources, Pulumi state, and data.
 
 ## Rule Index
 
@@ -53,7 +55,7 @@ Load the rule file whose trigger matches what you are about to do.
 | [onboarding.md](.agents/rules/onboarding.md)                           | First-time setup, or helping a new contributor get started                       |
 | [troubleshooting.md](.agents/rules/troubleshooting.md)                 | A documented command fails or behaves unexpectedly                               |
 | [code-conventions.md](.agents/rules/code-conventions.md)               | Naming a new module, class, function, or constant, or a style question           |
-| [infrastructure.md](.agents/rules/infrastructure.md)                   | Pulumi/Azure code under `infrastructure*/` or `deployment/`, or `infra` commands |
+| [infrastructure.md](.agents/rules/infrastructure.md)                   | Pulumi/Azure in `src/llmoxie/{infrastructure*,deployment}/`, or `infra` commands |
 | [pulumi-state-recovery.md](.agents/rules/pulumi-state-recovery.md)     | Reviewing or planning recovery after losing Pulumi state                         |
 
 The agentic RAG system now lives in

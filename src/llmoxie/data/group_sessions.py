@@ -26,7 +26,7 @@ block, session fields repeated per row):
       "device_id": "...",
       "account_uuid": "...",
       "user_api_key_alias": "...",
-      "models": ["claude-sonnet-4.6"],
+      "models": ["claude-sonnet-4-5-20250929"],
       "n_requests": 4,
       "total_spend": 0.0192,
       "total_tokens": 1320,
@@ -583,10 +583,13 @@ def main() -> None:
         default=None,
         metavar="PATH",
         help=(
-            "Path for the intermediate block Parquet kept after pass 1 "
-            "(default: <output>.blocks.parquet).  If the file already exists, "
-            "pass 1 is skipped and the cached Parquet is reused "
-            "(a <PATH>.stats.json sidecar must also exist)."
+            "Only for a single .jsonl input: path for the intermediate block "
+            "Parquet kept after pass 1 (default: the output path with its "
+            "extension replaced by .blocks.parquet, e.g. sessions.blocks.parquet). "
+            "Its stats are kept in <PATH>.stats.json. If the Parquet already "
+            "exists, pass 1 is skipped and the cached files are reused without "
+            "checking that they match the input (the .stats.json file must "
+            "also exist)."
         ),
     )
     args = parser.parse_args()
