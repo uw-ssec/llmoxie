@@ -40,9 +40,14 @@ To check a specific file, pass it through the task:
 - Disallow improper capitalization (the misspelled form of GitHub)
 - Validate Dependabot config and GitHub workflows
 
-**Files Excluded from Pre-commit:** `*.csv` everywhere; codespell also skips
-notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
+**Files Excluded from Pre-commit:** `*.csv` and everything under
+`services/console/` everywhere, so pre-commit (and `verify`) neither lints nor
+formats console changes, and `verify`'s `pytest tests/` does not run the
+console's suite; see the `verify` skill for the console checks. Codespell also
+skips notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
 `knowledge/` — it folds OKF frontmatter into YAML that `okf` reads as empty.
+Prettier, `end-of-file-fixer`, `mixed-line-ending` and `trailing-whitespace`
+skip `tests/infrastructure/fixtures/`, golden files that must stay byte-exact.
 
 ## Making Changes: Validated Workflow
 
@@ -83,7 +88,7 @@ notebooks, `pixi.lock`, and `tests/data/fixtures/*.jsonl`. Prettier skips
    [contribution-discipline.md](contribution-discipline.md) before submitting.
    - The PR template asks you to confirm the tests and `pre-commit` passed
    - Follow Conventional Commits for PR titles
-   - Link related issues using "Resolves #<issue-number>"
+   - Link related issues using "Closes #<issue-number>"
 
 ## Tests
 
@@ -115,6 +120,8 @@ Commits and PR titles follow
 | `cli`       | Command-line interface                    |
 | `docker`    | Local stack and service images            |
 | `data`      | Request-log tooling (`src/llmoxie/data/`) |
+| `console`   | The console (`services/console/`)         |
+| `pixi`      | Pixi environments and tasks (`pixi.toml`) |
 | `knowledge` | OKF project memory                        |
 | `docs`      | Documentation                             |
 | `ci`        | CI workflows                              |

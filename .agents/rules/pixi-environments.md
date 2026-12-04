@@ -40,14 +40,16 @@ testing, and verification.
 
 ## Available Environments
 
-| Environment | Features                                                      | Use for                                       |
-| ----------- | ------------------------------------------------------------- | --------------------------------------------- |
-| `llmoxie`   | `docker`, `llmoxie`, `pulumi`, `pre-commit`, `gh-cli`, `okf`  | Development, tests, pre-commit, `verify`, CI  |
-| `llmaven`   | same as `llmoxie`, same solve-group                           | Deprecated alias, kept for one release        |
-| `infra`     | `infra`                                                       | Pulumi/Azure tooling                          |
-| `backup`    | `backup`                                                      | `pixi run -e backup backup` (Postgres backup) |
-| `links`     | `links`                                                       | `pixi run -e links links-check` (lychee)      |
-| `default`   | top-level `[dependencies]` only (legacy notebook/panel stack) | Not for development work                      |
+| Environment | Features                                                     | Use for                                       |
+| ----------- | ------------------------------------------------------------ | --------------------------------------------- |
+| `llmoxie`   | `docker`, `llmoxie`, `pulumi`, `pre-commit`, `gh-cli`, `okf` | Development, tests, pre-commit, `verify`, CI  |
+| `llmaven`   | same as `llmoxie`, same solve-group                          | Deprecated alias, kept for one release        |
+| `infra`     | `infra`                                                      | Pulumi/Azure tooling                          |
+| `backup`    | `backup`                                                     | `pixi run -e backup backup` (Postgres backup) |
+| `links`     | `links`                                                      | `pixi run -e links links-check` (lychee)      |
+| `docs`      | `docs`                                                       | `pixi run -e docs docs-build` / `docs-serve`  |
+| `build`     | `build`                                                      | `pixi run -e build build-dist` (sdist, wheel) |
+| `default`   | top-level `[dependencies]` only (Python 3.12, nothing else)  | Not for development work                      |
 
 ## Adding Dependencies
 
@@ -70,8 +72,9 @@ justification — see [contribution-discipline.md](contribution-discipline.md).
 
 - **`[workspace]`**: Project metadata (name, version, platforms, channels)
 - **`[environments]`**: Named environments with feature sets
-- **`[dependencies]` / `[pypi-dependencies]`**: The `default` environment only,
-  because every named environment disables the default feature
+- **`[dependencies]`**: The `default` environment only, because every named
+  environment disables the default feature; there is no top-level
+  `[pypi-dependencies]`
 - **`[feature.<name>.dependencies]`**: Feature-specific conda packages
 - **`[feature.<name>.pypi-dependencies]`**: Feature-specific PyPI packages
 - **`[feature.<name>.tasks]`**: Feature-specific Pixi tasks
@@ -87,8 +90,21 @@ Run `pixi task list -e llmoxie` to see them all:
   staged files, check all files
 - `okf-validate`: `okf validate --strict --drift` on `knowledge/`
 - `up` / `down` / `status` / `logs` / `restart`: manage the local Docker stack
+- `console-test`: run the console's end-to-end suite against the stack started
+  by `up`
 - `clean`: `docker-compose down -v` — **deletes the stack's volumes**; ask first
-- `install-pulumi`: install the Pulumi CLI into the environment
+- `install-pulumi`: install the Pulumi CLI into the environment. The CLI's own
+  `pixi run -e llmoxie llmoxie infra install-pulumi` installs it under
+  `~/.pulumi/versions/<version>` instead
+
+Tasks in other environments: `docs-build` and `docs-serve` (`-e docs`),
+`build-dist` (`-e build`), `links-check` (`-e links`), and `backup`
+(`-e backup`).
+
+`services/console/` is a separate Pixi workspace with its own `pixi.toml`,
+`pixi.lock` and tasks (`image`, `test-image`, `test`, `ui-install`, `ui-build`,
+`ui-watch`, `ui-check`); run them from that directory. See
+`services/console/README.md`.
 
 ## GitHub CLI Usage
 
@@ -99,8 +115,9 @@ pixi run -e llmoxie gh <command>   # e.g. gh issue list, gh pr create
 
 ## OKF Agent Memory Usage
 
-`okf-agent-memory` comes from the `okf` feature, which only the `llmaven`
-environment includes. The package installs a binary named **`okf`**:
+`okf-agent-memory` comes from the `okf` feature, which only the `llmoxie`
+environment (and its deprecated `llmaven` alias) includes. The package installs
+a binary named **`okf`**:
 
 ```bash
 pixi run -e llmoxie okf version   # 0.7.1 (OKF v0.2 specification) or higher

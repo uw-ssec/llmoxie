@@ -44,6 +44,8 @@ body:
       multiple: true
       options:
         - CLI
+        - Console
+        - Knowledge hub
         - Infrastructure / Pulumi
         - Docker / local stack
         - Documentation

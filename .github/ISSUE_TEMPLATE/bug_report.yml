@@ -52,7 +52,7 @@ body:
         Run the following and paste the output:
         ```bash
         pixi run -e llmoxie python --version
-        pixi run -e llmoxie llmoxie --version
+        pixi run -e llmoxie llmoxie version
         uname -a   # or "ver" on Windows
         ```
     validations:

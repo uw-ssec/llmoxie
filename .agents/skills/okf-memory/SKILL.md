@@ -12,10 +12,10 @@ description:
 
 Project memory is the OKF v0.2 bundle at `knowledge/` in the repository root.
 Read it and write it only through the `okf` CLI, run as
-`pixi run -e llmoxie okf` (the binary from the pixi environment; there is no
-pixi task). Run it from the repository root, where the bundle path defaults to
-`knowledge` and can be omitted; from any other directory okf treats that
-directory as the bundle.
+`pixi run -e llmoxie okf` (the binary from the pixi environment; the only pixi
+task is `okf-validate`). Run it from the repository root, where the bundle path
+defaults to `knowledge` and can be omitted; from any other directory okf treats
+that directory as the bundle.
 
 ## Quick reference
 

@@ -22,30 +22,40 @@ Create a pull request for the current branch.
 2. If there are uncommitted changes, ask whether to commit first.
 
 3. If the branch hasn't been pushed, push with `git push -u origin <branch>`.
+   Remotes: in a plain clone `origin` is `uw-ssec/llmoxie`; in a fork clone
+   `origin` is your fork and `upstream` is `uw-ssec/llmoxie`. In a fork clone,
+   check that `gh repo set-default --view` prints `uw-ssec/llmoxie` (set it with
+   `gh repo set-default uw-ssec/llmoxie`), so the PR targets the canonical
+   repository.
 
 4. Analyze ALL commits in the branch (not just the latest) to draft:
 
    - **Title**: Use conventional commit format: `type(scope): short description`
-     (under 70 chars)
-   - **Body**: Structured summary with test plan
+     (under 72 chars)
+   - **Body**: `.github/pull_request_template.md`, filled in
 
-5. Create the PR:
+5. Build the body from the template. Copy `.github/pull_request_template.md` to
+   a scratch file outside the repository, keep every heading, replace each HTML
+   comment with real, specific content (no placeholders; see
+   [contribution-discipline.md](../../rules/contribution-discipline.md)):
+
+   - **Summary**: what the PR does and why. Put `Closes #N` for the issue it
+     closes; drop that line if there is none.
+   - **Changes**: the specific changes, grouped by area if needed.
+   - **Test plan**: tick only the boxes for checks you ran in this session, and
+     paste the final lines of their output; add any other check you ran.
+   - **AI assistance disclosure**: on an AI-assisted PR, tick the box and fill
+     in **Harness / model** (the same `<harness>:<model>` token as the commits'
+     `Assisted-by:` trailer), **I personally verified**, **Less certain about**,
+     and **AI-generated portions**, and mark AI-written text.
+   - **Notes for reviewer**: design decisions, trade-offs, known gaps.
+
+6. Create the PR:
 
 ```bash
-gh pr create --title "type(scope): description" --body "$(cat <<'EOF'
-## Summary
-<1-3 bullet points covering what changed and why>
-
-## Changes
-<bulleted list of specific changes, grouped by area if needed>
-
-## Test plan
-- [ ] <specific testable checklist items>
-EOF
-)"
+gh pr create --base main --title "type(scope): description" --body-file <filled-template>
 ```
 
-6. If there's a related issue, add `Closes #N` in the body.
 7. Return the PR URL to the user.
 
 ## Title Convention
@@ -60,7 +70,7 @@ Use the same conventional commit types as the `commit` skill:
 
 ## Rules
 
-- Keep title under 70 characters
+- Keep title under 72 characters
 - Always include a test plan with specific checkboxes
 - Never create a PR from `main` to `main`
 - If the branch name contains a hint (e.g., `feat/`, `fix/`), use that as the
