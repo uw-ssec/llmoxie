@@ -227,7 +227,11 @@ def test_setup_job_off_requires_every_login_secret():
     err = render_error(off)  # generation on cannot make a login that exists
     assert "postgres.logins.litellm" in err
     docs = render(base=merge(PRODUCTION, off))
-    assert not [d for d in docs if d["kind"] == "Job"]
+    assert not [
+        d
+        for d in docs
+        if d["kind"] == "Job" and "postgres-setup" in d["metadata"]["name"]
+    ]
 
 
 def test_database_names_are_values(probe):

@@ -20,6 +20,7 @@ import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 
 RELEASE = os.environ.get("LLMOXIE_RELEASE", "llmoxie")
@@ -203,10 +204,105 @@ class Kube:
                 proc.wait()
             proc.stderr.close()
 
+    def exec_python(
+        self, workload: str, code: str, env: dict[str, str] | None = None
+    ) -> str:
+        """Run Python `code` in the first container of `workload` (such as
+        `deployment/<name>`), with `env` added; its stdout.
+
+        The code and `env` reach the interpreter on stdin, never on a command
+        line, so a credential in `env` shows in no process list.
+        """
+        prelude = (
+            "import json as _json, os as _os\n"
+            f"_os.environ.update(_json.loads({json.dumps(json.dumps(env or {}))}))\n"
+        )
+        return self.run(
+            "exec", "-i", workload, "--", "python", "-", input=prelude + code
+        )
+
     def _job_log(self, name: str) -> str:
         return self.run(
             "logs", f"job/{name}", "--all-containers", "--tail=200", check=False
         )
+
+
+# Each reads STORE_BUCKET and STORE_PREFIX or STORE_KEY, and the SDK's own
+# credentials from the environment.
+_STORE_CODE = {
+    "s3": {
+        "list": """
+import json, os, boto3
+s3 = boto3.client("s3", endpoint_url=os.environ.get("AWS_ENDPOINT_URL") or None)
+keys = []
+try:
+    pages = s3.get_paginator("list_objects_v2").paginate(
+        Bucket=os.environ["STORE_BUCKET"], Prefix=os.environ["STORE_PREFIX"])
+    for page in pages:
+        keys += [o["Key"] for o in page.get("Contents", [])]
+except s3.exceptions.NoSuchBucket:
+    pass
+print(json.dumps(keys))
+""",
+        "read": """
+import base64, os, boto3
+s3 = boto3.client("s3", endpoint_url=os.environ.get("AWS_ENDPOINT_URL") or None)
+body = s3.get_object(Bucket=os.environ["STORE_BUCKET"], Key=os.environ["STORE_KEY"])
+print(base64.b64encode(body["Body"].read()).decode())
+""",
+    },
+    "azureBlob": {
+        "list": """
+import json, os
+from azure.core.exceptions import ResourceNotFoundError
+from azure.storage.blob import ContainerClient
+c = ContainerClient.from_connection_string(
+    os.environ["AZURE_STORAGE_CONNECTION_STRING"], os.environ["STORE_BUCKET"])
+try:
+    keys = [b.name for b in c.list_blobs(name_starts_with=os.environ["STORE_PREFIX"])]
+except ResourceNotFoundError:
+    keys = []
+print(json.dumps(keys))
+""",
+        "read": """
+import base64, os
+from azure.storage.blob import ContainerClient
+c = ContainerClient.from_connection_string(
+    os.environ["AZURE_STORAGE_CONNECTION_STRING"], os.environ["STORE_BUCKET"])
+print(base64.b64encode(c.download_blob(os.environ["STORE_KEY"]).readall()).decode())
+""",
+    },
+}
+
+
+class Store:
+    """Object storage over either protocol, reached from inside `workload`
+    (the LiteLLM pod), with that pod's own libraries and credentials; `env`
+    replaces credentials, such as those of another store."""
+
+    def __init__(
+        self,
+        kube: Kube,
+        workload: str,
+        protocol: str,
+        env: dict[str, str] | None = None,
+    ) -> None:
+        assert protocol in _STORE_CODE, protocol
+        self.kube = kube
+        self.workload = workload
+        self.protocol = protocol
+        self.env = env or {}
+
+    def _run(self, op: str, **env: str) -> str:
+        return self.kube.exec_python(
+            self.workload, _STORE_CODE[self.protocol][op], {**self.env, **env}
+        )
+
+    def list(self, bucket: str, prefix: str = "") -> list[str]:
+        return json.loads(self._run("list", STORE_BUCKET=bucket, STORE_PREFIX=prefix))
+
+    def read(self, bucket: str, key: str) -> bytes:
+        return base64.b64decode(self._run("read", STORE_BUCKET=bucket, STORE_KEY=key))
 
 
 def _require_kubeconfig() -> None:
@@ -243,3 +339,47 @@ def values() -> dict:
 def fullname(values: dict) -> str:
     """The prefix of every object name, as the chart's `llmoxie.fullname` builds it."""
     return (values.get("fullnameOverride") or RELEASE)[:35].removesuffix("-")
+
+
+@pytest.fixture(scope="session")
+def litellm(kube: Kube, fullname: str) -> str:
+    """The LiteLLM Deployment, as `deployment/<name>`, once its rollout is done."""
+    workload = f"deployment/{fullname}-litellm"
+    # Helm's --wait can return before the Deployment is ready, and a replica
+    # starts only after the migration Job.
+    kube.run("rollout", "status", workload, "--timeout=900s")
+    return workload
+
+
+@pytest.fixture(scope="session")
+def litellm_url(kube: Kube, litellm: str, fullname: str) -> Iterator[str]:
+    with kube.port_forward(f"{fullname}-litellm", 4000) as url:
+        yield url
+
+
+@pytest.fixture(scope="session")
+def master_key(kube: Kube, values: dict, fullname: str) -> str:
+    keys = values["litellm"]["keys"]["existingSecret"] or f"{fullname}-litellm-keys"
+    return kube.secret(keys, "master-key")
+
+
+@pytest.fixture(scope="session")
+def storage(kube: Kube, litellm: str, values: dict) -> Store:
+    """Application storage, in whichever protocol the release uses."""
+    mode = values["objectStorage"]["mode"]
+    return Store(kube, litellm, "azureBlob" if mode == "azureBlob" else "s3")
+
+
+@pytest.fixture(scope="session")
+def chat(litellm_url: str):
+    """`chat(key, model, url=None)`: one chat completion; url defaults to LiteLLM's."""
+
+    def send(key: str, model: str, url: str | None = None) -> httpx.Response:
+        return httpx.post(
+            f"{url or litellm_url}/v1/chat/completions",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"model": model, "messages": [{"role": "user", "content": "Hi"}]},
+            timeout=120,
+        )
+
+    return send

@@ -4,6 +4,18 @@
 secrets:
   generate: true
 
+litellm:
+  # Two, so the suite sees one migration Job serve several replicas.
+  replicas: 2
+  models:
+    # Answers without a provider; the key is a placeholder the request log
+    # must never carry.
+    mock-gpt:
+      params:
+        model: openai/mock-gpt
+        api_key: not-a-real-key
+        mock_response: "Hello from llmoxie on k3s"
+
 postgres:
   bundled:
     instances: 1
