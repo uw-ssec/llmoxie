@@ -27,10 +27,12 @@ Run the checks that gate a commit or PR and report their real output.
    and `test` (`pytest tests/`, the full suite).
 
    `verify` passing is not CI passing. On a PR, `ci.yml` also runs `console-e2e`
-   (the console's end-to-end suite against the full Docker stack) and fails the
-   run unless it, the tests and pre-commit all succeed, and `docs.yml` fails the
-   PR if the docs site does not build. `verify` runs neither, and pre-commit
-   skips `services/console/` entirely; the extra checks below cover them.
+   (the console's end-to-end suite against the full Docker stack), `k3s-bundled`
+   and `k3s-site` (the Helm chart on the k3d local stack) and fails the run
+   unless they, the tests and pre-commit all succeed, and `docs.yml` fails the
+   PR if the docs site does not build. `verify` runs none of these, and
+   pre-commit skips `services/console/` entirely; the extra checks below cover
+   the console and the docs.
 
 3. If a pre-commit hook reports "files were modified by this hook", re-stage
    those files and rerun `pixi run -e llmoxie verify`. Auto-fixes are expected,
@@ -42,7 +44,7 @@ Run the checks that gate a commit or PR and report their real output.
    | Changed file                                 | Extra check                                                                                     |
    | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
    | `docker/docker-compose.yml`                  | `docker compose -f docker/docker-compose.yml config --quiet` (needs `docker/.env`)              |
-   | `docker/dockerfiles/*`                       | `docker build -f docker/dockerfiles/<name> docker` (mlflow, litellm) — ask first; large pulls   |
+   | `docker/dockerfiles/*`                       | `docker build -f docker/dockerfiles/<name> .` (`docker` for mlflow) — ask first; large pulls    |
    | `docker/dockerfiles/backup.dockerfile`       | `docker build -f docker/dockerfiles/backup.dockerfile .` — repo-root context, as in CI          |
    | `src/llmoxie/infrastructure/`, `deployment/` | `pytest tests/infrastructure/`; `llmoxie infra deploy --preview` only with human approval       |
    | `pixi.toml` / `pixi.lock`                    | `head -1 pixi.lock` still reads `version: 7` (CI runs Pixi 0.85.0); review `git diff pixi.lock` |

@@ -123,13 +123,15 @@ it; lint and the Vitest tests don't run in CI.
 
 A pull request against `main` runs these jobs:
 
-| Workflow   | Job                | The same check locally                                            |
-| ---------- | ------------------ | ----------------------------------------------------------------- |
-| `ci.yml`   | Test on Ubuntu     | `pixi run -e llmoxie test`                                        |
-| `ci.yml`   | Pre-commit Hooks   | `pixi run -e llmoxie pre-commit-all`                              |
-| `ci.yml`   | Console end-to-end | `pixi run -e llmoxie up`, then `pixi run -e llmoxie console-test` |
-| `ci.yml`   | CI Summary         | Fails unless the three jobs above all passed                      |
-| `docs.yml` | Build the site     | `pixi run -e docs docs-build`                                     |
+| Workflow   | Job                | The same check locally                                                                 |
+| ---------- | ------------------ | -------------------------------------------------------------------------------------- |
+| `ci.yml`   | Test on Ubuntu     | `pixi run -e llmoxie test`                                                             |
+| `ci.yml`   | Pre-commit Hooks   | `pixi run -e llmoxie pre-commit-all`                                                   |
+| `ci.yml`   | Console end-to-end | `pixi run -e llmoxie up`, then `pixi run -e llmoxie console-test`                      |
+| `ci.yml`   | k3s bundled        | `pixi run -e llmoxie k3s-up`, then `k3s-test`, `k3s-drill-pitr` and `k3s-drill-pgdump` |
+| `ci.yml`   | k3s site           | `pixi run -e llmoxie k3s-up-site`, then `k3s-test`                                     |
+| `ci.yml`   | CI Summary         | Fails unless the five jobs above all passed                                            |
+| `docs.yml` | Build the site     | `pixi run -e docs docs-build`                                                          |
 
 Read the Docs also builds a preview of the site and reports it as the
 `docs/readthedocs.org:llmoxie` check. CI doesn't run `okf-validate`, so run

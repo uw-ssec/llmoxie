@@ -124,7 +124,9 @@ oauth2-proxy to Quay. The okf-hub image is built in `uw-ssec/okf-hub`, not here.
   per request under `logs/<yyyy>/<mm>/<dd>/` in the `litellm-logs` container of
   the stack's storage account (`ADLS_CONTAINER` overrides the name). It creates
   the container at startup if it is missing, blanks credential fields first, and
-  raises an error when it loads without `AZURE_STORAGE_CONNECTION_STRING`.
+  raises an error when it loads without `AZURE_STORAGE_CONNECTION_STRING`,
+  unless `LLMOXIE_LOG_BUCKET` is set: then it writes the same records to that S3
+  bucket instead, as the Helm chart does on an S3 object store.
 - **Wiring.** `main.py` mounts both modules next to the LiteLLM config file in
   `/app/config` (`extra_modules`), and `docker/config.yaml` lists both under
   `litellm_settings.callbacks`. A LiteLLM config that leaves them out gets

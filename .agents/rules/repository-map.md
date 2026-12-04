@@ -48,6 +48,7 @@ on cloud and HPC systems:
 │   ├── ISSUE_TEMPLATE/          # Bug report and feature request forms
 │   ├── pull_request_template.md # PR template (includes AI disclosure)
 │   └── workflows/               # ci, build-services, docs, publish, check-links, zizmor; see README.md there
+├── charts/llmoxie/              # Helm chart (stage 1); see its README.md
 ├── docker/
 │   ├── docker-compose.yml       # Local stack mirroring the cloud architecture
 │   ├── config.yaml              # LiteLLM config for the local stack
@@ -109,8 +110,10 @@ suite against the running stack. `pixi run -e llmoxie clean` runs
   `llmoxie-backup-config*.yaml`.
 - `.github/workflows/build-services.yml` builds the mlflow, litellm, backup,
   keycloak and console images and pushes them to GHCR on pushes to `main` that
-  touch `docker/**`, `services/console/**`, `scripts/backup_postgres.py` or the
-  workflow file itself, on published releases, and on manual runs.
+  touch `docker/**`, `services/console/**`, `scripts/backup_postgres.py`,
+  `scripts/restore_postgres.py`, the two request loggers in
+  `src/llmoxie/infrastructure/resources/` or the workflow file itself, on
+  published releases, and on manual runs.
 - `deploy` and `destroy` change real cloud resources. Even `deploy --preview`
   can create the resource group and Pulumi state storage first, so get explicit
   human approval before running any of them.
@@ -125,8 +128,10 @@ Six workflows live in `.github/workflows/`; its `README.md` describes each.
   manual runs, on Blacksmith Ubuntu runners. Its jobs: `test-linux`
   (`pytest tests/`, the full suite, in the `llmoxie` environment), `pre-commit`
   (`pre-commit-all`), `console-e2e` (builds and starts the Docker stack, then
-  runs the console's end-to-end suite), and `summary`, which fails the run
-  unless all three succeeded.
+  runs the console's end-to-end suite), `k3s-bundled` and `k3s-site` (install
+  the Helm chart on the k3d local stack and run `tests/cluster/`; the bundled
+  job then runs both restore drills), and `summary`, which fails the run unless
+  all five succeeded.
 - `docs.yml` builds the docs site (`pixi run -e docs docs-build`, strict) on PRs
   to `main`, pushes to `main`, and manual runs; Read the Docs publishes it.
 - `build-services.yml` builds and pushes the service images (see Deployment).
