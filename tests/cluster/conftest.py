@@ -1,6 +1,7 @@
 """Fixtures for the kubeconfig suite.
 
-Every test here is skipped unless `LLMOXIE_CLUSTER_TESTS=1`. The cluster comes from
+Every test here is skipped unless `LLMOXIE_CLUSTER_TESTS=1`, and tests under
+`drills/` also need `LLMOXIE_CLUSTER_DRILLS=1`. The cluster comes from
 `KUBECONFIG`; release and namespace from `LLMOXIE_RELEASE` and
 `LLMOXIE_NAMESPACE` (default `llmoxie` for both). Nothing here assumes k3d, so
 the suite runs unchanged against any cluster holding the release.
@@ -26,6 +27,7 @@ RELEASE = os.environ.get("LLMOXIE_RELEASE", "llmoxie")
 NAMESPACE = os.environ.get("LLMOXIE_NAMESPACE", "llmoxie")
 
 HERE = Path(__file__).resolve().parent
+DRILLS = HERE / "drills"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -40,13 +42,17 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
     # A stable sort: everything else keeps its order.
     items.sort(key=lambda item: bool(item.get_closest_marker("replaces_litellm_pods")))
     cluster_tests = os.environ.get("LLMOXIE_CLUSTER_TESTS") == "1"
+    drills = os.environ.get("LLMOXIE_CLUSTER_DRILLS") == "1"
     no_cluster = pytest.mark.skip(reason="set LLMOXIE_CLUSTER_TESTS=1 to run")
+    no_drills = pytest.mark.skip(reason="set LLMOXIE_CLUSTER_DRILLS=1 to run")
     for item in items:
         path = Path(item.path).resolve()
         if not path.is_relative_to(HERE):
             continue
         if not cluster_tests:
             item.add_marker(no_cluster)
+        elif path.is_relative_to(DRILLS) and not drills:
+            item.add_marker(no_drills)
 
 
 class Kube:
