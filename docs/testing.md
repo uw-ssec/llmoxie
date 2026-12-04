@@ -46,9 +46,9 @@ tests/
 ```
 
 - `tests/chart/` renders the Helm chart in `charts/llmoxie` with `helm template`
-  (from the `llmoxie` environment) and checks the objects, and runs the scripts
-  its Jobs and init containers carry against stubs instead of a server. It needs
-  no cluster.
+  (from the `llmoxie` environment) for each storage, database and backup mode
+  and checks the objects, and runs the scripts its Jobs and init containers
+  carry against stubs instead of a server. It needs no cluster.
 - `tests/cluster/` runs against the release in whatever cluster `KUBECONFIG`
   names. Every test is skipped unless `LLMOXIE_CLUSTER_TESTS=1`. `k3s-test` sets
   it against the local k3d stack that `k3s-up` starts.

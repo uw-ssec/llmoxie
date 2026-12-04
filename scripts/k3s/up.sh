@@ -202,8 +202,12 @@ prerequisite() {
         --wait --timeout 10m "$@"
 }
 
+prerequisite cert-manager cert-manager https://charts.jetstack.io \
+    "$CERT_MANAGER_CHART_VERSION" cert-manager --set crds.enabled=true
 prerequisite cnpg cloudnative-pg https://cloudnative-pg.github.io/charts \
     "$CNPG_CHART_VERSION" cnpg-system
+prerequisite barman-cloud plugin-barman-cloud https://cloudnative-pg.github.io/charts \
+    "$BARMAN_CLOUD_CHART_VERSION" cnpg-system
 
 # --- 6. The namespace's configuration ----------------------------------------
 

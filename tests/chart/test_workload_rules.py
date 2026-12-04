@@ -26,6 +26,11 @@ ROOT_EXCEPTIONS: set[tuple[str, str]] = set()
 @pytest.mark.parametrize("values", MODE_MATRIX)
 def test_every_pod_meets_the_workload_rules(values: dict) -> None:
     docs = render(values)
+    # The Barman Cloud plugin adds a sidecar to the operator's PostgreSQL pods,
+    # with the resources the ObjectStore names.
+    for store in [d for d in docs if d["kind"] == "ObjectStore"]:
+        resources = store["spec"]["instanceSidecarConfiguration"]["resources"]
+        assert resources["requests"] and resources["limits"], store["metadata"]
     for name, spec in pod_specs(docs):
         assert spec["enableServiceLinks"] is False, name
         for c in [*spec.get("initContainers", []), *spec["containers"]]:
