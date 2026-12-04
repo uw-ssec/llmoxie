@@ -8,3 +8,7 @@ postgres:
   bundled:
     instances: 1
     storage: { size: 2Gi }
+
+objectStorage:
+  bundled:
+    storage: { size: 2Gi }

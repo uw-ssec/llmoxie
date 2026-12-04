@@ -47,6 +47,65 @@ postgres:
     # true: every service uses the admin login.
     sharedLogin: false
 
+redis:
+  mode: bundled # bundled | external | disabled
+  bundled:
+    image:
+      repository: docker.io/valkey/valkey
+      tag: 9.2.1
+      digest: sha256:169567d6288e5f08aa141847c0c3e0864a32e727682ca6f052a20567c7103ef8
+      pullPolicy: IfNotPresent
+    # Key: redis-password.
+    existingSecret: ""
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+  external:
+    host: ""
+    port: 6379
+    # Key: redis-password.
+    existingSecret: ""
+    tls: false
+    hashTagGrouping: false
+
+objectStorage:
+  mode: bundled # bundled | s3 | azureBlob
+  buckets:
+    mlflow: mlflow
+    requestLogs: litellm-logs
+  bundled:
+    image:
+      repository: docker.io/rustfs/rustfs
+      tag: 1.0.7
+      digest: sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+      pullPolicy: IfNotPresent
+    # Keys: access-key, secret-key.
+    existingSecret: ""
+    # Fixed at install: a StatefulSet's volume claim template cannot change.
+    storage: { size: 20Gi, storageClass: "" }
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: "1", memory: 1Gi }
+  # The request logger reaches the store through its own LLMOXIE_LOG_*
+  # variables, so the chart leaves LiteLLM's standard AWS variables to the model
+  # providers (litellm.envFromSecrets), except in this mode with mlflow.enabled:
+  # MLflow's client then writes artifacts here itself and reads only the
+  # standard AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_DEFAULT_REGION,
+  # which the chart sets on LiteLLM to this store's. A Bedrock model must then
+  # name its own credentials and region in its params
+  # (aws_access_key_id: os.environ/<VAR>, aws_secret_access_key,
+  # aws_region_name) rather than rely on the standard variables.
+  s3:
+    endpoint: ""
+    region: us-east-1
+    # Keys: access-key, secret-key.
+    existingSecret: ""
+  azureBlob:
+    # Key: connection-string.
+    existingSecret: ""
+    accountName: ""
+    endpointSuffix: core.windows.net
+
 backup:
   image:
     repository: ghcr.io/uw-ssec/llmoxie-backup

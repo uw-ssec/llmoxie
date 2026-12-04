@@ -1,0 +1,16 @@
+{{- /* The bundled Valkey, at <fullname>-redis:6379. */ -}}
+{{- if eq (toString .Values.redis.mode) "bundled" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-redis
+  labels:
+    {{- include "llmoxie.labels" (list $ "redis") | nindent 4 }}
+spec:
+  selector:
+    {{- include "llmoxie.selectorLabels" (list $ "redis") | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+{{- end }}
