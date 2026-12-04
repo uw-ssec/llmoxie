@@ -1406,7 +1406,11 @@ Upgrade in this order:
    and check that `AZURE_STORAGE_CONNECTION_STRING` matches `.env.example`
    (`BlobEndpoint=http://azurite:10000/devstoreaccount1`). The old `MINIO_*`,
    `S3_ENDPOINT_URL`, `MLFLOW_S3_*` and `AWS_*` lines are unused and can be
-   removed.
+   removed. A file that old also lacks `OKF_HUB_MASTER_KEY_HEX`, and Compose
+   refuses to start without it; add it as in [Knowledge Hub](#knowledge-hub). If
+   it still has the old default `LITELLM_MASTER_KEY=sk-1234`, LiteLLM no longer
+   starts with that value; replace it as in
+   [LiteLLM Configuration](#litellm-configuration).
 2. Rebuild MLflow and recreate the stack. `pixi run -e llmoxie up` runs
    `docker-compose up -d` without `--build`, so build explicitly from `docker/`:
 
