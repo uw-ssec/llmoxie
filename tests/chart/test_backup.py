@@ -519,6 +519,50 @@ def test_a_restore_needs_backups_on():
     assert "backup.enabled" in render_error(values)
 
 
+MLFLOW_DUMP_KEY = "mlflow_db/2026-12-01T02-00-00Z.dump"
+
+
+def dumps_by_name(values: dict) -> dict[str, dict]:
+    return {d["metadata"]["name"]: d for d in kinds(render(values), "CronJob")}
+
+
+@pytest.mark.parametrize(
+    "database, dump_key", [("litellm", DUMP_KEY), ("mlflow", MLFLOW_DUMP_KEY)]
+)
+def test_only_the_restored_databases_dump_pauses_while_its_restore_is_requested(
+    database, dump_key
+):
+    plain = dumps_by_name(merge(EXTERNAL_PG, BACKUP_S3))
+    requested = dumps_by_name(
+        merge(EXTERNAL_PG, restore(dumpKey=dump_key, database=database))
+    )
+    assert (
+        set(requested)
+        == set(plain)
+        == {
+            "llmoxie-pgdump-litellm",
+            "llmoxie-pgdump-mlflow",
+        }
+    )
+    paused = f"llmoxie-pgdump-{database}"
+    assert requested[paused]["spec"]["suspend"] is True
+    # Apart from the pause, it is the CronJob it was; the other is unchanged.
+    del requested[paused]["spec"]["suspend"]
+    assert requested == plain
+
+
+def test_with_no_restore_requested_no_dump_is_paused():
+    for values in (
+        merge(EXTERNAL_PG, BACKUP_S3),
+        merge(EXTERNAL_PG, restore(enabled=False, dumpKey=DUMP_KEY)),
+        merge(BACKUP_S3, {"backup": {"pgDump": {"enabled": True}}}),
+    ):
+        crons = kinds(render(values), "CronJob")
+        assert crons
+        for cron in crons:
+            assert "suspend" not in cron["spec"], cron["metadata"]["name"]
+
+
 # --- Point-in-time recovery -------------------------------------------------------------
 
 
