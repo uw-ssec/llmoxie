@@ -97,9 +97,10 @@ postgres:
     # For a fresh install only; the operator reads it once. sourceServerName
     # is the archive to read (empty: the Cluster's name). The new Cluster
     # must archive elsewhere: set backup.continuous.serverName to a new name.
-    # Turning it on, or changing sourceServerName or targetTime, runs LiteLLM's
-    # migration Job again once the Cluster is up, since what it recovers may be
-    # older than the image.
+    # Turning it on, or changing sourceServerName or targetTime, runs the setup
+    # Job and LiteLLM's migration Job again once the Cluster is up, since what
+    # it recovers may predate a login, its password or a database, or be older
+    # than the image.
     recovery:
       enabled: false
       sourceServerName: ""

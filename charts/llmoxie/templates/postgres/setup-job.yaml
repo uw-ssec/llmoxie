@@ -3,7 +3,10 @@ The setup Job, in both PostgreSQL modes: it waits for the server, then creates
 each enabled service's login and database if missing and sets the login's
 password (files/db_setup.sh). Its name carries a hash of its pod and script, so
 a change runs a new Job; safe to re-run, so deleting it and upgrading runs it
-again. No hook: it waits for the server like any other pod.
+again. A point-in-time recovery of the bundled Cluster puts its source and
+target on the pod, as on the migration Job's, so turning it on, or changing
+either, sets the recovered server's logins and databases again. No hook: it
+waits for the server like any other pod.
 */ -}}
 {{- define "llmoxie.postgres.setupPod" -}}
 {{- $ownLogins := include "llmoxie.postgres.ownLogins" . -}}
@@ -11,6 +14,7 @@ again. No hook: it waits for the server like any other pod.
 metadata:
   labels:
     {{- include "llmoxie.podLabels" (list $ "postgres-setup") | nindent 4 }}
+  {{- with include "llmoxie.backup.recoveryAnnotations" . }}{{ . | nindent 2 }}{{ end }}
 spec:
   restartPolicy: Never
   enableServiceLinks: false

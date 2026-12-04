@@ -19,16 +19,12 @@ neither, the pod, and so the name, is what it was before either existed.
 */ -}}
 {{- define "llmoxie.litellm.migrationsPod" -}}
 {{- $image := .Values.litellm.image -}}
-{{- $recovery := .Values.postgres.bundled.recovery -}}
 metadata:
   # No chart version here: a chart upgrade alone must not run the Job.
   labels:
     {{- include "llmoxie.selectorLabels" (list $ "litellm-migrations") | nindent 4 }}
     app.kubernetes.io/part-of: llmoxie
-  {{- if and $recovery.enabled (eq (toString .Values.postgres.mode) "bundled") }}
-  annotations:
-    llmoxie/recovery: {{ printf "%s@%s" (include "llmoxie.backup.sourceServerName" .) (default "end" $recovery.targetTime) | quote }}
-  {{- end }}
+  {{- with include "llmoxie.backup.recoveryAnnotations" . }}{{ . | nindent 2 }}{{ end }}
 spec:
   restartPolicy: Never
   enableServiceLinks: false

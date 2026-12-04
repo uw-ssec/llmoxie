@@ -56,6 +56,21 @@ upgrade that turns the restore off creates it again.
 {{- default (include "llmoxie.backup.clusterName" .) .Values.postgres.bundled.recovery.sourceServerName -}}
 {{- end }}
 
+{{/*
+A point-in-time recovery's identity, for the pod template of a Job that must
+run again against the recovered Cluster (the setup and migration Jobs): an
+annotations block naming its source and target, which feeds the Job's name
+hash. Empty without a recovery of bundled PostgreSQL, so those pods, and so
+their names, are what they were before recovery existed.
+*/}}
+{{- define "llmoxie.backup.recoveryAnnotations" -}}
+{{- $recovery := .Values.postgres.bundled.recovery -}}
+{{- if and $recovery.enabled (eq (toString .Values.postgres.mode) "bundled") -}}
+annotations:
+  llmoxie/recovery: {{ printf "%s@%s" (include "llmoxie.backup.sourceServerName" .) (default "end" $recovery.targetTime) | quote }}
+{{- end -}}
+{{- end }}
+
 {{/* The Secret of the destination's credentials. */}}
 {{- define "llmoxie.backup.secret" -}}
 {{- include "llmoxie.secret.name" (list . .Values.backup.destination.existingSecret "backup-destination" "backup.destination") -}}
