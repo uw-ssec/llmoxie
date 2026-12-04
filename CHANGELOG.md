@@ -89,6 +89,12 @@ upgrading.
   ([#279](https://github.com/uw-ssec/llmoxie/pull/279)).
 - A documentation site at <https://llmoxie.readthedocs.io/en/latest/>
   ([#283](https://github.com/uw-ssec/llmoxie/pull/283)).
+- A Helm chart, `charts/llmoxie` (stage 1), that installs LiteLLM, MLflow,
+  PostgreSQL (bundled through CloudNativePG, or the site's own), Redis and
+  object storage (bundled RustFS, or the site's own S3 or Azure Blob) with
+  backups and restores on a plain Kubernetes cluster
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)). Its README lists what
+  a cluster must already have and the Secrets it reads.
 
 ### Changed
 
