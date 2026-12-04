@@ -17,11 +17,27 @@ from .helm import (
 )
 
 
+# The Secrets the chart can never make: a site's own servers and stores, and
+# the backup destination outside the release.
+NEVER_GENERATED = {
+    "postgres.external",
+    "redis.external",
+    "objectStorage.s3",
+    "objectStorage.azureBlob",
+    "backup.destination",
+}
+
+
 @pytest.mark.parametrize("path,needs", REQUIRED_SECRETS)
 def test_a_missing_secret_stops_the_render_and_is_named(path, needs):
     values = without(merge(PRODUCTION, needs), path)  # generation off
     err = render_error(values, base={})
-    assert path in err and "secrets.generate" in err
+    assert path in err
+    if path in NEVER_GENERATED:
+        # secrets.generate cannot produce it, so it is not offered.
+        assert "secrets.generate" not in err and "cannot generate" in err, err
+    else:
+        assert "secrets.generate" in err
 
 
 def test_generation_creates_the_litellm_keys_and_keeps_them():

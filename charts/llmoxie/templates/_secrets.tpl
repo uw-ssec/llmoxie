@@ -2,7 +2,8 @@
 The name of the Secret that holds one piece's credentials. Call with
 (list $ <existingSecret> "<suffix>" "<values path>"): the existing Secret when
 one is named, else `<fullname>-<suffix>` when secrets.generate is on (secrets.yaml
-renders it), else the render fails naming the path.
+renders it), else the render fails naming the path. secrets.generate is offered
+only for a Secret the chart can generate; llmoxie.validate refuses the others.
 */}}
 {{- define "llmoxie.secret.name" -}}
 {{- $root := index . 0 -}}
@@ -14,6 +15,11 @@ renders it), else the render fails naming the path.
 {{- else if $root.Values.secrets.generate -}}
 {{- printf "%s-%s" (include "llmoxie.fullname" $root) $suffix -}}
 {{- else -}}
+{{- range $s := fromYamlArray (include "llmoxie.secrets" $root) -}}
+{{- if and (eq $s.path $path) (not $s.keys) -}}
+{{- fail (printf "Secret for %s is not set: set %s.existingSecret; the chart cannot generate it, because %s" $path $path $s.reason) -}}
+{{- end -}}
+{{- end -}}
 {{- fail (printf "Secret for %s is not set: set %s.existingSecret, or secrets.generate=true (local and CI only)" $path $path) -}}
 {{- end -}}
 {{- end }}
