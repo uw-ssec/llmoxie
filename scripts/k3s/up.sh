@@ -217,6 +217,22 @@ if ! offsite_kubectl get secret backup-store-keys >/dev/null 2>&1; then
 fi
 offsite_kubectl apply --filename "${here}/offsite/backup-store.yaml"
 offsite_kubectl rollout status statefulset backup-store --timeout=300s
+# The bucket the release backs up to (ci/bundled-values.yaml), made if missing:
+# CloudNativePG's WAL archiving does not create it. The store's own curl signs
+# the requests; the keys stay in the pod's environment and reach curl on stdin.
+offsite_kubectl exec --stdin backup-store-0 -- env BUCKET=pg-backups sh -s <<'EOF'
+set -eu
+url="http://127.0.0.1:9000/${BUCKET}"
+auth() { printf 'user = "%s:%s"\n' "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; }
+code="$(auth | curl --silent --config - --aws-sigv4 aws:amz:us-east-1:s3 \
+    --head --output /dev/null --write-out '%{http_code}' "$url")"
+case "$code" in
+200) ;;
+404) auth | curl --silent --show-error --fail --config - --aws-sigv4 aws:amz:us-east-1:s3 \
+    --request PUT "$url" && echo "bucket ${BUCKET} created" ;;
+*) echo "bucket ${BUCKET}: HTTP ${code}" >&2 && exit 1 ;;
+esac
+EOF
 
 kubectl create namespace "$NAMESPACE" --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
 printf 'access-key=%s\nsecret-key=%s\n' \

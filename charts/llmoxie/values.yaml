@@ -71,6 +71,12 @@ postgres:
     resources:
       requests: { cpu: 500m, memory: 1Gi }
       limits: { cpu: "2", memory: 2Gi }
+    # Build a new Cluster from the backup destination's archive instead of an
+    # empty one: its last base backup before targetTime, with WAL replayed to
+    # targetTime (RFC 3339, such as 2026-12-01T10:30:00Z; empty: all of it).
+    # For a fresh install only; the operator reads it once. sourceServerName
+    # is the archive to read (empty: the Cluster's name). The new Cluster
+    # must archive elsewhere: set backup.continuous.serverName to a new name.
     recovery:
       enabled: false
       sourceServerName: ""
@@ -132,6 +138,8 @@ objectStorage:
     accountName: ""
     endpointSuffix: core.windows.net
 
+# Off (enabled: false) is an explicit choice; on, the chart refuses to render
+# without a destination.
 backup:
   enabled: true
   image:
@@ -142,22 +150,40 @@ backup:
   # Configured apart from application storage, and never the bundled store.
   destination:
     protocol: "" # s3 | azureBlob
-    # s3: access-key, secret-key; azureBlob: connection-string.
+    # s3: access-key, secret-key; azureBlob: connection-string. Never
+    # generated: it holds the keys of a store outside the release.
     existingSecret: ""
+    # endpoint: empty for AWS itself, else the S3-compatible server.
     s3: { endpoint: "", region: us-east-1, bucket: "" }
     azureBlob:
       { container: "", accountName: "", endpointSuffix: core.windows.net }
-  # Bundled PostgreSQL only.
+  # Bundled PostgreSQL only: the Barman Cloud plugin archives WAL continuously
+  # and takes a base backup on schedule (six fields, seconds first), which
+  # gives point-in-time recovery (postgres.bundled.recovery).
   continuous:
     retention: 30d
     schedule: "0 0 2 * * *"
+    # The archive's name under the destination; empty: the Cluster's name.
     serverName: ""
+    # The plugin's sidecar in each PostgreSQL pod.
+    sidecarResources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: "1", memory: 512Mi }
+  # A pg_dump of each database to <destination>/<database>/<UTC time>.dump.
   pgDump:
     # null: on with external PostgreSQL, off with bundled.
     enabled: null
     schedule: "0 2 * * *"
     keepLastN: 7
+    # A Job that restores one dump into one database (pg_restore --clean),
+    # rendered only while enabled. Set enabled false once it has run; a new
+    # dumpKey or database starts a new Job. Stop LiteLLM first
+    # (litellm.replicas: 0).
     restore:
       enabled: false
+      # A key of postgres.databases, such as litellm.
       database: litellm
+      # Relative to the destination, such as litellm_db/2026-12-03T02-00-00Z.dump.
       dumpKey: ""
+      # The Job downloads the whole dump before restoring it: this must hold it.
+      workspaceSize: 10Gi

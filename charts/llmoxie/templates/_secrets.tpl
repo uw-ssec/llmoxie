@@ -69,6 +69,9 @@ with the same existingSecret, suffix and path.
 {{- else if eq (toString $storage.mode) "azureBlob" -}}
 {{- $secrets = append $secrets (dict "path" "objectStorage.azureBlob" "existingSecret" $storage.azureBlob.existingSecret "suffix" "object-storage-azure-blob" "component" "object-storage" "keys" (list) "reason" "it holds the connection string of the site's own storage account") -}}
 {{- end -}}
+{{- if .Values.backup.enabled -}}
+{{- $secrets = append $secrets (dict "path" "backup.destination" "existingSecret" .Values.backup.destination.existingSecret "suffix" "backup-destination" "component" "backup" "keys" (list) "reason" "it holds the credentials of the backup store, which lives outside this release; set backup.destination to that store, or backup.enabled=false to back up nothing") -}}
+{{- end -}}
 {{- toYaml $secrets -}}
 {{- end }}
 

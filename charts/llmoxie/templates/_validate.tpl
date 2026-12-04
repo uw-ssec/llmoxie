@@ -42,4 +42,70 @@ once, from validate.yaml.
 {{- fail (printf "postgres.databases.%s must be set and use only A-Z a-z 0-9 . _ ~ -, because it goes into a database URL" $service) }}
 {{- end }}
 {{- end }}
+{{- include "llmoxie.validate.backup" . }}
+{{- end }}
+
+{{/*
+Backups go to a destination outside the release, never to the bundled store,
+and a recovered Cluster never archives into the archive it recovers from.
+*/}}
+{{- define "llmoxie.validate.backup" -}}
+{{- $backup := .Values.backup }}
+{{- $dest := $backup.destination }}
+{{- if $backup.enabled }}
+{{- if not (has (toString $dest.protocol) (list "s3" "azureBlob")) }}
+{{- fail "backup.enabled is true, so backup.destination must name a store outside this release: set backup.destination.protocol to s3 or azureBlob, with its location, or set backup.enabled=false to back up nothing" }}
+{{- end }}
+{{- if eq (toString $dest.protocol) "s3" }}
+{{- if not $dest.s3.bucket }}
+{{- fail "backup.destination.protocol=s3 needs backup.destination.s3.bucket" }}
+{{- end }}
+{{- /* The bundled store, by any name its Service answers to in the cluster. */}}
+{{- with $dest.s3.endpoint }}
+{{- $endpoint := lower . }}
+{{- if not (contains "://" $endpoint) }}
+{{- $endpoint = printf "http://%s" $endpoint }}
+{{- end }}
+{{- $host := regexReplaceAll ":[0-9]*$" (urlParse $endpoint).host "" | trimSuffix "." }}
+{{- $store := regexQuoteMeta (printf "%s-object-storage" (include "llmoxie.fullname" $)) }}
+{{- $ns := regexQuoteMeta $.Release.Namespace }}
+{{- if regexMatch (printf "^(%s-[0-9]+\\.)?%s(-[0-9]+)?(\\.%s(\\.svc(\\..*)?)?)?$" $store $store $ns) $host }}
+{{- fail (printf "backup.destination.s3.endpoint %s is this release's bundled object store, and backups must live outside the cluster they protect: point backup.destination at a store elsewhere" $dest.s3.endpoint) }}
+{{- end }}
+{{- end }}
+{{- else }}
+{{- if not $dest.azureBlob.container }}
+{{- fail "backup.destination.protocol=azureBlob needs backup.destination.azureBlob.container" }}
+{{- end }}
+{{- if not $dest.azureBlob.accountName }}
+{{- fail "backup.destination.protocol=azureBlob needs backup.destination.azureBlob.accountName, the storage account the connection string names" }}
+{{- end }}
+{{- end }}
+{{- if and (include "llmoxie.backup.continuous" .) (not (.Capabilities.APIVersions.Has "barmancloud.cnpg.io/v1/ObjectStore")) }}
+{{- fail "backup.enabled with postgres.mode=bundled needs the Barman Cloud plugin of CloudNativePG, and the cluster serves no barmancloud.cnpg.io/v1 ObjectStore. Install the plugin first, or set backup.enabled=false." }}
+{{- end }}
+{{- end }}
+{{- $restore := $backup.pgDump.restore }}
+{{- if $restore.enabled }}
+{{- $services := fromYamlArray (include "llmoxie.postgres.services" .) }}
+{{- if not $backup.enabled }}
+{{- fail "backup.pgDump.restore.enabled needs backup.enabled=true: the restore reads its dump from backup.destination" }}
+{{- end }}
+{{- if not $restore.dumpKey }}
+{{- fail "backup.pgDump.restore.enabled needs backup.pgDump.restore.dumpKey, the dump to restore relative to backup.destination, such as litellm_db/2026-12-03T02-00-00Z.dump" }}
+{{- end }}
+{{- if not (has $restore.database $services) }}
+{{- fail (printf "backup.pgDump.restore.database is %q, which is not a database of this release; use one of: %s" (toString $restore.database) (join ", " $services)) }}
+{{- end }}
+{{- end }}
+{{- $recovery := .Values.postgres.bundled.recovery }}
+{{- if and $recovery.enabled (eq (toString .Values.postgres.mode) "bundled") }}
+{{- if not $backup.enabled }}
+{{- fail "postgres.bundled.recovery reads the archive at backup.destination, so it needs backup.enabled=true and that destination" }}
+{{- end }}
+{{- $source := include "llmoxie.backup.sourceServerName" . }}
+{{- if eq (include "llmoxie.backup.serverName" .) $source }}
+{{- fail (printf "postgres.bundled.recovery reads the archive %s (postgres.bundled.recovery.sourceServerName; empty means the Cluster's name), and backup.continuous.serverName (empty means the Cluster's name) would archive the recovered Cluster into that same archive and overwrite what it recovers from: set backup.continuous.serverName to a new name, such as %s-r1" $source $source) }}
+{{- end }}
+{{- end }}
 {{- end }}

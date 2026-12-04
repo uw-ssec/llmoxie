@@ -105,6 +105,64 @@ NO_REDIS: dict = {
     "litellm": {"replicas": 1},
 }
 
+# Backups to a site's S3-compatible store (one with an endpoint), over the
+# local base.
+BACKUP_S3: dict = {
+    "backup": {
+        "enabled": True,
+        "destination": {
+            "protocol": "s3",
+            "existingSecret": "site-backup",
+            "s3": {"endpoint": "https://s3.backup.example", "bucket": "pg-backups"},
+        },
+    },
+}
+
+# Backups to a site's Azure storage account, over the local base.
+BACKUP_AZURE: dict = {
+    "backup": {
+        "enabled": True,
+        "destination": {
+            "protocol": "azureBlob",
+            "existingSecret": "site-backup",
+            "azureBlob": {"container": "pg-backups", "accountName": "siteaccount"},
+        },
+    },
+}
+
+# Bundled PostgreSQL rebuilt from the archive of the Cluster it replaces, as it
+# was at a moment, and archiving under a new server name; over the local base.
+RECOVERY: dict = {
+    "backup": {
+        **BACKUP_S3["backup"],
+        "continuous": {"serverName": "llmoxie-postgres-r1"},
+    },
+    "postgres": {
+        "bundled": {
+            "recovery": {
+                "enabled": True,
+                "sourceServerName": "llmoxie-postgres",
+                "targetTime": "2026-12-01T10:30:00Z",
+            }
+        }
+    },
+}
+
+# Every backup object at once: continuous backup, a dump of each database, and
+# a restore Job; over the local base.
+BACKUP_ALL: dict = {
+    "backup": {
+        **BACKUP_S3["backup"],
+        "pgDump": {
+            "enabled": True,
+            "restore": {
+                "enabled": True,
+                "dumpKey": "litellm_db/2026-12-01T02-00-00Z.dump",
+            },
+        },
+    },
+}
+
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
@@ -113,6 +171,8 @@ MODE_MATRIX: list = [
     pytest.param(AZURE_STORAGE, id="azure-storage"),
     pytest.param(EXTERNAL_REDIS, id="external-redis"),
     pytest.param(NO_REDIS, id="no-redis"),
+    pytest.param(BACKUP_ALL, id="backup-s3"),
+    pytest.param({**EXTERNAL_PG, **BACKUP_AZURE}, id="backup-azure-external-postgres"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
@@ -133,6 +193,7 @@ REQUIRED_SECRETS: list[tuple[str, dict]] = [
     ("objectStorage.bundled", {}),
     ("objectStorage.s3", {"objectStorage": {"mode": "s3"}}),
     ("objectStorage.azureBlob", {"objectStorage": {"mode": "azureBlob"}}),
+    ("backup.destination", {}),
 ]
 
 
@@ -145,6 +206,14 @@ def merge(base: dict, override: dict) -> dict:
         else:
             merged[key] = copy.deepcopy(value)
     return merged
+
+
+def backup_to(*, endpoint: str = "", bucket: str = "pg-backups") -> dict:
+    """BACKUP_S3 with its S3 endpoint and bucket replaced."""
+    return merge(
+        BACKUP_S3,
+        {"backup": {"destination": {"s3": {"endpoint": endpoint, "bucket": bucket}}}},
+    )
 
 
 def without(values: dict, path: str) -> dict:

@@ -1,0 +1,27 @@
+{{- /*
+A restore on request: with backup.pgDump.restore.enabled, one Job runs
+restore_postgres.py, which downloads <destination>/<dumpKey> into its /tmp
+workspace and runs pg_restore --clean --if-exists into the database of
+backup.pgDump.restore.database, logged in as that service. Its name carries a
+hash of the database and the dump key only, so a later upgrade with the same
+request runs nothing new, and a new request runs a new Job. pg_restore --clean
+makes a re-run restore the same dump again.
+*/ -}}
+{{- $restore := .Values.backup.pgDump.restore }}
+{{- $services := fromYamlArray (include "llmoxie.postgres.services" .) }}
+{{- /* llmoxie.validate names what is missing. */}}
+{{- if and .Values.backup.enabled $restore.enabled $restore.dumpKey (has $restore.database $services) }}
+{{- $env := printf "- name: RESTORE_DUMP_KEY\n  value: %q" $restore.dumpKey }}
+{{- $tmp := dict "sizeLimit" $restore.workspaceSize }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "llmoxie.jobName" (list $ "pgdump-restore" (printf "%s\n%s" $restore.database $restore.dumpKey)) }}
+  labels:
+    {{- include "llmoxie.labels" (list $ "pgdump-restore") | nindent 4 }}
+spec:
+  # Retries ride out a database that is still starting.
+  backoffLimit: 4
+  template:
+    {{- include "llmoxie.backup.pod" (dict "root" $ "service" $restore.database "component" "pgdump-restore" "script" "restore_postgres.py" "env" $env "tmp" $tmp) | nindent 4 }}
+{{- end }}

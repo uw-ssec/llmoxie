@@ -1,5 +1,5 @@
 # The local and CI stack with every battery bundled (scripts/k3s/up.sh bundled).
-# Not for a site: the chart generates every key, and nothing is backed up.
+# Not for a site: the chart generates every key.
 
 secrets:
   generate: true
@@ -25,6 +25,16 @@ objectStorage:
   bundled:
     storage: { size: 2Gi }
 
-# Off until the chart's backups are pointed at the off-site store.
+# Backups go to the off-site cluster's store; up.sh creates the Secret
+# llmoxie-backup-destination with its keys.
 backup:
-  enabled: false
+  enabled: true
+  destination:
+    protocol: s3
+    existingSecret: llmoxie-backup-destination
+    s3:
+      endpoint: http://offsite.llmoxie.internal:30900
+      bucket: pg-backups
+  pgDump:
+    # Off by default with bundled PostgreSQL; on here so the suite sees a dump.
+    enabled: true
