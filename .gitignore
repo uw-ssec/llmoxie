@@ -192,6 +192,9 @@ llmoxie-backup-config*.yaml
 llmaven-config*.yaml
 llmaven-backup-config*.yaml
 
+# Kubeconfigs: cluster credentials
+.kube/
+
 # Working files of the Impeccable design skill: its brief, token file and review screenshots.
 # What matters from them is in knowledge/decisions/console-design-direction.md.
 .impeccable/
