@@ -3,7 +3,7 @@ type: Architecture
 title: Backup storage is a separate Pulumi stack; the backup job stays in the main stack
 description: "Scheduled pg_dump is a safety net because deleting the server deletes native backups, so storage lives in its own stack while the job runs in the VNet with the main stack."
 tags: [backup, postgres, pulumi]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:47:42Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T07:44:21Z" }
 status: stable
 code_refs: [src/llmoxie/infrastructure_backup/main.py, src/llmoxie/deployment/deploy_backup.py, src/llmoxie/infrastructure/resources/secrets_manager.py, scripts/backup_postgres.py, docker/dockerfiles/backup.dockerfile]
 sources:
@@ -23,9 +23,11 @@ The job itself belongs to the main stack, because it must run in the VNet to rea
 
 Rotating the backup storage key means re-exporting the connection string and redeploying the main stack. Hand over to the account's other key and regenerate the old one last, so a failed deploy doesn't stop backups. Stacks deployed before #219 hold the old value unmarked in state, and the first deploy after upgrading can show it in its diff. The new code can't clean old checkpoints or logs, so that key stays exposed until it is regenerated.
 
-The dump streams from `pg_dump` stdout to blob storage with no local disk writes. `backup_postgres.py` accepts only `az://` or `abfs://` destinations, which supersedes #125's mention of S3, and the image ships only `adlfs`.
+The dump streams from `pg_dump` stdout to the destination with no local disk writes. Since commit `8033bfc` (2026-12-03) `backup_postgres.py` accepts `az://`, `abfs://` and `s3://` destinations, and the image ships `adlfs` and `s3fs`; S3 credentials come from the standard `AWS_*` variables, with `AWS_ENDPOINT_URL` for a store other than AWS. It turns `DATABASE_URL` into libpq's `PG*` environment variables and connects through them, so no URL or password is on `pg_dump`'s command line, and it uses the `pg_dump` whose major version equals the server's (16 or 17).
 
-**Sources:** PRs #125, #127; src/llmoxie/infrastructure_backup/README.md; src/llmoxie/infrastructure_backup/main.py; scripts/backup_postgres.py; docker/dockerfiles/backup.dockerfile
+**Superseded:** before `8033bfc` the script accepted only `az://` or `abfs://` destinations (which had superseded #125's mention of S3), and the image shipped only `adlfs`.
+
+**Sources:** PRs #125, #127; commit 8033bfc; src/llmoxie/infrastructure_backup/README.md; src/llmoxie/infrastructure_backup/main.py; scripts/backup_postgres.py; docker/dockerfiles/backup.dockerfile
 
 # Related Concepts
 - [The Pulumi state store and resource group live outside the Pulumi program](pulumi-state-store-bootstrap.md): The main stack's group and state store are bootstrapped differently

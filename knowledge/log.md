@@ -1,4 +1,5 @@
 ## 2026-12-04
+* **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
 * **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
 * **Update**: Updated concept `bugs/litellm-redirects-to-internal-host-behind-edge.md`.
 * **Update**: Updated concept `decisions/knowledge-hub-on-azure.md`.

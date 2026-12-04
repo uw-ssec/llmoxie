@@ -70,7 +70,8 @@ Container Registry.
 **Triggers**:
 
 - Push to `main` with changes in `docker/**`, `services/console/**`,
-  `scripts/backup_postgres.py`, or `.github/workflows/build-services.yml`
+  `scripts/backup_postgres.py`, `scripts/restore_postgres.py`, or
+  `.github/workflows/build-services.yml`
 - Release published
 - Manual workflow dispatch
 
