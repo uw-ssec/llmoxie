@@ -34,12 +34,18 @@ BASE_ENV = {
 }
 
 # Records its arguments and stdin, then succeeds as a server that answers would.
+# A query for a database's owner is answered with STUB_DB_OWNER (empty: no
+# such database).
 STUB = f"""#!/bin/sh
+input="$(cat)"
 {{
     printf '%s\\n' "$*"
-    cat
+    printf '%s\\n' "$input"
     printf '\\n{CALL_END}\\n'
 }} >>"$PSQL_CALLS"
+case "$input" in
+*datdba*) [ -z "${{STUB_DB_OWNER:-}}" ] || printf '%s\\n' "$STUB_DB_OWNER" ;;
+esac
 """
 
 
@@ -172,3 +178,59 @@ def test_running_twice_does_the_same(stub_psql):
     second = run_setup()
     assert first.returncode == second.returncode == 0
     assert stub_psql.calls == calls
+
+
+# --- A database that already exists -----------------------------------------------
+
+
+CHANGES = ("CREATE ROLE", "ALTER ROLE", "GRANT", "CREATE DATABASE", "REVOKE")
+
+
+def test_a_database_owned_by_another_login_stops_the_job(stub_psql):
+    # Revoking CONNECT from PUBLIC on it would lock out the service's login,
+    # and the pods would wait for a database they can never reach.
+    r = run_setup(STUB_DB_OWNER="someone_else")
+    assert r.returncode == 1
+    for name in ("litellm_db", "someone_else", "litellm"):
+        assert name in r.stderr, r.stderr
+    assert "databases ready" not in r.stdout
+    for call in stub_psql.calls:
+        assert not any(change in call for change in CHANGES), call
+
+
+def test_no_database_is_changed_when_any_belongs_to_another_login(stub_psql):
+    r = run_setup(
+        SERVICES="litellm mlflow",
+        DB_MLFLOW_NAME="mlflow_db",
+        LOGIN_MLFLOW_USERNAME="mlflow",
+        LOGIN_MLFLOW_PASSWORD="other-Safe-1",
+        LOGIN_MLFLOW_SECRET="llmoxie-db-mlflow",
+        STUB_DB_OWNER="litellm",  # right for litellm_db, wrong for mlflow_db
+    )
+    assert r.returncode == 1
+    assert "mlflow_db" in r.stderr and "mlflow" in r.stderr
+    for call in stub_psql.calls:
+        assert not any(change in call for change in CHANGES), call
+
+
+def test_a_database_owned_by_its_login_is_set_up_as_before(stub_psql):
+    # A re-run, or a database restored by recovery or a rebuilt cluster.
+    r = run_setup(STUB_DB_OWNER="litellm")
+    assert r.returncode == 0, r.stderr
+    sql = "\n".join(stub_psql.calls)
+    for statement in ("ALTER ROLE", "GRANT CONNECT", "REVOKE CONNECT"):
+        assert statement in sql
+    assert "databases ready" in r.stdout
+
+
+def test_a_shared_login_takes_a_database_whoever_owns_it(stub_psql):
+    r = run_setup(
+        CREATE_LOGINS="false",
+        STUB_DB_OWNER="someone_else",
+        drop=(
+            "LOGIN_LITELLM_USERNAME",
+            "LOGIN_LITELLM_PASSWORD",
+            "LOGIN_LITELLM_SECRET",
+        ),
+    )
+    assert r.returncode == 0, r.stderr

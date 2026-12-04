@@ -18,7 +18,9 @@
 # For each service it creates the login if missing and sets its password every
 # run, so a password rotated in its Secret takes effect the next time the Job
 # runs; creates the database if missing, owned by that login; and revokes
-# CONNECT from PUBLIC, so other logins cannot reach it. Safe to re-run.
+# CONNECT from PUBLIC, so other logins cannot reach it. Safe to re-run. A
+# database that already exists under another owner is refused, before anything
+# changes, since revoking CONNECT would lock its service's login out.
 #
 # A changed Secret alone does not run the Job again: its name hashes its pod
 # and this script, not the Secret's contents. Delete the Job, then upgrade.
@@ -104,6 +106,24 @@ until psql -X -q -t -c 'SELECT 1' >/dev/null 2>&1; do
     echo "waiting for PostgreSQL at ${server}"
     sleep 3
 done
+
+# --- Refuse a database another login owns, before changing anything -----------------
+
+if [[ "$CREATE_LOGINS" == true ]]; then
+    for service in "${services[@]}"; do
+        s="$(upper "$service")"
+        name_var="DB_${s}_NAME" user_var="LOGIN_${s}_USERNAME"
+        db="${!name_var}" role="${!user_var}"
+        owner="$(psql -X -q -t -A -v ON_ERROR_STOP=1 -v db="$db" <<<"
+SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = :'db';")" ||
+            fail "could not read the owner of database ${db}"
+        if [[ -n "$owner" && "$owner" != "$role" ]]; then
+            fail "database ${db} already exists, owned by ${owner}, but ${service}'s login is ${role};" \
+                "nothing was changed. Give it to ${role} (ALTER DATABASE ... OWNER TO ...)," \
+                "or name another database in postgres.databases.${service}."
+        fi
+    done
+fi
 
 # --- Each service ---------------------------------------------------------------------
 
