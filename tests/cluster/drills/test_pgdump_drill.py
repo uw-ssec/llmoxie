@@ -1,12 +1,14 @@
 """pg_dump drill: lose the cluster, restore litellm_db from its dump into a
 rebuilt one, and LiteLLM serves the old key and the model stored in the
-database.
+database, after a migration Job that the restore's second upgrade created.
 
 WARNING: deletes and rebuilds the k3d cluster `llmoxie` (see conftest.py).
 """
 
 from __future__ import annotations
 
+import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -18,7 +20,7 @@ from ..backups import (
     wait_for_completed_backup,
     wait_for_wal_archiving,
 )
-from ..conftest import Kube, Store
+from ..conftest import RELEASE, Kube, Store
 from .conftest import (
     DB_MODEL,
     chat_until_ok,
@@ -30,6 +32,30 @@ from .conftest import (
     seed,
     wait_for_no_litellm_pods,
 )
+
+MIGRATIONS = (
+    f"app.kubernetes.io/instance={RELEASE},"
+    "app.kubernetes.io/component=litellm-migrations"
+)
+
+
+def migration_jobs(kube: Kube) -> list[dict]:
+    return kube.json("get", "jobs", "-l", MIGRATIONS)["items"]
+
+
+def wait_for_no_migration_job(kube: Kube, timeout: int = 120) -> None:
+    """The upgrade that requests LiteLLM's restore removes its migration Job."""
+    deadline = time.monotonic() + timeout
+    while names := [j["metadata"]["name"] for j in migration_jobs(kube)]:
+        if time.monotonic() >= deadline:
+            raise AssertionError(
+                f"a migration Job is still there while the restore is requested: {names}"
+            )
+        time.sleep(3)
+
+
+def timestamp(value: str) -> datetime:
+    return datetime.fromisoformat(value)
 
 
 def test_pg_dump_restore_brings_litellm_back(
@@ -67,8 +93,14 @@ def test_pg_dump_restore_brings_litellm_back(
     # Stop LiteLLM before restoring the database under it.
     helm_upgrade(litellm_replicas=0)
     wait_for_no_litellm_pods(kube)
+    jobs = migration_jobs(kube)
+    assert len(jobs) == 1, f"expected one migration Job, got {len(jobs)}"
+    before = jobs[0]
     restore = {"enabled": True, "database": "litellm", "dumpKey": dump_key}
     helm_upgrade(litellm_replicas=0, restore=restore)
+    # Nothing migrates under pg_restore, and the completed Job is gone, so the
+    # upgrade that turns the restore off runs the migrations again.
+    wait_for_no_migration_job(kube)
     selector = "app.kubernetes.io/component=pgdump-restore"
     jobs = kube.json("get", "jobs", "-l", selector)["items"]
     assert len(jobs) == 1, f"expected one restore Job, got {len(jobs)}"
@@ -84,7 +116,28 @@ def test_pg_dump_restore_brings_litellm_back(
     assert f"{dump_key} was already restored" in log, (
         f"the re-run restore Job should have skipped {dump_key}:\n{log}"
     )
+    wait_for_no_migration_job(kube)
+    restored_at = timestamp(kube.json("get", "job", job)["status"]["completionTime"])
     helm_upgrade()  # the values it was built with
+
+    # A migration Job created after the restore, which migrates the restored
+    # database before the replicas leave their ledger wait. Same inputs, so the
+    # same name; a new object.
+    jobs = migration_jobs(kube)
+    assert len(jobs) == 1, f"expected one migration Job, got {len(jobs)}"
+    after = jobs[0]
+    name = after["metadata"]["name"]
+    assert name == before["metadata"]["name"], (name, before["metadata"]["name"])
+    assert after["metadata"]["uid"] != before["metadata"]["uid"], (
+        f"{name} is the Job from before the restore, so it never migrated "
+        "the restored database"
+    )
+    created = timestamp(after["metadata"]["creationTimestamp"])
+    assert created >= restored_at, (
+        f"{name} was created at {created}, before the restore finished at {restored_at}"
+    )
+    kube.wait_job(name)
+    assert kube.json("get", "job", name)["status"]["succeeded"] == 1
 
     url = reconnect(kube, fullname)
     for model in ("mock-gpt", DB_MODEL):
