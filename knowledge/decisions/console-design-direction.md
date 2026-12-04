@@ -3,7 +3,7 @@ type: Decision
 title: "The console's design direction, what the design review settled, and what it left open"
 description: "The direction the dashboard was built to, the eight findings and two regressions an independent review raised and how each was settled, the gaps knowingly left, and why .impeccable/ is ignored."
 tags: [console, frontend, design]
-generated: { by: "claude-code:claude-fable-5-2", at: "2026-11-13T19:31:09Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:47:41Z" }
 status: stable
 code_refs: [DESIGN.md, PRODUCT.md, .gitignore]
 sources:
@@ -48,7 +48,7 @@ The reviewer could not see hover, empty, error and loading states: no screenshot
 - Spend and budget are shown as two figures and never as "left" or "over": the period a budget covers is not in the browser API.
 - No dark theme, by decision.
 - Card, notice and dialog shadows compile to Tailwind's built-in scale, not the SSEC `--shadow-*` tokens; the values are close.
-- The textarea and the input differ in padding and ground. The theme maps `good-surface`, `caution` and `caution-surface`, and the button has `secondary` and `link` variants, that no screen uses.
+- The textarea and the input differ in padding and ground. The theme maps `good-surface`, `caution` and `caution-surface`, and the button has a `link` variant, that no screen uses. The `secondary` variant is used only by the knowledge graph's zoom controls, which `DESIGN.md` describes since #296.
 - The name "The Working Ledger" in `DESIGN.md` was proposed by the agent that wrote the file. The owner has not confirmed it.
 
 ## Open requests from the owner

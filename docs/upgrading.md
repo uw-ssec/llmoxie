@@ -44,8 +44,7 @@ The project, its package and its CLI are now `llmoxie`. In a checkout:
   that addresses a container or the network by name.
 
 The full list, including what changed with no fallback, is under **Upgrade
-notes** in the
-[changelog](https://github.com/uw-ssec/llmoxie/blob/main/CHANGELOG.md).
+notes** in the [changelog](changelog.md).
 
 ## Upgrading to the local console stack
 

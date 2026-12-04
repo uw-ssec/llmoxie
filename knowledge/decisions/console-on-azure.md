@@ -3,13 +3,13 @@ type: Decision
 title: "The console runs on the Azure stack from a console block, with a vault per container and mail through ACS"
 description: "The console deploys from the off-by-default console block: knowledge optional, Azure Communication Services mail, one identity and one access-policy vault per container, two LiteLLM hosts, invitee accounts from a CSV."
 tags: [console, azure, infra, mail, key-vault]
-generated: { by: "claude-code:claude-sonnet-5-5", at: "2026-11-16T07:25:50Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:48:40Z" }
 status: stable
 ---
 
 ## Context
 
-The console ran only in the local proof of concept. Spec: `docs/superpowers/specs/2026-11-15-console-azure-design.md`. Operator steps: `.agents/rules/infrastructure.md`, "The console". Keycloak is the identity provider (`decisions/keycloak-identity-provider`).
+The console ran only in the local proof of concept. Spec: `docs/superpowers/specs/2026-11-15-console-azure-design.md`. Operator steps: `.agents/rules/infrastructure-console.md`, "The console". Keycloak is the identity provider (`decisions/keycloak-identity-provider`).
 
 ## Decision
 
@@ -26,7 +26,7 @@ The console ran only in the local proof of concept. Spec: `docs/superpowers/spec
 - The console storage account and vaults set no network ACLs; with private endpoints on they stay public.
 - Turning the console off keeps `console_db` out of Pulumi state; turning it back on needs it imported.
 
-See `.agents/rules/infrastructure.md`, "The console".
+See `.agents/rules/infrastructure-console.md`, "The console".
 
 # Related Concepts
 - [The deployer is Contributor and cannot make Azure role assignments](../facts/deployer-is-contributor-no-role-assignments.md): The console's vault-per-container design follows from the deployer having no role-assignment rights

@@ -2,7 +2,7 @@
 
 [workspace]
 name = "LLMoxie"
-description = "An AI Powered Tool library for Scientific Discovery"
+description = "An open-source AI control plane: a LiteLLM gateway with MLflow observability, deployed on Azure or as a local Docker stack."
 authors = ["UW SSEC Team"]
 requires-pixi = ">=0.85.0"
 channels = ["conda-forge"]

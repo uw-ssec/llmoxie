@@ -43,7 +43,7 @@ down between its removal and its bind. A hostname whose managed certificate
 doesn't exist yet still needs a manual `az containerapp hostname add` / `bind`.
 Move callers of the backends' platform FQDNs before deploying, because they
 break at that deploy. See "Traefik edge in front of the stack" in
-[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+[`.agents/rules/infrastructure-traefik.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-traefik.md#traefik-edge-in-front-of-the-stack)
 for the trust model, validation errors and rollout, DNS, the two-deploy rollback
 and the trust boundary: with the edge on, LiteLLM and MLflow are reachable from
 inside the environment without passing Traefik's allowlist. Deploys and hostname
@@ -75,7 +75,7 @@ The realm name is permanent, and `keycloak.image` must be pinned by digest once
 Keycloak is on. Removing a role or disabling a user ends gate access within
 about a minute; API keys minted earlier keep their LiteLLM role. See "Keycloak
 and the logins" in
-[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+[`.agents/rules/infrastructure-keycloak.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-keycloak.md)
 for config, secrets, rollout, rollback and what was tested locally versus still
 unverified.
 
@@ -100,7 +100,11 @@ stack's other hostnames, and the console requires it.
   Scripts that call management routes with a key, including
   `llmoxie infra extract --source litellm`, must use the admin host: set
   `LLMOXIE_SECRETS_LITELLM_BASE_URL` to `https://<litellm.admin_hostname>`. API
-  clients on the gateway keep working.
+  clients on the gateway keep working. `llmoxie infra loadtest` reads the same
+  variable. It sends `/v1/messages`, a default public path, so the gateway works
+  for the load itself; only its `/model/info` lookup, used to spot fallbacks,
+  needs the admin host. On the gateway that lookup gets 404, and the run logs a
+  warning and reports its fallback rate as unknown.
 
 With `knowledge_hub.enabled`, LiteLLM's host (the gateway, when split) also
 serves the exact paths `/mcp` and `/mcp/`, rate limited like the public paths.

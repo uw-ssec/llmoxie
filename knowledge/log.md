@@ -39,6 +39,26 @@
 * **Creation**: Documented concept `requirements/backups-outside-the-cluster.md` (Database backups live outside the cluster they protect).
 * **Creation**: Documented concept `decisions/litellm-keys-in-site-secret-store.md` (The chart takes the LiteLLM master and salt keys from the site's secret store and generates them only on request).
 * **Creation**: Documented concept `decisions/rustfs-bundled-object-store.md` (RustFS is the Helm chart's bundled object store, and S3 is the storage protocol).
+* **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
+* **Update**: Updated concept `bugs/litellm-redirects-to-internal-host-behind-edge.md`.
+* **Update**: Updated concept `decisions/knowledge-hub-on-azure.md`.
+* **Update**: Updated concept `decisions/console-on-azure.md`.
+* **Update**: Updated concept `decisions/keycloak-identity-provider.md`.
+* **Update**: Updated concept `bugs/infra-extract-completeness.md`.
+* **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
+* **Update**: Updated concept `facts/production-readiness-gaps.md`.
+* **Update**: Updated concept `decisions/console-design-direction.md`.
+* **Update**: Updated concept `facts/ruff-rules-pinned-explicitly.md`.
+* **Update**: Updated concept `decisions/data-pipeline-moves-to-llmoxie-analysis.md`.
+* **Update**: Updated concept `facts/rebrand-compat-and-safe-names.md`.
+* **Update**: Updated concept `architecture/pulumi-state-store-bootstrap.md`.
+* **Update**: Updated concept `requirements/keep-llmaven-blob-container.md`.
+* **Update**: Updated concept `decisions/docs-site-zensical-on-readthedocs.md`.
+* **Update**: Updated concept `bugs/backup-job-default-traps.md`.
+* **Update**: Updated concept `bugs/ci-false-green-and-repro-traps.md`.
+* **Update**: Updated concept `facts/known-stale-docs.md`.
+* **Update**: Linked `facts/zero-to-jupyterhub-auth.md` to `decisions/keycloak-identity-provider.md` (The realm a JupyterHub would sign in through, and the source of the preferred_username user id).
+* **Creation**: Documented concept `facts/zero-to-jupyterhub-auth.md` (How sign-in works in the Zero to JupyterHub chart).
 
 ## 2026-12-03
 * **Update**: Updated concept `facts/zensical-docs-build-traps.md`.

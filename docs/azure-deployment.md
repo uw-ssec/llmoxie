@@ -207,3 +207,70 @@ time, not by `infra validate`.
 
 With `foundry.enabled: false` (the default) nothing changes: bring your own
 endpoint through the `azure-api-*` secrets.
+
+### The console (optional)
+
+With `console.enabled: true` the stack runs the [console](console.md) behind the
+edge. It needs `edge.enabled`, `keycloak.enabled`, `litellm.enabled`,
+`litellm.login.enabled` and `litellm.admin_hostname`, and the config fails to
+load without them. `litellm.admin_hostname` splits LiteLLM in two: the gateway
+on `litellm.hostname` serves only `litellm.public_paths` and the health paths
+(plus `/mcp` and `/mcp/` with the knowledge hub on), and the admin host serves
+the UI and the management API.
+
+```yaml
+console:
+  enabled: true
+  hostname: console.example.org # also listed in edge.custom_domains
+  image: ghcr.io/uw-ssec/llmoxie-console:<tag>@sha256:<digest>
+  admin_subjects: ["<Keycloak user id>"] # the console's administrators
+  mail:
+    domain: mail.example.org # invitations come from console@mail.example.org
+    domain_verified: false
+```
+
+`console.hostname` must be one of `edge.custom_domains` and differ from the
+LiteLLM, LiteLLM admin, MLflow and Keycloak hostnames, the image must be pinned
+by digest, and `admin_subjects` and `mail.domain` must be set. Because the
+console stores provider keys in LiteLLM's database, `llmoxie infra validate`
+fails unless the LiteLLM config sets `general_settings.store_model_in_db: true`
+and `LITELLM_SALT_KEY` is set. The check accepts it in `litellm.env_vars` or
+`litellm.key_vault_secret_refs`; it is a secret, so use the Key Vault reference
+(for example `LITELLM_SALT_KEY: litellm-salt-key`, with the value in
+`LLMOXIE_SECRETS_LITELLM_SALT_KEY`). Never change the salt key once set; if
+LiteLLM already stores credentials, use the current master key's value. For the
+console's mail, validate also checks that the subscription has the
+`Microsoft.Communication` resource provider registered; a missing registration
+is a warning, which fails validation only with `--strict`. The stack creates the
+console's other secrets itself.
+
+The deploy creates two Container Apps with internal ingress, the web app
+(`<project>-<env>-con-web-<env>`) and the broker (`...-con-broker-<env>`); the
+edge routes `console.hostname` to the web app. Each app has its own managed
+identity and its own Key Vault (`kv-<project>-<env>-cw` and `-cb`). It also
+creates a `console_db` database, which is kept if the console is turned off; a
+small storage account whose file share hands the broker its LiteLLM key; and an
+Azure Communication Services email service, domain and Communication Service
+(`<project>-<env>-acs`). After the Pulumi update, the deploy runs the Keycloak
+realm job, then two console jobs, waiting for each: `<project>-condb-<env>`
+makes the database roles and schema, and `<project>-coninit-<env>` makes the
+broker's LiteLLM key. With `knowledge_hub.enabled` a third,
+`<project>-conknow-<env>`, follows. If the realm job fails, the deploy stops
+with `Infrastructure deployed, but the Keycloak realm was not applied`; if a
+console job fails, with `Infrastructure deployed, but ... did not finish`. When
+the job ran and failed or timed out, the message includes the `az` commands to
+read its logs. Every deploy runs the jobs again, so fix the cause and deploy
+again.
+
+Mail needs one more round. Azure links the domain to the Communication Service
+only once its DNS records are verified, so the first deploy creates the domain
+without linking it and exports the records as
+`console_mail_verification_records`. Add them at your DNS host, verify the
+domain in Azure, then set `console.mail.domain_verified: true` and deploy again.
+Until then invitations fail with `mail_failed`.
+
+To check it worked, open the `console_url` output and sign in as one of the
+`admin_subjects`. The realm has no self sign-up, so invitees need Keycloak
+accounts before they can accept; create them first, from an IP in
+`keycloak.admin_allowed_ips`, with
+`llmoxie infra keycloak-users --csv people.csv --out passwords.csv`.

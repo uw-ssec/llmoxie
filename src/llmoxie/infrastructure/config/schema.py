@@ -1833,7 +1833,7 @@ class LLMoxieConfig(BaseModel):
                 "100.100.0.0/17. Do not include the replica range (100.100.192.0/19 "
                 "observed there): replicas must stay untrusted, or one workload "
                 "could forge an allowlisted X-Forwarded-For. See issue #229 and "
-                ".agents/rules/infrastructure.md."
+                ".agents/rules/infrastructure-traefik.md."
             )
 
 

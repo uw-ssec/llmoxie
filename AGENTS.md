@@ -45,18 +45,22 @@ These apply to every task, in every session:
 
 Load the rule file whose trigger matches what you are about to do.
 
-| Rule file                                                              | Load when                                                                        |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [working-agreement.md](.agents/rules/working-agreement.md)             | Starting any implementation, refactor, or bugfix — the behavioral baseline       |
-| [contribution-discipline.md](.agents/rules/contribution-discipline.md) | About to commit, open a PR, or asked to "contribute" / "fix some issues"         |
-| [pixi-environments.md](.agents/rules/pixi-environments.md)             | Running any command, adding a dependency, or editing `pixi.toml`                 |
-| [pre-commit-and-quality.md](.agents/rules/pre-commit-and-quality.md)   | Committing, preparing a PR, or claiming checks or tests pass                     |
-| [repository-map.md](.agents/rules/repository-map.md)                   | You need to know what this repo is, where a file lives, or how it deploys        |
-| [onboarding.md](.agents/rules/onboarding.md)                           | First-time setup, or helping a new contributor get started                       |
-| [troubleshooting.md](.agents/rules/troubleshooting.md)                 | A documented command fails or behaves unexpectedly                               |
-| [code-conventions.md](.agents/rules/code-conventions.md)               | Naming a new module, class, function, or constant, or a style question           |
-| [infrastructure.md](.agents/rules/infrastructure.md)                   | Pulumi/Azure in `src/llmoxie/{infrastructure*,deployment}/`, or `infra` commands |
-| [pulumi-state-recovery.md](.agents/rules/pulumi-state-recovery.md)     | Reviewing or planning recovery after losing Pulumi state                         |
+| Rule file                                                                        | Load when                                                                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [working-agreement.md](.agents/rules/working-agreement.md)                       | Starting any implementation, refactor, or bugfix — the behavioral baseline                  |
+| [contribution-discipline.md](.agents/rules/contribution-discipline.md)           | About to commit, open a PR, or asked to "contribute" / "fix some issues"                    |
+| [pixi-environments.md](.agents/rules/pixi-environments.md)                       | Running any command, adding a dependency, or editing `pixi.toml`                            |
+| [pre-commit-and-quality.md](.agents/rules/pre-commit-and-quality.md)             | Committing, preparing a PR, or claiming checks or tests pass                                |
+| [repository-map.md](.agents/rules/repository-map.md)                             | You need to know what this repo is, where a file lives, or how it deploys                   |
+| [onboarding.md](.agents/rules/onboarding.md)                                     | First-time setup, or helping a new contributor get started                                  |
+| [troubleshooting.md](.agents/rules/troubleshooting.md)                           | A documented command fails or behaves unexpectedly                                          |
+| [code-conventions.md](.agents/rules/code-conventions.md)                         | Naming a new module, class, function, or constant, or a style question                      |
+| [infrastructure.md](.agents/rules/infrastructure.md)                             | Pulumi/Azure in `src/llmoxie/{infrastructure*,deployment}/`, or `infra` commands            |
+| [infrastructure-traefik.md](.agents/rules/infrastructure-traefik.md)             | Working on the Traefik edge or LiteLLM sidecar: routers, middlewares, hostnames, allowlists |
+| [infrastructure-keycloak.md](.agents/rules/infrastructure-keycloak.md)           | Working on Keycloak realms, clients or roles, the logins, or LiteLLM SSO                    |
+| [infrastructure-console.md](.agents/rules/infrastructure-console.md)             | Working on the console on Azure, its LiteLLM gateway/admin hosts, or `keycloak-users`       |
+| [infrastructure-knowledge-hub.md](.agents/rules/infrastructure-knowledge-hub.md) | Working on the knowledge hub (okf-hub) on Azure or the `console-know` job                   |
+| [pulumi-state-recovery.md](.agents/rules/pulumi-state-recovery.md)               | Reviewing or planning recovery after losing Pulumi state                                    |
 
 The agentic RAG system now lives in
 [uw-ssec/llmoxie-rag](https://github.com/uw-ssec/llmoxie-rag).
