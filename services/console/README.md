@@ -119,7 +119,7 @@ whatever the page shows.
 | Piece             | What the console expects                                                                                                                                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LiteLLM           | Reachable by the broker and `console-init` at `LITELLM_URL`, with `store_model_in_db: true` so that models can be added through its API. Only `console-init` is given the master key.                                                                                                                               |
-| Postgres          | A database `console_db`, already created, in which `db_setup.py` makes the roles `console_web` and `console_broker` and applies the schema; see [Setting up the database](#setting-up-the-database). Neither role can connect to LiteLLM's database. |
+| Postgres          | A database `console_db`, already created, in which `db_setup.py` makes the roles `console_web` and `console_broker` and applies the schema; see [Setting up the database](#setting-up-the-database). Neither role can connect to the databases listed in `CONSOLE_OTHER_DATABASES`, which the local stack and the Azure deploy both set to include LiteLLM's. |
 | Identity provider | Keycloak. A confidential client for `console-web` (standard flow, PKCE `S256`, redirect URI `<console URL>/auth/callback`) with an audience mapper that adds `console-broker` to the access token. Email is used only when the provider has verified it.                                                            |
 | Knowledge hub     | An [okf-hub](https://github.com/uw-ssec/okf-hub) that checks the same provider's tokens, reads the organization from the claim `okf_org`, lets a token write only the bundle named after that organization (`orgs/oidc-<short name>`), and lets the role `knowledge-reader` read every bundle.                      |
 | Two more clients  | `console-provisioner`: a service account with the `manage-clients` role of `realm-management`, which the broker uses to create one client per organization. `console-knowledge`: a service account with the realm role `knowledge-reader`, the hub as audience, and a hardcoded claim `okf_org` = `console_reader`. |
@@ -380,8 +380,8 @@ key from inside the environment (a device-login command), which is not built.
 - A team starts with no models. The lead picks from the organization's models,
   named `<org short name>/<model>`.
 - No consent, no key. Consent rows and the audit log are append-only for the
-  broker's database role. Every action, allowed or denied, is an audit event,
-  also printed to the broker's log.
+  broker's database role. Every change the broker completes, and every policy
+  denial, is an audit event, also printed to the broker's log.
 - The per-person key limit is enforced by the broker inside a transaction that
   locks the membership row.
 - A participant can rotate a key: same name, new secret shown once, the old one
