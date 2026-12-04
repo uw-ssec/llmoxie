@@ -88,6 +88,88 @@
         }
       }
     },
+    "litellm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "noSaltKey": {
+              "type": "boolean"
+            }
+          }
+        },
+        "models": {
+          "type": "object",
+          "description": "Site-extended: <id> to a LiteLLM model",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modelName": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "description": "LiteLLM litellm_params"
+              },
+              "modelInfo": {
+                "type": "object",
+                "description": "LiteLLM model_info"
+              }
+            }
+          }
+        },
+        "envFromSecrets": {
+          "type": "object",
+          "description": "Site-extended: <id> to a Secret loaded as environment variables",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "secretName": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["secretName"]
+          }
+        },
+        "requestTimeout": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "logLevel": {
+          "type": "string"
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxConnections": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
+        }
+      }
+    },
     "postgres": {
       "type": "object",
       "additionalProperties": false,

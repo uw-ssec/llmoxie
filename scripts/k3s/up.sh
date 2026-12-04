@@ -18,6 +18,8 @@
 #   LLMOXIE_PRE_INSTALL_MANIFEST  a manifest applied to the namespace first
 #   LLMOXIE_REGISTRY_PORT         the registry's port on 127.0.0.1 (default
 #                                 5001; macOS holds 5000 for AirPlay)
+#   LLMOXIE_LITELLM_IMAGE         on arm64, the LiteLLM image used instead of a
+#                                 local build (default ghcr.io/uw-ssec/llmoxie-litellm:main)
 #   DOCKER_HOST, DOCKER_CONFIG    honoured as usual by docker and k3d
 #
 # Safe to re-run: it starts what is stopped, skips what is in place, and
@@ -250,6 +252,24 @@ build_image() {
 cluster_repository() { echo "${REGISTRY}:5000/llmoxie-local/$1"; }
 
 image_sets=()
+case "$(uname -m)" in
+arm64 | aarch64)
+    # The LiteLLM fork is amd64 only; use the published image under emulation.
+    litellm_image="${LLMOXIE_LITELLM_IMAGE:-ghcr.io/uw-ssec/llmoxie-litellm:main}"
+    litellm_digest=""
+    if [[ "$litellm_image" == *@* ]]; then
+        litellm_digest="${litellm_image#*@}"
+        litellm_image="${litellm_image%@*}"
+    fi
+    image_sets+=(--set "litellm.image.repository=${litellm_image%:*},litellm.image.tag=${litellm_image##*:},litellm.image.digest=${litellm_digest}")
+    ;;
+*)
+    build_image litellm . docker/dockerfiles/litellm.dockerfile \
+        src/llmoxie/infrastructure/resources/adl_logger.py \
+        src/llmoxie/infrastructure/resources/spend_logger.py
+    image_sets+=(--set "litellm.image.repository=$(cluster_repository litellm),litellm.image.tag=${built_tag}")
+    ;;
+esac
 build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py
 image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${built_tag}")
 

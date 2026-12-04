@@ -1,0 +1,14 @@
+{{- /* Only with more than one replica: with one, a budget would block every node drain. */ -}}
+{{- if gt (int .Values.litellm.replicas) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-litellm
+  labels:
+    {{- include "llmoxie.labels" (list $ "litellm") | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "llmoxie.selectorLabels" (list $ "litellm") | nindent 6 }}
+{{- end }}

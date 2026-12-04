@@ -4,9 +4,15 @@ for both, and the helpers every service uses to reach its database."""
 from __future__ import annotations
 
 import re
+import shutil
 from base64 import b64decode
+from pathlib import Path
+
+import pytest
+import yaml
 
 from .helm import (
+    CHART,
     EXTERNAL_PG,
     PRODUCTION,
     env_of,
@@ -19,12 +25,42 @@ from .helm import (
 OPERAND_DIGEST = (
     "sha256:1c5cf41945f978ab5d0147b48f73f5b39baa06c6c7e369726a25645c69db834f"
 )
+CA_PATH = "/etc/llmoxie/postgres-ca/ca.crt"
 URL_SAFE = re.compile(r"[A-Za-z0-9._~-]+")
+
+# A template that renders the PostgreSQL helpers for one service into a
+# ConfigMap, so a test can read what a later service's container would get.
+PROBE = """\
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: probe
+data:
+  env: {{ include "llmoxie.postgres.env" (list $ "litellm") | quote }}
+  url: {{ include "llmoxie.postgres.url" (list $ "litellm") | quote }}
+  waitInit: {{ include "llmoxie.postgres.waitInit" (list $ "litellm" .Values.litellm.image) | quote }}
+"""
 
 
 def setup_job(docs: list[dict]) -> dict:
     """The setup Job's pod spec."""
     return find(docs, "Job", "postgres-setup")["spec"]["template"]["spec"]
+
+
+@pytest.fixture
+def probe(tmp_path: Path):
+    """Render the helpers for the litellm service: (env by name, url, waitInit)."""
+    chart = tmp_path / "llmoxie"
+    shutil.copytree(CHART, chart)
+    (chart / "templates" / "zz-probe.yaml").write_text(PROBE)
+
+    def run(values: dict | None = None, **kw) -> tuple[dict, str, dict]:
+        data = find(render(values, chart=chart, **kw), "ConfigMap", "probe")["data"]
+        env = env_of({"env": yaml.safe_load(data["env"])})
+        [init] = yaml.safe_load(data["waitInit"])
+        return env, data["url"], init
+
+    return run
 
 
 # --- The bundled Cluster ---------------------------------------------------------
@@ -106,7 +142,62 @@ def test_external_server_secret_is_never_generated():
     assert "postgres.external.existingSecret" in err
 
 
+def test_ca_bundle_is_mounted_and_named_in_the_url(probe):
+    with_ca = merge(EXTERNAL_PG, {"postgres": {"external": {"caBundle": True}}})
+    pod = setup_job(render(with_ca))
+    container = pod["containers"][0]
+    assert env_of(container)["PGSSLROOTCERT"] == CA_PATH
+    [mount] = [m for m in container["volumeMounts"] if m["name"] == "postgres-ca"]
+    assert mount["mountPath"] == str(Path(CA_PATH).parent)
+    [volume] = [v for v in pod["volumes"] if v["name"] == "postgres-ca"]
+    assert volume["secret"]["secretName"] == "site-postgres"
+    assert volume["secret"]["items"] == [{"key": "ca.crt", "path": "ca.crt"}]
+
+    env, url, init = probe(with_ca)
+    assert env["PGSSLROOTCERT"] == CA_PATH
+    assert url.endswith("?sslmode=$(PGSSLMODE)&sslrootcert=$(PGSSLROOTCERT)")
+    assert "postgres-ca" in [m["name"] for m in init["volumeMounts"]]
+
+    _, url, _ = probe(EXTERNAL_PG)
+    assert url.endswith("?sslmode=$(PGSSLMODE)")
+
+
+# --- The helpers -------------------------------------------------------------------
+
+
+def test_service_env_and_url_use_the_services_own_login(probe):
+    env, url, init = probe()
+    assert env["PGHOST"] == "llmoxie-postgres-rw"
+    assert env["PGDATABASE"] == "litellm_db"
+    for var, key in {"PGUSER": "username", "PGPASSWORD": "password"}.items():
+        assert env[var]["secretKeyRef"] == {"name": "llmoxie-db-litellm", "key": key}
+    assert url == (
+        "postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/litellm_db"
+        "?sslmode=$(PGSSLMODE)"
+    )
+    assert init["command"][-1] == "/opt/llmoxie/wait_for_db.py"
+    assert env_of(init) == env
+
+
 # --- The setup Job -----------------------------------------------------------------
+
+
+def test_shared_login(probe):
+    shared = merge(EXTERNAL_PG, {"postgres": {"external": {"sharedLogin": True}}})
+    docs = render(shared)
+    env = env_of(setup_job(docs)["containers"][0])
+    assert env["CREATE_LOGINS"] == "false"
+    assert env["ADMIN_SECRET"] == "site-postgres"
+    assert not [var for var in env if var.startswith("LOGIN_")]
+    assert not [
+        d for d in docs if d["kind"] == "Secret" and "-db-" in d["metadata"]["name"]
+    ]
+    service_env, _, _ = probe(shared)
+    assert service_env["PGUSER"]["secretKeyRef"] == {
+        "name": "site-postgres",
+        "key": "username",
+    }
+    assert service_env["PGDATABASE"] == "litellm_db"
 
 
 def test_generated_logins_are_url_safe():

@@ -48,3 +48,8 @@ def test_pods_reach_the_offsite_cluster(kube: Kube) -> None:
         BUSYBOX, ["sh", "-c", f"nslookup {OFFSITE_HOST} && {fetch}"], {}
     )
     assert OFFSITE_HOST in log, log
+
+
+def test_release_is_installed(values: dict) -> None:
+    # `--all` merges the chart's defaults, so every top-level value is present.
+    assert {"litellm", "postgres", "backup"} <= values.keys(), sorted(values)
