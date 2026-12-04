@@ -1,3 +1,10 @@
+## 2026-12-04
+* **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
+* **Update**: Updated concept `bugs/litellm-redirects-to-internal-host-behind-edge.md`.
+* **Update**: Updated concept `decisions/knowledge-hub-on-azure.md`.
+* **Update**: Updated concept `decisions/console-on-azure.md`.
+* **Update**: Updated concept `decisions/keycloak-identity-provider.md`.
+
 ## 2026-12-03
 * **Update**: Updated concept `facts/zensical-docs-build-traps.md`.
 * **Update**: Updated concept `decisions/docs-site-zensical-on-readthedocs.md`.
