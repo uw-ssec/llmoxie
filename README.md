@@ -112,8 +112,8 @@ decision-making phases while following community best practices.
 The `llmoxie` package needs Python 3.12 or later. It is not on PyPI yet: the
 first release publishes it there, through
 [`publish.yml`](https://github.com/uw-ssec/llmoxie/blob/main/.github/workflows/publish.yml),
-and from then on `pip install llmoxie` installs the CLI. Until then, each merge
-to `main` publishes a dev build to [TestPyPI](https://test.pypi.org/p/llmoxie):
+and from then on `pip install llmoxie` installs the CLI. Until then, merges to
+`main` publish dev builds to [TestPyPI](https://test.pypi.org/p/llmoxie):
 
 ```bash
 pip install --pre --index-url https://test.pypi.org/simple/ \
@@ -193,13 +193,16 @@ llmoxie infra status             # Show deployment status and outputs
 llmoxie infra refresh            # Refresh stack state from the cloud resources
 llmoxie infra cancel             # Cancel an in-progress stack operation
 llmoxie infra destroy            # Tear down resources
-llmoxie infra keycloak-users     # Create Keycloak accounts for invitees from a CSV
-llmoxie infra extract            # Logs/traces to a JSONL zip (data extra)
-llmoxie infra loadtest           # Load test LiteLLM with historical requests (loadtest extra)
+# Create Keycloak accounts for invitees from a CSV
+llmoxie infra keycloak-users --csv <invitees.csv> --out <passwords.csv>
+# Logs/traces to a JSONL zip (data extra)
+llmoxie infra extract --from 2026-01-01 --to 2026-01-31
+# Load test LiteLLM with historical requests (loadtest extra)
+llmoxie infra loadtest <requests.jsonl> --model <model>
 
 # Backup storage commands
 llmoxie backup-infra deploy      # Deploy the backup storage infrastructure
-llmoxie backup-infra output      # Print a backup stack output value
+llmoxie backup-infra output --name <key>  # Print a backup stack output value
 ```
 
 ## Azure Infrastructure Deployment
