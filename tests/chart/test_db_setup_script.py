@@ -35,7 +35,8 @@ BASE_ENV = {
 
 # Records its arguments and stdin, then succeeds as a server that answers would.
 # A query for a database's owner is answered with STUB_DB_OWNER (empty: no
-# such database).
+# such database), and one for the server's version with STUB_SERVER_VERSION_NUM
+# (default PostgreSQL 17).
 STUB = f"""#!/bin/sh
 input="$(cat)"
 {{
@@ -45,6 +46,7 @@ input="$(cat)"
 }} >>"$PSQL_CALLS"
 case "$input" in
 *datdba*) [ -z "${{STUB_DB_OWNER:-}}" ] || printf '%s\\n' "$STUB_DB_OWNER" ;;
+*server_version_num*) printf '%s\\n' "${{STUB_SERVER_VERSION_NUM:-170004}}" ;;
 esac
 """
 
@@ -234,3 +236,21 @@ def test_a_shared_login_takes_a_database_whoever_owns_it(stub_psql):
         ),
     )
     assert r.returncode == 0, r.stderr
+
+
+# --- The server's version ---------------------------------------------------------
+
+
+def test_a_server_older_than_16_stops_the_job_before_any_change(stub_psql):
+    r = run_setup(STUB_SERVER_VERSION_NUM="150012")
+    assert r.returncode == 1
+    assert "PostgreSQL 15" in r.stderr and "16" in r.stderr, r.stderr
+    for call in stub_psql.calls:
+        assert not any(change in call for change in CHANGES), call
+
+
+@pytest.mark.parametrize("version", ["160000", "170004", "180001"])
+def test_16_and_newer_are_set_up(version, stub_psql):
+    r = run_setup(STUB_SERVER_VERSION_NUM=version)
+    assert r.returncode == 0, r.stderr
+    assert "databases ready" in r.stdout

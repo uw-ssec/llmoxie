@@ -107,6 +107,19 @@ until psql -X -q -t -c 'SELECT 1' >/dev/null 2>&1; do
     sleep 3
 done
 
+# --- Refuse a server older than the SQL below works on ------------------------------
+
+# GRANT ... WITH SET TRUE is PostgreSQL 16's. A newer major is not refused.
+MIN_MAJOR=16
+version_num="$(psql -X -q -t -A -v ON_ERROR_STOP=1 <<<"SHOW server_version_num;")" ||
+    fail "could not read the version of PostgreSQL at ${server}"
+[[ "$version_num" =~ ^[0-9]+$ ]] ||
+    fail "PostgreSQL at ${server} reported server_version_num '${version_num}'"
+major=$((version_num / 10000))
+((major >= MIN_MAJOR)) ||
+    fail "the server at ${server} runs PostgreSQL ${major}; the setup Job needs" \
+        "PostgreSQL ${MIN_MAJOR} or newer. Nothing was changed."
+
 # --- Refuse a database another login owns, before changing anything -----------------
 
 if [[ "$CREATE_LOGINS" == true ]]; then
