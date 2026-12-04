@@ -87,12 +87,32 @@ AZURE_STORAGE: dict = {
     },
 }
 
+# The site's own Redis, over the local base.
+EXTERNAL_REDIS: dict = {
+    "redis": {
+        "mode": "external",
+        "external": {
+            "host": "redis.site.example",
+            "port": 6380,
+            "existingSecret": "site-redis",
+        },
+    },
+}
+
+# No Redis at all, which leaves LiteLLM one replica, over the local base.
+NO_REDIS: dict = {
+    "redis": {"mode": "disabled"},
+    "litellm": {"replicas": 1},
+}
+
 MODE_MATRIX: list = [
     pytest.param(LOCAL, id="local"),
     pytest.param(PRODUCTION, id="production"),
     pytest.param(EXTERNAL_PG, id="external-postgres"),
     pytest.param(S3_STORAGE, id="s3-storage"),
     pytest.param(AZURE_STORAGE, id="azure-storage"),
+    pytest.param(EXTERNAL_REDIS, id="external-redis"),
+    pytest.param(NO_REDIS, id="no-redis"),
 ]
 
 POD_TEMPLATE_KINDS = ("Deployment", "StatefulSet", "Job")
@@ -105,6 +125,11 @@ REQUIRED_SECRETS: list[tuple[str, dict]] = [
     ("postgres.logins.litellm", {}),
     ("postgres.logins.mlflow", {}),
     ("postgres.external", {"postgres": {"mode": "external"}}),
+    ("redis.bundled", {}),
+    (
+        "redis.external",
+        {"redis": {"mode": "external", "external": {"host": "redis.site.example"}}},
+    ),
     ("objectStorage.bundled", {}),
     ("objectStorage.s3", {"objectStorage": {"mode": "s3"}}),
     ("objectStorage.azureBlob", {"objectStorage": {"mode": "azureBlob"}}),

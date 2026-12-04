@@ -54,6 +54,12 @@ with the same existingSecret, suffix and path.
 {{- $secrets = append $secrets (dict "path" (printf "postgres.logins.%s" $service) "existingSecret" (index $.Values.postgres.logins $service).existingSecret "suffix" (printf "db-%s" $service) "component" "postgres" "keys" $login "reason" "postgres.setupJob.enabled is false, so the login must already exist on the server") -}}
 {{- end -}}
 {{- end -}}
+{{- $redis := .Values.redis -}}
+{{- if eq (toString $redis.mode) "bundled" -}}
+{{- $secrets = append $secrets (dict "path" "redis.bundled" "existingSecret" $redis.bundled.existingSecret "suffix" "redis" "component" "redis" "keys" (list (dict "name" "redis-password" "prefix" "" "length" 32))) -}}
+{{- else if eq (toString $redis.mode) "external" -}}
+{{- $secrets = append $secrets (dict "path" "redis.external" "existingSecret" $redis.external.existingSecret "suffix" "redis-external" "component" "redis" "keys" (list) "reason" "it holds the password of the site's own Redis") -}}
+{{- end -}}
 {{- $storage := .Values.objectStorage -}}
 {{- if eq (toString $storage.mode) "bundled" -}}
 {{- $storeKeys := list (dict "name" "access-key" "prefix" "llmoxie" "length" 12) (dict "name" "secret-key" "prefix" "" "length" 40) -}}

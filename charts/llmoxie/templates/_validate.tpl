@@ -11,6 +11,9 @@ once, from validate.yaml.
 {{- if not (has .Values.objectStorage.mode (list "bundled" "s3" "azureBlob")) }}
 {{- fail "objectStorage.mode must be bundled, s3 or azureBlob" }}
 {{- end }}
+{{- if not (has .Values.redis.mode (list "bundled" "external" "disabled")) }}
+{{- fail "redis.mode must be bundled, external or disabled" }}
+{{- end }}
 {{- /* Every Secret the chart reads; each fails naming its path when missing. */}}
 {{- range $s := fromYamlArray (include "llmoxie.secrets" .) }}
 {{- $_ := include "llmoxie.secret.name" (list $ $s.existingSecret $s.suffix $s.path) }}
@@ -24,6 +27,9 @@ once, from validate.yaml.
 {{- /* Consumers compose wasbs://<container>@<account>.blob.<suffix>/ from it. */}}
 {{- if and (eq (toString .Values.objectStorage.mode) "azureBlob") (not .Values.objectStorage.azureBlob.accountName) }}
 {{- fail "objectStorage.mode=azureBlob needs objectStorage.azureBlob.accountName, the storage account the connection string names" }}
+{{- end }}
+{{- if and (eq (toString .Values.redis.mode) "external") (not .Values.redis.external.host) }}
+{{- fail "redis.mode=external needs redis.external.host, the site's Redis server" }}
 {{- end }}
 {{- /* Database names go into URLs, which the chart cannot percent-encode. */}}
 {{- range $service := fromYamlArray (include "llmoxie.postgres.services" .) }}

@@ -1,0 +1,80 @@
+{{- /*
+The bundled Redis: one Valkey pod that holds only LiteLLM's rate-limit and
+budget counters, so it keeps nothing on disk and needs no volume claim. A
+restart starts the counters again. A site that needs them kept brings its own
+Redis (redis.mode external).
+*/ -}}
+{{- if eq (toString .Values.redis.mode) "bundled" }}
+{{- $bundled := .Values.redis.bundled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-redis
+  labels:
+    {{- include "llmoxie.labels" (list $ "redis") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "llmoxie.selectorLabels" (list $ "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "llmoxie.labels" (list $ "redis") | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The Valkey image's own user, valkey, is UID and GID 999.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          image: {{ include "llmoxie.image" $bundled.image }}
+          imagePullPolicy: {{ $bundled.image.pullPolicy }}
+          # Not the image's tini: its own command line would keep the expanded
+          # password. docker-entrypoint.sh execs valkey-server, which replaces
+          # its command line with its title.
+          command: ["docker-entrypoint.sh"]
+          # Kubernetes expands $(VALKEY_PASSWORD) from the env below, so the
+          # password never appears in the manifest.
+          args:
+            - valkey-server
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+            - --requirepass
+            - $(VALKEY_PASSWORD)
+          env:
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "llmoxie.redis.secret" . }}, key: redis-password }
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            # Valkey's working directory; nothing is saved to it.
+            - name: data
+              mountPath: /data
+          securityContext:
+            {{- include "llmoxie.containerSecurityContext" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml $bundled.resources | nindent 12 }}
+      volumes:
+        - name: data
+          emptyDir: {}
+{{- end }}
