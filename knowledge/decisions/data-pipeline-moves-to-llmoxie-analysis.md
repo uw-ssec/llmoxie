@@ -3,7 +3,7 @@ type: Decision
 title: "New data-pipeline features belong in llmoxie-analysis, not src/llmoxie/data"
 description: The source-adapter PRs were closed because the data pipeline is moving to uw-ssec/llmoxie-analysis; src/llmoxie/data still ships on main.
 tags: [data, llmoxie-analysis, scope]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:47:41Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T00:51:16Z" }
 status: draft
 code_refs: [src/llmoxie/data/reader.py, src/llmoxie/data/group_sessions.py]
 sources:
@@ -17,7 +17,7 @@ sources:
 
 #166 and #169 (a source adapter over ADLS and LiteLLM) were closed in favor of `uw-ssec/llmoxie-analysis` (llmoxie-analysis#3). Add new data-pipeline features there.
 
-The move covers new features only. Fixes to the code that still ships here are filed in this repo: #308 (`group_sessions` reusing a cache built from other input) was filed here at the maintainer's direction during #293, because `uw-ssec/llmoxie-analysis` has no copy of the code. Its `src/llmoxie_analysis/` holds only `__init__.py`, and it reaches this code through a `reference/llmoxie` submodule.
+#308 (`group_sessions` reusing a cache built from other input) was filed in this repository during #293, because `uw-ssec/llmoxie-analysis` has no copy of the code: its `src/llmoxie_analysis/` holds only `__init__.py`, and it reaches this code through a `reference/llmoxie` submodule. This decision says nothing about where fixes to code that still ships here belong, and that hasn't been decided.
 
 An open design question moved with them: in `auto` mode, any ADLS record for a day means LiteLLM is never queried, so a day where ADLS is only partial silently omits requests. The options recorded are to document it, merge and dedupe by request ID, or compare per-day counts and warn.
 
