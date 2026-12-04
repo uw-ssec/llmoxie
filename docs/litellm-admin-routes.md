@@ -43,7 +43,7 @@ down between its removal and its bind. A hostname whose managed certificate
 doesn't exist yet still needs a manual `az containerapp hostname add` / `bind`.
 Move callers of the backends' platform FQDNs before deploying, because they
 break at that deploy. See "Traefik edge in front of the stack" in
-[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+[`.agents/rules/infrastructure-traefik.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-traefik.md#traefik-edge-in-front-of-the-stack)
 for the trust model, validation errors and rollout, DNS, the two-deploy rollback
 and the trust boundary: with the edge on, LiteLLM and MLflow are reachable from
 inside the environment without passing Traefik's allowlist. Deploys and hostname
@@ -75,7 +75,7 @@ The realm name is permanent, and `keycloak.image` must be pinned by digest once
 Keycloak is on. Removing a role or disabling a user ends gate access within
 about a minute; API keys minted earlier keep their LiteLLM role. See "Keycloak
 and the logins" in
-[`.agents/rules/infrastructure.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md)
+[`.agents/rules/infrastructure-keycloak.md`](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-keycloak.md)
 for config, secrets, rollout, rollback and what was tested locally versus still
 unverified.
 

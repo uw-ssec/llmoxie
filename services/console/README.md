@@ -233,7 +233,7 @@ suspending or removing an organization skips the knowledge steps it never had.
 The knowledge page and the team page say "Knowledge isn't set up on this
 console." Set `KNOWLEDGE_HUB_URL` and the rest to turn it on. On Azure, `knowledge_hub.enabled`
 sets them all; see
-["The knowledge hub"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md#the-knowledge-hub)
+["The knowledge hub"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-knowledge-hub.md)
 in the infrastructure notes.
 
 Turning the hub on later does not reach the organizations made while it was
@@ -249,7 +249,7 @@ hub on, after `console-init`. The local stack has no service that runs it.
 
 `llmoxie infra deploy` runs the console from this image when `console.enabled`
 is set; see
-["The console"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure.md#the-console)
+["The console"](https://github.com/uw-ssec/llmoxie/blob/main/.agents/rules/infrastructure-console.md)
 in the infrastructure notes. There:
 
 - `MAIL_BACKEND=acs`, with `ACS_CONNECTION_STRING` from a Key Vault secret. If
