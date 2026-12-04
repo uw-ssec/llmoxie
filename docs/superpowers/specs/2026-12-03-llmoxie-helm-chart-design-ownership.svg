@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="736" viewBox="0 0 1200 736" role="img" aria-label="Pulumi creates the cloud services and the cluster; the Helm chart owns everything inside one namespace; the two meet at Kubernetes Secrets; alerting runs in the cluster through the Prometheus operator.">
+<title>What Pulumi owns and what the Helm chart owns</title>
+<style>
+  :root {
+    --surface: #FFFFFF; --ink: #1A2326; --muted: #56646A;
+    --pulumi: #A64B14; --pulumi-tint: #FBF1E9; --chart: #14688A; --chart-tint: #EAF4F8;
+    color: var(--ink);
+    font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #182124; --ink: #E5ECEE; --muted: #9BAAB0;
+      --pulumi: #F0A772; --pulumi-tint: #251C16; --chart: #78C8E3; --chart-tint: #14232A;
+    }
+  }
+  .bg { fill: var(--surface); }
+  .region-pulumi { fill: var(--pulumi-tint); stroke: var(--pulumi); stroke-width: 1.5; }
+  .frame-cluster { fill: none; stroke: var(--pulumi); stroke-width: 1.5; }
+  .region-chart { fill: var(--chart-tint); stroke: var(--chart); stroke-width: 1.5; }
+  .box { fill: var(--surface); stroke-width: 1.25; }
+  .b-pulumi { stroke: var(--pulumi); }
+  .b-chart { stroke: var(--chart); }
+  .swap { stroke-dasharray: 6 4; stroke-width: 1.5; }
+  .t { fill: var(--ink); font-size: 13.5px; font-weight: 600; }
+  .s { fill: var(--muted); font-size: 11.5px; }
+  .strip { font-size: 12px; }
+  .lab, .cap { font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; }
+  .lab { fill: var(--ink); }
+  .cap { letter-spacing: 0.07em; font-weight: 500; }
+  .cap-pulumi { fill: var(--pulumi); }
+  .cap-chart { fill: var(--chart); }
+  .cap-ink { fill: var(--muted); }
+  .wire { stroke: currentColor; stroke-width: 1.4; }
+</style>
+<rect class="bg" x="0" y="0" width="1200" height="736" rx="12"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+<rect class="region-pulumi" x="16" y="44" width="356" height="676" rx="10"/>
+<text class="cap cap-pulumi" x="32" y="70">PULUMI MODULE · ONE PER CLOUD</text>
+<text class="s" x="32" y="90">Creates cloud resources. Azure is first.</text>
+<rect class="frame-cluster" x="560" y="44" width="624" height="676" rx="10"/>
+<text class="cap cap-pulumi" x="576" y="70">KUBERNETES CLUSTER · BUILT BY PULUMI, SEPARATE DESIGN</text>
+<rect class="region-chart" x="576" y="92" width="592" height="560" rx="8"/>
+<text class="cap cap-chart" x="592" y="116">HELM CHART · ONE RELEASE, ONE NAMESPACE</text>
+<text class="s" x="592" y="138">Fed by Pulumi, or bundled</text>
+<text class="s" x="896" y="138">Always charted</text>
+<text class="cap cap-ink" x="466" y="138" text-anchor="middle">THE CONTRACT</text>
+<rect class="box b-pulumi" x="32" y="148" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="173">Managed PostgreSQL</text>
+<text class="s" x="46" y="191">keeps its own point-in-time backups</text>
+<rect class="box b-chart swap" x="592" y="148" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="173">PostgreSQL</text>
+<text class="s" x="606" y="191">or bundled: CloudNativePG</text>
+<line class="wire" x1="362" y1="177" x2="586" y2="177" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="168" text-anchor="middle">Secret: host, login, TLS</text>
+<rect class="box b-pulumi" x="32" y="220" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="245">Storage account or bucket</text>
+<text class="s" x="46" y="263">artifacts, request logs, hub documents</text>
+<rect class="box b-chart swap" x="592" y="220" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="245">Object storage</text>
+<text class="s" x="606" y="263">or bundled: RustFS</text>
+<line class="wire" x1="362" y1="249" x2="586" y2="249" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="240" text-anchor="middle">Secret: storage keys</text>
+<rect class="box b-pulumi" x="32" y="292" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="317">Managed Redis</text>
+<text class="s" x="46" y="335">rate-limit and budget counters</text>
+<rect class="box b-chart swap" x="592" y="292" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="317">Redis</text>
+<text class="s" x="606" y="335">or bundled: Valkey</text>
+<line class="wire" x1="362" y1="321" x2="586" y2="321" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="312" text-anchor="middle">Secret: host, password</text>
+<rect class="box b-pulumi" x="32" y="364" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="389">Backup storage</text>
+<text class="s" x="46" y="407">kept apart from the cluster</text>
+<rect class="box b-chart" x="592" y="364" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="389">Backup jobs</text>
+<text class="s" x="606" y="407">pg_dump, CloudNativePG backup</text>
+<line class="wire" x1="586" y1="393" x2="362" y2="393" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="384" text-anchor="middle">dumps, write-ahead logs</text>
+<rect class="box b-pulumi" x="32" y="436" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="461">Mail service</text>
+<text class="s" x="46" y="479">SMTP or Azure Communication Services</text>
+<rect class="box b-chart" x="592" y="436" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="461">Mail settings</text>
+<text class="s" x="606" y="479">read by the console broker</text>
+<line class="wire" x1="362" y1="465" x2="586" y2="465" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="456" text-anchor="middle">Secret: mail settings</text>
+<rect class="box b-pulumi" x="32" y="508" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="533">Budget and outside check</text>
+<text class="s" x="46" y="551">is the gateway answering from outside</text>
+<rect class="box b-chart" x="592" y="508" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="533">Scrape targets, rules, dashboards</text>
+<text class="s" x="606" y="551">for the Prometheus operator and Grafana</text>
+<line class="wire" x1="362" y1="537" x2="586" y2="537" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="528" text-anchor="middle">Secret: alert receiver</text>
+<rect class="box b-pulumi" x="32" y="580" width="324" height="58" rx="6"/>
+<text class="t" x="46" y="605">Secret store</text>
+<text class="s" x="46" y="623">LiteLLM keys, provider keys</text>
+<rect class="box b-chart" x="592" y="580" width="272" height="58" rx="6"/>
+<text class="t" x="606" y="605">Existing Secrets</text>
+<text class="s" x="606" y="623">the chart generates none in production</text>
+<line class="wire" x1="362" y1="609" x2="586" y2="609" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="600" text-anchor="middle">Kubernetes Secrets</text>
+<rect class="box b-chart" x="896" y="148" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="169">Traefik edge</text>
+<text class="s" x="910" y="187">path allowlist, TLS, rate limit</text>
+<rect class="box b-chart" x="896" y="211" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="232">LiteLLM</text>
+<text class="s" x="910" y="250">gateway and admin API</text>
+<rect class="box b-chart" x="896" y="274" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="295">MLflow</text>
+<text class="s" x="910" y="313">can be off</text>
+<rect class="box b-chart" x="896" y="337" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="358">Keycloak and login gates</text>
+<text class="s" x="910" y="376">can be off</text>
+<rect class="box b-chart" x="896" y="400" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="421">Console</text>
+<text class="s" x="910" y="439">off by default</text>
+<rect class="box b-chart" x="896" y="463" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="484">Knowledge hub</text>
+<text class="s" x="910" y="502">off by default</text>
+<rect class="box b-chart" x="896" y="526" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="547">Setup jobs</text>
+<text class="s" x="910" y="565">database logins, realm, admin key</text>
+<rect class="box b-chart" x="896" y="589" width="256" height="50" rx="6"/>
+<text class="t" x="910" y="610">Network policy</text>
+<text class="s" x="910" y="628">only the edge reaches web pods</text>
+<rect class="box b-pulumi" x="32" y="664" width="324" height="40" rx="6"/>
+<text class="t" x="46" y="689">Cluster and its prerequisites</text>
+<rect class="box b-pulumi" x="592" y="664" width="560" height="40" rx="6"/>
+<text class="s strip" x="606" y="689">cert-manager · Postgres and Prometheus operators · Grafana · load balancer</text>
+<line class="wire" x1="362" y1="684" x2="586" y2="684" marker-end="url(#arrow)"/>
+<text class="lab" x="466" y="675" text-anchor="middle">installs</text>
+</svg>
