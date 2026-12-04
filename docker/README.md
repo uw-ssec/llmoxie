@@ -970,7 +970,11 @@ az storage blob download-batch --source mlflow --destination ./mlflow-backup \
 `scripts/backup_postgres_dev.sh` runs the same backup job as Azure
 (`scripts/backup_postgres.py`) against this stack: it dumps `litellm_db` into
 the Azurite `pg-backups` container and downloads the dump to the current
-directory. It needs the Azure CLI (`az`) and the `backup` Pixi environment.
+directory. It needs the Azure CLI (`az`), the `backup` Pixi environment, and
+PostgreSQL client tools on your `PATH`, because it calls `pg_dump`, which that
+environment does not include. The stack runs PostgreSQL 16, and `pg_dump`
+refuses to dump a server with a newer major version than its own, so the client
+must be version 16 or newer (check with `pg_dump --version`).
 
 ## Docker Compose Infrastructure
 
