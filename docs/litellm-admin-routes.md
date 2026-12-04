@@ -100,7 +100,11 @@ stack's other hostnames, and the console requires it.
   Scripts that call management routes with a key, including
   `llmoxie infra extract --source litellm`, must use the admin host: set
   `LLMOXIE_SECRETS_LITELLM_BASE_URL` to `https://<litellm.admin_hostname>`. API
-  clients on the gateway keep working.
+  clients on the gateway keep working. `llmoxie infra loadtest` reads the same
+  variable. It sends `/v1/messages`, a default public path, so the gateway works
+  for the load itself; only its `/model/info` lookup, used to spot fallbacks,
+  needs the admin host. On the gateway that lookup gets 404, and the run logs a
+  warning and reports its fallback rate as unknown.
 
 With `knowledge_hub.enabled`, LiteLLM's host (the gateway, when split) also
 serves the exact paths `/mcp` and `/mcp/`, rate limited like the public paths.
