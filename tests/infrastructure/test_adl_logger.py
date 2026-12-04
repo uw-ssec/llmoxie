@@ -8,6 +8,7 @@ import re
 import sys
 import types
 from datetime import datetime
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,26 @@ LOGGER_PATH = (
 PROVIDER_KEY = "sk-provider-secret-0123456789"
 VIRTUAL_KEY = "sk-litellm-virtual-key-abcdef"
 HASHED_KEY = "a" * 64
+
+# The S3 settings the logger reads, and the standard ones it leaves to boto3.
+LOG_S3_VARIABLES = (
+    "LLMOXIE_LOG_ENDPOINT_URL",
+    "LLMOXIE_LOG_REGION",
+    "LLMOXIE_LOG_ACCESS_KEY_ID",
+    "LLMOXIE_LOG_SECRET_ACCESS_KEY",
+)
+STANDARD_AWS_VARIABLES = (
+    "AWS_ENDPOINT_URL",
+    "AWS_DEFAULT_REGION",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def _no_store_settings_from_the_host(monkeypatch):
+    for name in (*LOG_S3_VARIABLES, *STANDARD_AWS_VARIABLES):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -219,6 +240,8 @@ def stub_boto3(monkeypatch, client):
 
     def make_client(*args, **kwargs):
         created.append((args, kwargs))
+        # boto3 would resolve a missing region from its own chain; here, none.
+        client.meta = SimpleNamespace(region_name=kwargs.get("region_name"))
         return client
 
     class Config:
@@ -363,11 +386,42 @@ def test_s3_is_used_when_the_log_bucket_is_set(monkeypatch):
     assert module.created[0][0] == ("s3",)
 
 
-def test_s3_reads_the_endpoint_from_the_standard_variable(monkeypatch):
-    monkeypatch.setenv("AWS_ENDPOINT_URL", "http://store:9000")
+def test_s3_client_is_configured_from_the_loggers_own_variables(monkeypatch, log_lines):
+    monkeypatch.setenv("LLMOXIE_LOG_ENDPOINT_URL", "http://store:9000")
+    monkeypatch.setenv("LLMOXIE_LOG_REGION", "us-east-1")
+    monkeypatch.setenv("LLMOXIE_LOG_ACCESS_KEY_ID", "store-access-key")
+    monkeypatch.setenv("LLMOXIE_LOG_SECRET_ACCESS_KEY", "store-secret-key-0123")
+    # A model provider's credentials and endpoint, in the standard variables.
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://bedrock.example")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-west-2")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "provider-access-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "provider-secret-key")
     module = load_s3(monkeypatch, FakeS3())
     ((_, kwargs),) = module.created
     assert kwargs["endpoint_url"] == "http://store:9000"
+    assert kwargs["region_name"] == "us-east-1"
+    assert kwargs["aws_access_key_id"] == "store-access-key"
+    assert kwargs["aws_secret_access_key"] == "store-secret-key-0123"
+    assert not any("store-secret-key-0123" in line for line in log_lines)
+
+
+def test_s3_without_its_own_variables_leaves_everything_to_boto3(monkeypatch):
+    # A pod identity on AWS: no keys, no endpoint, no region from the logger.
+    module = load_s3(monkeypatch, FakeS3())
+    ((_, kwargs),) = module.created
+    for name in ("endpoint_url", "region_name", "aws_access_key_id"):
+        assert kwargs.get(name) is None, name
+    assert kwargs.get("aws_secret_access_key") is None
+
+
+def test_s3_does_not_read_the_standard_endpoint_or_region_itself(monkeypatch):
+    # They belong to the model providers; boto3's own chain may still apply.
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "https://bedrock.example")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-west-2")
+    module = load_s3(monkeypatch, FakeS3())
+    ((_, kwargs),) = module.created
+    assert kwargs.get("endpoint_url") is None
+    assert kwargs.get("region_name") is None
 
 
 def test_neither_setting_names_both(monkeypatch):
@@ -431,11 +485,12 @@ def test_s3_creates_the_bucket_in_its_region(
 ):
     # AWS refuses a create_bucket outside us-east-1 that names no region, and
     # one in us-east-1 that does; an S3-compatible server is given none.
-    for name, value in (("AWS_DEFAULT_REGION", region), ("AWS_ENDPOINT_URL", endpoint)):
+    for name, value in (
+        ("LLMOXIE_LOG_REGION", region),
+        ("LLMOXIE_LOG_ENDPOINT_URL", endpoint),
+    ):
         if value:
             monkeypatch.setenv(name, value)
-        else:
-            monkeypatch.delenv(name, raising=False)
     store = FakeS3(bucket_exists=False)
     load_s3(monkeypatch, store)
     ((_, kwargs),) = [call for call in store.calls if call[0] == "create_bucket"]
@@ -447,7 +502,6 @@ def test_s3_creates_the_bucket_in_its_region(
 
 @pytest.mark.parametrize(("exists", "created"), [(False, 1), (True, 0)])
 def test_s3_creates_the_bucket_only_when_missing(monkeypatch, exists, created):
-    monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
     store = FakeS3(bucket_exists=exists)
     module = load_s3(monkeypatch, store)
     _log_request(module)

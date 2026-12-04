@@ -3,7 +3,7 @@ type: Architecture
 title: "LiteLLM's config and logger are mounted at deploy time on Container Apps; the Helm chart's image carries the logger"
 description: "On Container Apps both are inline secrets mounted together because LiteLLM finds callbacks beside its config; the chart's LiteLLM image carries the loggers at /app/llmoxie/ with config.yaml mounted beside them; the logger writes S3 when LLMOXIE_LOG_BUCKET is set, else Azure Blob."
 tags: [litellm, container-apps, config]
-generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T07:44:21Z" }
+generated: { by: "claude-code:claude-opus-5-5", at: "2026-12-04T09:34:29Z" }
 status: stable
 code_refs: [src/llmoxie/infrastructure/resources/helpers.py, src/llmoxie/infrastructure/resources/adl_logger.py, docker/config.yaml, docker/dockerfiles/litellm.dockerfile, charts/llmoxie/templates/litellm/deployment.yaml, charts/llmoxie/templates/litellm/configmap.yaml]
 sources:
@@ -30,6 +30,7 @@ Consequences:
 - The chart mounts its rendered `config.yaml` from the ConfigMap `<fullname>-litellm-config` at `/app/llmoxie/config.yaml` with `subPath`, beside the loggers, for the same reason: LiteLLM loads callback modules only from the config file's directory. A `subPath` mount never sees a ConfigMap change, so the pod template carries a `checksum/config` annotation that rolls the pods when the config changes.
 - The file keeps the name `adl_logger.py` and the callback path `adl_logger.proxy_handler_instance`, because deployed LiteLLM configs name it.
 - A change to the loggers in the chart path needs an image build, not only an upgrade.
+- On S3 the logger reads its own variables, never the standard `AWS_*` ones, which in the LiteLLM process belong to model providers such as Bedrock (codex review, 2026-12-04): `LLMOXIE_LOG_BUCKET`, `LLMOXIE_LOG_ENDPOINT_URL`, `LLMOXIE_LOG_REGION`, `LLMOXIE_LOG_ACCESS_KEY_ID` and `LLMOXIE_LOG_SECRET_ACCESS_KEY`. Each one unset is left to boto3's own chain, so a pod identity on AWS still works.
 
 **Sources:** PRs #40, #121, #123, #170, #212; src/llmoxie/infrastructure/resources/helpers.py; src/llmoxie/infrastructure/resources/container_apps.py; commits bf452a7 and 9771388; docker/dockerfiles/litellm.dockerfile; charts/llmoxie/templates/litellm/
 

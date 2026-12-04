@@ -2,9 +2,13 @@
 
 S3, when LLMOXIE_LOG_BUCKET is set:
   LLMOXIE_LOG_BUCKET               - Bucket name
-  The standard AWS variables supply the rest: AWS_ACCESS_KEY_ID,
-  AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION and, for an S3-compatible server,
-  AWS_ENDPOINT_URL.
+  LLMOXIE_LOG_ENDPOINT_URL         - An S3-compatible server's URL
+  LLMOXIE_LOG_REGION               - The bucket's region
+  LLMOXIE_LOG_ACCESS_KEY_ID        - Access key id
+  LLMOXIE_LOG_SECRET_ACCESS_KEY    - Secret access key
+  Each one left unset is boto3's own to resolve (a pod identity, for the
+  keys). The logger never reads the standard AWS_* variables itself: in the
+  LiteLLM process they belong to the model providers, such as Bedrock.
 Azure Blob (Azure Data Lake Storage Gen2) otherwise:
   AZURE_STORAGE_CONNECTION_STRING  - Full connection string (required)
   ADLS_CONTAINER                   - Blob container name (default: litellm-logs)
@@ -162,9 +166,15 @@ class AdlLogger(CustomLogger):
 
         # Loaded while LiteLLM starts: give up on a dead endpoint in seconds,
         # not after botocore's default minutes of retries.
+        self._endpoint = os.environ.get("LLMOXIE_LOG_ENDPOINT_URL") or None
         self._s3 = boto3.client(
             "s3",
-            endpoint_url=os.environ.get("AWS_ENDPOINT_URL") or None,
+            endpoint_url=self._endpoint,
+            region_name=os.environ.get("LLMOXIE_LOG_REGION") or None,
+            aws_access_key_id=os.environ.get("LLMOXIE_LOG_ACCESS_KEY_ID") or None,
+            aws_secret_access_key=(
+                os.environ.get("LLMOXIE_LOG_SECRET_ACCESS_KEY") or None
+            ),
             config=Config(
                 connect_timeout=5,
                 read_timeout=10,
@@ -189,13 +199,10 @@ class AdlLogger(CustomLogger):
                 raise
             kwargs: dict = {"Bucket": self._bucket}
             # AWS refuses a LocationConstraint of us-east-1, and needs one
-            # elsewhere; an S3-compatible server is given none.
-            region = os.environ.get("AWS_DEFAULT_REGION", "")
-            if (
-                region
-                and region != "us-east-1"
-                and not os.environ.get("AWS_ENDPOINT_URL")
-            ):
+            # elsewhere; an S3-compatible server is given none. The region is
+            # the one the client talks to.
+            region = self._s3.meta.region_name or ""
+            if region and region != "us-east-1" and not self._endpoint:
                 kwargs["CreateBucketConfiguration"] = {"LocationConstraint": region}
             self._s3.create_bucket(**kwargs)
             logger.info("Bucket '%s' created", self._bucket)
