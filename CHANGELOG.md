@@ -63,6 +63,15 @@ upgrading.
   free. An existing `docker/.env` needs `OKF_HUB_MASTER_KEY_HEX`, or `up` fails;
   generate it with `openssl rand -hex 32` and keep it, since a new value can't
   read what the hub stored under the old one.
+- **The backup image is rebuilt**
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)): it is based on
+  `python:3.12-slim-trixie`, carries the PostgreSQL 16 and 17 clients from the
+  PostgreSQL project's apt repository and runs the `pg_dump` whose major version
+  equals the server's, runs as the non-root user `10001`, also accepts `s3://`
+  destinations, hands the connection to `pg_dump` through `PG*` environment
+  variables rather than its command line, and ships `restore_postgres.py` beside
+  `backup_postgres.py`. The Container Apps backup job picks it up on the next
+  deploy; run it once afterwards to confirm it still writes its dump.
 
 ### Added
 

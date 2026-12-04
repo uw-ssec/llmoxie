@@ -58,6 +58,7 @@ on cloud and HPC systems:
 ├── docs/                        # Docs site pages (Zensical); docs/superpowers/ holds working notes, not site pages
 ├── knowledge/                   # OKF project memory, managed by the okf CLI
 ├── scripts/                     # Postgres backup/export helpers
+│   ├── restore_postgres.py      # pg_dump restore, run by the backup image (the chart's restore Job)
 ├── services/
 │   └── console/                 # The console: its own Pixi workspace, image, front end and end-to-end tests
 ├── src/llmoxie/
@@ -67,6 +68,7 @@ on cloud and HPC systems:
 │   ├── infrastructure/          # Pulumi resources for Azure
 │   └── infrastructure_backup/   # Pulumi program for the backup stack
 ├── tests/                       # pytest suite: data/, infrastructure/ (with golden fixtures), version and platform-scope guards
+│   └── test_backup_postgres.py  # The backup and restore scripts, fsspec stubbed
 ├── tools/release_version.py     # CalVer version helper for publish.yml
 ├── pixi.toml / pixi.lock        # Environments, tasks, and lock file (don't hand-edit the lock)
 ├── pyproject.toml               # Package metadata, extras (test, loadtest, data)
@@ -109,8 +111,9 @@ suite against the running stack. `pixi run -e llmoxie clean` runs
   `llmoxie-backup-config*.yaml`.
 - `.github/workflows/build-services.yml` builds the mlflow, litellm, backup,
   keycloak and console images and pushes them to GHCR on pushes to `main` that
-  touch `docker/**`, `services/console/**`, `scripts/backup_postgres.py` or the
-  workflow file itself, on published releases, and on manual runs.
+  touch `docker/**`, `services/console/**`, `scripts/backup_postgres.py`,
+  `scripts/restore_postgres.py` or the workflow file itself, on published
+  releases, and on manual runs.
 - `deploy` and `destroy` change real cloud resources. Even `deploy --preview`
   can create the resource group and Pulumi state storage first, so get explicit
   human approval before running any of them.
