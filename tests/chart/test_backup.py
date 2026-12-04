@@ -113,6 +113,17 @@ def test_every_name_of_the_bundled_store_is_refused(endpoint):
     assert "bundled" in err and "backup.destination.s3.endpoint" in err
 
 
+def test_the_object_store_outlives_the_release_with_the_cluster():
+    # The kept Cluster's WAL archiver names this ObjectStore: an uninstall, or
+    # a switch to external PostgreSQL, must not leave it pointing at nothing.
+    docs = render(BACKUP_S3)
+    for kind, name in (("Cluster", "postgres"), ("ObjectStore", "backup")):
+        annotations = find(docs, kind, name)["metadata"]["annotations"]
+        assert annotations["helm.sh/resource-policy"] == "keep", kind
+    plugin = find(docs, "Cluster", "postgres")["spec"]["plugins"][0]
+    assert plugin["parameters"]["barmanObjectName"] == "llmoxie-backup"
+
+
 @pytest.mark.parametrize(
     "endpoint",
     [

@@ -20,12 +20,18 @@ or cert-manager is needed: the chart backs up a site's own PostgreSQL with
 
 Uninstalling the release, or changing `postgres.mode`, leaves the bundled
 CloudNativePG Cluster and its volumes in place, as it leaves the bundled object
-store's; installing the release again adopts the Cluster. Delete it with
-`kubectl delete cluster <fullname>-postgres` when the data is no longer wanted.
-CloudNativePG reads `bootstrap` only when it creates a Cluster, so installing
-again with `postgres.bundled.recovery.enabled: true` over a kept Cluster
-recovers nothing: to recover in the same Kubernetes cluster, delete the kept
-Cluster first (`kubectl delete cluster <fullname>-postgres`).
+store's. With backups on it also leaves the Barman Cloud ObjectStore
+`<fullname>-backup` that the Cluster's WAL archiver names, so the kept Cluster
+goes on archiving; keep the Secret `backup.destination.existingSecret` names
+while it runs. Installing the release again adopts both. Delete them with
+`kubectl delete cluster <fullname>-postgres` and then
+`kubectl delete objectstore <fullname>-backup` when the data is no longer
+wanted. Turning `backup.enabled` off while PostgreSQL stays bundled also leaves
+the ObjectStore behind, unused; delete it the same way, or turn backups on again
+to adopt it. CloudNativePG reads `bootstrap` only when it creates a Cluster, so
+installing again with `postgres.bundled.recovery.enabled: true` over a kept
+Cluster recovers nothing: to recover in the same Kubernetes cluster, delete the
+kept Cluster first (`kubectl delete cluster <fullname>-postgres`).
 
 The k3d stack that proves the chart runs k3s `rancher/k3s:v1.35.5-k3s1` with
 Helm 4.3 and pulls its images through

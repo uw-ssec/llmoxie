@@ -4,8 +4,10 @@ bootstrap.initdb stays at the operator's defaults; the setup Job creates the
 services' databases and logins, as it does on a site's own server. The
 operator's superuser Secret, <fullname>-postgres-superuser, is the Job's login.
 Helm keeps the Cluster, and so its volumes, when the release is uninstalled or
-postgres.mode moves away from bundled; a re-install adopts it. Delete it with
-kubectl delete cluster <fullname>-postgres when the data is no longer wanted.
+postgres.mode moves away from bundled, and with it the ObjectStore its WAL
+archiver names (backup/objectstore.yaml); a re-install adopts both. Delete them
+with kubectl delete cluster <fullname>-postgres and kubectl delete objectstore
+<fullname>-backup when the data is no longer wanted.
 */ -}}
 {{- if eq (toString .Values.postgres.mode) "bundled" }}
 {{- $bundled := .Values.postgres.bundled }}
