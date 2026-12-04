@@ -95,6 +95,9 @@ postgres:
     # For a fresh install only; the operator reads it once. sourceServerName
     # is the archive to read (empty: the Cluster's name). The new Cluster
     # must archive elsewhere: set backup.continuous.serverName to a new name.
+    # Turning it on, or changing sourceServerName or targetTime, runs LiteLLM's
+    # migration Job again once the Cluster is up, since what it recovers may be
+    # older than the image.
     recovery:
       enabled: false
       sourceServerName: ""
@@ -207,12 +210,21 @@ backup:
     schedule: "0 2 * * *"
     keepLastN: 7
     # A Job that restores one dump into one database (pg_restore --clean),
-    # rendered only while enabled. Set enabled false once it has run; a new
-    # dumpKey or database starts a new Job. Stop LiteLLM first
-    # (litellm.replicas: 0). Each restore is recorded in the database
-    # (llmoxie.restores), and a dump that was the last one restored there is
-    # not restored again, so a re-run of a deleted Job does nothing. While
-    # enabled, changing the image or destination fails ("field is immutable").
+    # rendered only while enabled; a new dumpKey or database starts a new Job.
+    # LiteLLM's database takes two upgrades. First enable the restore with
+    # litellm.replicas: 0 (the chart refuses it under running replicas; an
+    # upgrade to 0 beforehand lets their connections close first); that
+    # upgrade also removes LiteLLM's migration Job. Once the restore Job has
+    # run, set enabled false and litellm.replicas back: that upgrade creates
+    # the migration Job again, which brings a dump older than the image up to
+    # its schema, and the replicas start only after it. Until that second
+    # upgrade LiteLLM stays stopped and nothing migrates.
+    # Another database's restore leaves LiteLLM and its migration Job alone;
+    # set enabled false once its Job has run. Each restore is recorded in the
+    # database (llmoxie.restores), and a dump that was the last one restored
+    # there is not restored again, so a re-run of a deleted Job does nothing.
+    # While enabled, changing the image or destination fails ("field is
+    # immutable").
     restore:
       enabled: false
       # A key of postgres.databases, such as litellm.
