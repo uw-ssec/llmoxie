@@ -1,0 +1,57 @@
+{{- /*
+The Barman Cloud plugin's view of backup.destination, for bundled PostgreSQL:
+the Cluster archives WAL through it and the ScheduledBackup takes base backups
+through it. The plugin runs as a sidecar in each PostgreSQL pod, with the
+resources and environment set here.
+Helm keeps it, as it keeps the Cluster (postgres/cluster.yaml), whose WAL
+archiver names it: after an uninstall, or a move to external PostgreSQL, the
+kept Cluster still archives, and a re-install adopts both. Delete it with
+kubectl delete objectstore <fullname>-backup once the Cluster is gone, or once
+backup.enabled is off and the Cluster no longer names it.
+*/ -}}
+{{- if include "llmoxie.backup.continuous" . }}
+{{- $dest := .Values.backup.destination }}
+{{- $secret := include "llmoxie.backup.secret" . }}
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-backup
+  labels:
+    {{- include "llmoxie.labels" (list $ "backup") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  retentionPolicy: {{ .Values.backup.continuous.retention | quote }}
+  configuration:
+    {{- if include "llmoxie.backup.azure" . }}
+    {{- $azure := $dest.azureBlob }}
+    destinationPath: {{ printf "https://%s.blob.%s/%s/" $azure.accountName $azure.endpointSuffix $azure.container | quote }}
+    azureCredentials:
+      connectionString: { name: {{ $secret }}, key: connection-string }
+    {{- else }}
+    destinationPath: {{ printf "s3://%s/" $dest.s3.bucket | quote }}
+    {{- with $dest.s3.endpoint }}
+    endpointURL: {{ . | quote }}
+    # S3-compatible servers answer on paths, not on bucket host names.
+    s3AddressingStyle: path
+    {{- end }}
+    s3Credentials:
+      accessKeyId: { name: {{ $secret }}, key: access-key }
+      secretAccessKey: { name: {{ $secret }}, key: secret-key }
+    {{- end }}
+  instanceSidecarConfiguration:
+    {{- if not (include "llmoxie.backup.azure" .) }}
+    env:
+      - name: AWS_DEFAULT_REGION
+        value: {{ $dest.s3.region | quote }}
+      {{- if $dest.s3.endpoint }}
+      # Newer AWS SDKs send checksums that S3-compatible servers may reject.
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+      {{- end }}
+    {{- end }}
+    resources:
+      {{- toYaml .Values.backup.continuous.sidecarResources | nindent 6 }}
+{{- end }}

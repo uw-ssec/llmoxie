@@ -1,0 +1,21 @@
+{{- /*
+A base backup of bundled PostgreSQL on backup.continuous.schedule, and one at
+once when the Cluster is new, so point-in-time recovery has a start.
+*/ -}}
+{{- if include "llmoxie.backup.continuous" . }}
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-backup
+  labels:
+    {{- include "llmoxie.labels" (list $ "backup") | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.continuous.schedule | quote }}
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: {{ include "llmoxie.backup.clusterName" . }}
+  method: plugin
+  pluginConfiguration:
+    name: {{ include "llmoxie.backup.plugin" . }}
+{{- end }}

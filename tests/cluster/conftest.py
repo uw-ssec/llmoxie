@@ -421,6 +421,35 @@ def storage(kube: Kube, litellm: str, values: dict, fullname: str) -> Store:
 
 
 @pytest.fixture(scope="session")
+def backup_store(kube: Kube, litellm: str, values: dict) -> Store:
+    """The backup destination, in whichever protocol it speaks, reached from
+    the LiteLLM pod with the destination Secret's credentials.
+
+    Store lays its env over the pod's own, which may hold the application
+    store's settings, so every variable the destination needs is set here, the
+    endpoint included (empty for AWS itself).
+    """
+    backup = values["backup"]
+    if not backup["enabled"]:
+        pytest.skip("backup.enabled is false in this release")
+    destination = backup["destination"]
+    secret = destination["existingSecret"]
+    if destination["protocol"] == "azureBlob":
+        env = {
+            "AZURE_STORAGE_CONNECTION_STRING": kube.secret(secret, "connection-string")
+        }
+        return Store(kube, litellm, "azureBlob", env)
+    s3 = destination["s3"]
+    env = {
+        "AWS_ACCESS_KEY_ID": kube.secret(secret, "access-key"),
+        "AWS_SECRET_ACCESS_KEY": kube.secret(secret, "secret-key"),
+        "AWS_DEFAULT_REGION": s3["region"],
+        "AWS_ENDPOINT_URL": s3["endpoint"],
+    }
+    return Store(kube, litellm, "s3", env)
+
+
+@pytest.fixture(scope="session")
 def chat(litellm_url: str):
     """`chat(key, model, url=None)`: one chat completion; url defaults to LiteLLM's."""
 

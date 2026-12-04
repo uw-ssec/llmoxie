@@ -1,0 +1,38 @@
+{{- /*
+One pg_dump CronJob per database of this release: backup_postgres.py streams a
+dump to <destination>/<database>/<UTC time>.dump and keeps the newest
+backup.pgDump.keepLastN. The script picks the pg_dump whose major version
+matches the server's. Each run writes a new key, so a re-run is safe. While a
+restore of a database is requested (backup.pgDump.restore), its CronJob is
+suspended: no scheduled dump of it starts until the restore is turned off.
+*/ -}}
+{{- if include "llmoxie.backup.pgDump" . }}
+{{- $restore := .Values.backup.pgDump.restore }}
+{{- range $service := fromYamlArray (include "llmoxie.postgres.services" .) }}
+{{- $env := printf "- name: BACKUP_KEEP_LAST_N\n  value: %q" (toString $.Values.backup.pgDump.keepLastN) }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "llmoxie.fullname" $ }}-pgdump-{{ $service }}
+  labels:
+    {{- include "llmoxie.labels" (list $ "pgdump") | nindent 4 }}
+spec:
+  schedule: {{ $.Values.backup.pgDump.schedule | quote }}
+  {{- if and $restore.enabled (eq (toString $restore.database) $service) }}
+  suspend: true
+  {{- end }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        {{- include "llmoxie.labels" (list $ "pgdump") | nindent 8 }}
+    spec:
+      # A failed run can leave a partial dump behind; retry once, not more.
+      backoffLimit: 1
+      template:
+        {{- include "llmoxie.backup.pod" (dict "root" $ "service" $service "component" "pgdump" "script" "backup_postgres.py" "env" $env "tmp" dict) | nindent 8 }}
+{{- end }}
+{{- end }}

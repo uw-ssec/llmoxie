@@ -4,8 +4,10 @@ bootstrap.initdb stays at the operator's defaults; the setup Job creates the
 services' databases and logins, as it does on a site's own server. The
 operator's superuser Secret, <fullname>-postgres-superuser, is the Job's login.
 Helm keeps the Cluster, and so its volumes, when the release is uninstalled or
-postgres.mode moves away from bundled; a re-install adopts both. Delete them
-with kubectl delete cluster <fullname>-postgres when the data is no longer wanted.
+postgres.mode moves away from bundled, and with it the ObjectStore its WAL
+archiver names (backup/objectstore.yaml); a re-install adopts both. Delete them
+with kubectl delete cluster <fullname>-postgres and kubectl delete objectstore
+<fullname>-backup when the data is no longer wanted.
 */ -}}
 {{- if eq (toString .Values.postgres.mode) "bundled" }}
 {{- $bundled := .Values.postgres.bundled }}
@@ -29,4 +31,33 @@ spec:
   # The pods are the operator's, so the workload-rule tests cannot see them.
   resources:
     {{- toYaml $bundled.resources | nindent 4 }}
+  {{- if include "llmoxie.backup.continuous" . }}
+  # WAL goes to the ObjectStore continuously (backup/objectstore.yaml).
+  plugins:
+    - name: {{ include "llmoxie.backup.plugin" . }}
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ include "llmoxie.fullname" . }}-backup
+        serverName: {{ include "llmoxie.backup.serverName" . | quote }}
+  {{- end }}
+  {{- with $bundled.recovery }}
+  {{- if .enabled }}
+  # Built from the archive instead of initdb; llmoxie.validate keeps the new
+  # archive apart from the one it reads.
+  bootstrap:
+    recovery:
+      source: origin
+      {{- with .targetTime }}
+      recoveryTarget:
+        targetTime: {{ . | quote }}
+      {{- end }}
+  externalClusters:
+    - name: origin
+      plugin:
+        name: {{ include "llmoxie.backup.plugin" $ }}
+        parameters:
+          barmanObjectName: {{ include "llmoxie.fullname" $ }}-backup
+          serverName: {{ include "llmoxie.backup.sourceServerName" $ | quote }}
+  {{- end }}
+  {{- end }}
 {{- end }}

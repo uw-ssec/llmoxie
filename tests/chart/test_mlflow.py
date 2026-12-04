@@ -9,6 +9,7 @@ import pytest
 
 from .helm import (
     AZURE_STORAGE,
+    BACKUP_S3,
     EXTERNAL_PG,
     PRODUCTION,
     S3_STORAGE,
@@ -250,6 +251,25 @@ def test_mlflow_does_not_change_the_migration_job_name():
 # --- Stopping MLflow, as a restore of its database needs ------------------------------
 
 
+def mlflow_restore(replicas: int) -> dict:
+    """A restore of MLflow's database requested, with MLflow at `replicas`."""
+    return merge(
+        BACKUP_S3,
+        {
+            "mlflow": {"replicas": replicas},
+            "backup": {
+                "pgDump": {
+                    "restore": {
+                        "enabled": True,
+                        "database": "mlflow",
+                        "dumpKey": "mlflow_db/2026-12-01T02-00-00Z.dump",
+                    }
+                }
+            },
+        },
+    )
+
+
 def test_zero_replicas_stops_mlflow_and_changes_nothing_else():
     running = render(base=PRODUCTION)
     stopped = render({"mlflow": {"replicas": 0}}, base=PRODUCTION)
@@ -268,3 +288,20 @@ def test_zero_replicas_stops_mlflow_and_changes_nothing_else():
 def test_mlflow_is_one_replica_or_stopped(replicas):
     # MLflow stays a single replica in this stage.
     assert "replicas" in render_error({"mlflow": {"replicas": replicas}})
+
+
+def test_restoring_mlflows_database_while_it_runs_is_refused():
+    err = render_error(mlflow_restore(replicas=1))
+    assert "backup.pgDump.restore.database" in err and "mlflow.replicas" in err
+
+
+def test_a_restore_of_mlflows_database_with_mlflow_stopped_leaves_litellm_alone():
+    plain = render(BACKUP_S3)
+    docs = render(mlflow_restore(replicas=0))
+    assert any(
+        d["kind"] == "Job"
+        and d["metadata"]["name"].startswith("llmoxie-pgdump-restore-")
+        for d in docs
+    )
+    assert migrations_job_name(docs) == migrations_job_name(plain)
+    assert find(docs, "Deployment", "litellm") == find(plain, "Deployment", "litellm")
