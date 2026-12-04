@@ -78,6 +78,8 @@ def test_each_login_reaches_only_its_own_database(kube: Kube, values: dict) -> N
     if pg["mode"] == "external" and pg["external"]["sharedLogin"]:
         pytest.skip("every service uses the admin login")
     job = setup_job(kube)
+    # `helm --wait` returns before the Job has made the logins.
+    kube.wait_job(job["metadata"]["name"])
     databases = {s: pg["databases"][s] for s in services(values)}
     env = {
         v["name"]: v for v in job["spec"]["template"]["spec"]["containers"][0]["env"]
