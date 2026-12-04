@@ -1,6 +1,8 @@
 """pg_dump drill: lose the cluster, restore litellm_db from its dump into a
 rebuilt one, and LiteLLM serves the old key and the model stored in the
-database, after a migration Job that the restore's second upgrade created.
+database, after a migration Job that the restore's second upgrade created. A
+table the rebuilt database holds and the dump does not, with a foreign key to
+one of LiteLLM's, is gone after the restore.
 
 WARNING: deletes and rebuilds the k3d cluster `llmoxie` (see conftest.py).
 """
@@ -26,11 +28,20 @@ from .conftest import (
     chat_until_ok,
     describe,
     fresh_server_name,
+    psql_as_litellm,
     rebuild,
     reconnect,
     save_keys,
     seed,
     wait_for_no_litellm_pods,
+)
+
+# A table the dump does not hold, with a foreign key to one of LiteLLM's: what
+# a newer schema, or anything written after the dump, leaves in the database.
+NEWER = "LiteLLM_DrillNewer"
+NEWER_SQL = (
+    f'CREATE TABLE "{NEWER}" (id int PRIMARY KEY, token text'
+    ' REFERENCES "LiteLLM_VerificationToken" (token))'
 )
 
 MIGRATIONS = (
@@ -90,6 +101,13 @@ def test_pg_dump_restore_brings_litellm_back(
         f"the fresh database should not know the key yet: {describe(response, key)}"
     )
 
+    # The rebuilt database is migrated and serving; give it a table the dump
+    # does not hold, which the restore must remove with everything else.
+    psql_as_litellm(kube, NEWER_SQL)
+    assert psql_as_litellm(kube, f"SELECT to_regclass('public.\"{NEWER}\"')") == (
+        f'"{NEWER}"'
+    )
+
     # Stop LiteLLM before restoring the database under it.
     helm_upgrade(litellm_replicas=0)
     wait_for_no_litellm_pods(kube)
@@ -106,6 +124,9 @@ def test_pg_dump_restore_brings_litellm_back(
     assert len(jobs) == 1, f"expected one restore Job, got {len(jobs)}"
     job = jobs[0]["metadata"]["name"]
     kube.wait_job(job, timeout=900)
+    # The database now holds what the dump holds and nothing else.
+    gone = psql_as_litellm(kube, f"SELECT to_regclass('public.\"{NEWER}\"') IS NULL")
+    assert gone == "t", f"{NEWER}, which the dump does not hold, survived the restore"
     # A person, a cleanup policy or a GitOps self-heal deletes the finished Job
     # while the restore is still requested: the Job that comes back must find
     # the dump already restored and leave the database alone.

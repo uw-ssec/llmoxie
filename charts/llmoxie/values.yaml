@@ -211,8 +211,13 @@ backup:
     enabled: null
     schedule: "0 2 * * *"
     keepLastN: 7
-    # A Job that restores one dump into one database (pg_restore --clean),
-    # rendered only while enabled; a new dumpKey or database starts a new Job.
+    # A Job that restores one dump into one database, rendered only while
+    # enabled; a new dumpKey or database starts a new Job. In one transaction it
+    # empties the database (every schema, table, view, type and function but
+    # what PostgreSQL and extensions own; the database, its grants and logins
+    # stay), loads the dump and records it: the database then holds the dump
+    # and nothing else, and a failed restore leaves it as it was. A dump that
+    # holds large objects is refused.
     # LiteLLM's database takes two upgrades. First enable the restore with
     # litellm.replicas: 0 (the chart refuses it under running replicas; an
     # upgrade to 0 beforehand lets their connections close first); that

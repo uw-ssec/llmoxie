@@ -1,8 +1,10 @@
 {{- /*
 A restore on request: with backup.pgDump.restore.enabled, one Job runs
 restore_postgres.py, which downloads <destination>/<dumpKey> into its /tmp
-workspace and runs pg_restore --clean --if-exists into the database of
-backup.pgDump.restore.database, logged in as that service. Its name carries a
+workspace and, logged in as that service, replaces the database of
+backup.pgDump.restore.database with the dump in one transaction: it removes
+everything the dump could hold, loads it and records the restore, so a failure
+part-way leaves the database as it was. Its name carries a
 hash of the database and the dump key only (and of force, while it is on), so
 a later upgrade with the same request runs nothing new, and a new request runs
 a new Job. The script records each restore in the database and skips a dump

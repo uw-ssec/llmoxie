@@ -97,7 +97,7 @@ and a recovered Cluster never archives into the archive it recovers from.
 {{- if not (has $restore.database $services) }}
 {{- fail (printf "backup.pgDump.restore.database is %q, which is not a database of this release; use one of: %s" (toString $restore.database) (join ", " $services)) }}
 {{- end }}
-{{- /* pg_restore --clean under serving replicas, with no migration Job to follow it. */}}
+{{- /* A restore under serving replicas, with no migration Job to follow it. */}}
 {{- if and (include "llmoxie.backup.restoringLitellm" .) (gt (int .Values.litellm.replicas) 0) }}
 {{- fail (printf "backup.pgDump.restore.database is litellm and litellm.replicas is %v: stop LiteLLM while its database is restored. Set litellm.replicas=0 with the restore; then, once the restore Job has run, turn backup.pgDump.restore.enabled off and set litellm.replicas back in a second upgrade, which migrates the restored database before LiteLLM starts on it" .Values.litellm.replicas) }}
 {{- end }}

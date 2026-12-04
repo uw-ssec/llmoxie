@@ -268,6 +268,50 @@ def fresh_server_name(backup_store: Store, values: dict, fullname: str) -> str:
     return f"{base}{n}"
 
 
+def psql_as_litellm(kube: Kube, sql: str) -> str:
+    """Run `sql` in LiteLLM's database as LiteLLM's login, in a pod made from
+    the setup Job's (the backup image, with its psql); its unaligned output.
+    The login reaches the pod only by reference to its Secret."""
+    selector = (
+        f"app.kubernetes.io/instance={RELEASE},"
+        "app.kubernetes.io/component=postgres-setup"
+    )
+    (job,) = kube.json("get", "jobs", "-l", selector)["items"]
+    pod = json.loads(json.dumps(job["spec"]["template"]))
+    pod["metadata"] = {"labels": {"app.kubernetes.io/name": "drill-psql"}}
+    container = pod["spec"]["containers"][0]
+    env = {var["name"]: var for var in container["env"]}
+    container["env"] = [
+        *(
+            env[name]
+            for name in ("PGHOST", "PGPORT", "PGSSLMODE", "PGSSLROOTCERT", "HOME")
+            if name in env
+        ),
+        {"name": "PGUSER", "valueFrom": env["LOGIN_LITELLM_USERNAME"]["valueFrom"]},
+        {"name": "PGPASSWORD", "valueFrom": env["LOGIN_LITELLM_PASSWORD"]["valueFrom"]},
+        {"name": "PGDATABASE", "value": env["DB_LITELLM_NAME"]["value"]},
+        {"name": "SQL", "value": sql},
+    ]
+    container["command"] = [
+        "bash",
+        "-c",
+        'psql -X -q -At -v ON_ERROR_STOP=1 -c "$SQL"',
+    ]
+    name = f"drill-psql-{uuid.uuid4().hex[:6]}"
+    manifest = {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"name": name},
+        "spec": {"backoffLimit": 0, "ttlSecondsAfterFinished": 600, "template": pod},
+    }
+    kube.run("apply", "-f", "-", input=json.dumps(manifest))
+    try:
+        kube.wait_job(name, timeout=300)
+        return kube.run("logs", f"job/{name}").strip()
+    finally:
+        kube.run("delete", "job", name, "--wait=false", check=False)
+
+
 def wait_for_no_litellm_pods(kube: Kube, timeout: int = 300) -> None:
     selector = (
         f"app.kubernetes.io/instance={RELEASE},app.kubernetes.io/component=litellm"

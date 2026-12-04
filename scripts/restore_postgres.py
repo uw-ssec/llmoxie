@@ -20,19 +20,26 @@ recorded there prints so and exits 0 without touching the database, so a
 re-run of a finished Job (deleted by a person, a cleanup policy or a GitOps
 controller) does not wipe what was written since. A dump
 taken after an earlier restore carries that record with it; this restore's
-row is added after pg_restore, so it is the newest. A row written before the
-record held a destination never matches, so that restore runs; recording it
-adds the column to an older table, whether it was there already or came back
-with the dump.
+row is added after the dump is loaded, so it is the newest. A row written
+before the record held a destination never matches, so that restore runs;
+recording it adds the column to an older table that came back with the dump.
 
-The dump is downloaded in full to a temporary file (under TMPDIR, else /tmp)
-before pg_restore starts, so a failed download never leaves a half-cleaned
-database. pg_restore is the one whose major version equals the server's, and
-runs with --clean --if-exists --no-owner --no-privileges into the database
-DATABASE_URL names.
+The dump is downloaded in full to a temporary file (under TMPDIR, else /tmp),
+and its table of contents read, before the database is touched. A dump that
+holds large objects is refused there: pg_restore writes them in transactions
+of their own. The pg_restore whose major version equals the server's then
+writes the dump as SQL (--no-owner --no-privileges), and one psql session,
+logged in as DATABASE_URL's login, runs in one transaction: it removes every
+schema, table, sequence, view, type and function in the database apart from
+PostgreSQL's own and what an extension owns (public itself stays, emptied, as
+does a schema an extension is in), loads the dump, records the restore and
+commits. So the database then holds what the dump holds and nothing else, and
+a restore that fails part-way, or whose pod is killed, leaves it as it was.
+The database, its owner and grants, and the logins are not touched.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -44,8 +51,76 @@ import fsspec
 import backup_postgres
 
 RECORD = "llmoxie.restores"
-_RECORD_SQL = """\
+# Run by psql first in the load's session: everything a dump could hold goes,
+# in the transaction the load commits. Each statement is written before any
+# runs, so CASCADE dropping an object first only makes a later IF EXISTS skip.
+# Serial sequences go with their tables, so sequences come last.
+_CLEAR_SQL = r"""
 BEGIN;
+SET LOCAL search_path = '';
+SET LOCAL client_min_messages = warning;
+DO $clear$
+DECLARE
+    statements text[];
+    statement text;
+BEGIN
+    WITH own AS (
+        -- Every schema but PostgreSQL's own.
+        SELECT n.oid, n.nspname FROM pg_catalog.pg_namespace n
+        WHERE n.nspname NOT LIKE 'pg\_%' AND n.nspname <> 'information_schema'
+    ), kept AS (
+        -- public, emptied but kept, and any schema an extension is in.
+        SELECT o.oid, o.nspname FROM own o
+        WHERE o.nspname = 'public'
+            OR EXISTS (SELECT FROM pg_catalog.pg_extension e WHERE e.extnamespace = o.oid)
+    ), member AS (
+        -- What an extension owns ('e'), and what goes with another object it
+        -- is part of ('i': a range type's constructors, an identity sequence;
+        -- a partitioned table's 'i' on its own key columns does not count).
+        SELECT d.classid, d.objid FROM pg_catalog.pg_depend d
+        WHERE d.deptype IN ('e', 'i')
+            AND (d.refclassid, d.refobjid) <> (d.classid, d.objid)
+    ), drops (rank, sql) AS (
+        SELECT 1, format('DROP SCHEMA %I CASCADE', o.nspname)
+        FROM own o WHERE o.oid NOT IN (SELECT oid FROM kept)
+        UNION ALL
+        SELECT CASE c.relkind WHEN 'S' THEN 3 ELSE 2 END,
+            format('DROP %s IF EXISTS %I.%I CASCADE',
+                CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW'
+                    WHEN 'S' THEN 'SEQUENCE' WHEN 'f' THEN 'FOREIGN TABLE' ELSE 'TABLE' END,
+                k.nspname, c.relname)
+        FROM pg_catalog.pg_class c JOIN kept k ON k.oid = c.relnamespace
+        WHERE c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+            AND (c.tableoid, c.oid) NOT IN (SELECT classid, objid FROM member)
+        UNION ALL
+        SELECT 4, format('DROP %s IF EXISTS %s CASCADE',
+                CASE p.prokind WHEN 'a' THEN 'AGGREGATE' WHEN 'p' THEN 'PROCEDURE'
+                    ELSE 'FUNCTION' END,
+                p.oid::pg_catalog.regprocedure)
+        FROM pg_catalog.pg_proc p JOIN kept k ON k.oid = p.pronamespace
+        WHERE (p.tableoid, p.oid) NOT IN (SELECT classid, objid FROM member)
+        UNION ALL
+        SELECT 5, format('DROP %s IF EXISTS %I.%I CASCADE',
+                CASE t.typtype WHEN 'd' THEN 'DOMAIN' ELSE 'TYPE' END, k.nspname, t.typname)
+        FROM pg_catalog.pg_type t JOIN kept k ON k.oid = t.typnamespace
+        WHERE (t.typtype IN ('e', 'r', 'd')
+                OR (t.typtype = 'c' AND EXISTS (SELECT FROM pg_catalog.pg_class c
+                    WHERE c.oid = t.typrelid AND c.relkind = 'c')))
+            AND (t.tableoid, t.oid) NOT IN (SELECT classid, objid FROM member)
+    )
+    SELECT array_agg(sql ORDER BY rank) INTO statements FROM drops;
+    FOREACH statement IN ARRAY coalesce(statements, '{}') LOOP
+        EXECUTE statement;
+    END LOOP;
+END
+$clear$;
+"""
+
+# Run by psql last, only once the whole dump has reached it. The values are
+# read from the environment here, after the dump's SQL, which cannot use them.
+_RECORD_SQL = """\
+\\getenv destination LLMOXIE_RESTORE_DESTINATION
+\\getenv dump_key LLMOXIE_RESTORE_DUMP_KEY
 CREATE SCHEMA IF NOT EXISTS llmoxie;
 CREATE TABLE IF NOT EXISTS llmoxie.restores (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -144,6 +219,79 @@ def last_restore(db_url: str, major: int) -> tuple[str, str, str] | None:
     return destination, dump_key, restored_at
 
 
+def _refuse_large_objects(pg_restore: str, dump: str) -> None:
+    """Read the dump's table of contents, which also checks it is a dump, and
+    refuse one that holds large objects: pg_restore writes those between a
+    BEGIN and a COMMIT of their own, which would commit the load part-way."""
+    result = subprocess.run(
+        [pg_restore, "--list", dump], capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"pg_restore exited {result.returncode} reading the dump's contents;"
+            f" the database was not touched:\n{result.stderr}"
+        )
+    if re.search(r"^\d+; \d+ \d+ (BLOB|LARGE OBJECT)", result.stdout, re.MULTILINE):
+        raise RuntimeError(
+            "the dump holds large objects, which this restore does not load;"
+            " the database was not touched"
+        )
+
+
+def load(
+    db_url: str, major: int, pg_restore: str, dump: str, location: str, dump_key: str
+) -> None:
+    """Replace the database with the dump and record the restore, all in one
+    transaction of one psql session (see the module's docstring).
+
+    pg_restore's SQL streams through this process into psql, and the record
+    and COMMIT follow only once pg_restore has exited 0. A pg_restore that
+    fails part-way leaves psql at the end of its input inside the transaction,
+    which the server rolls back when psql disconnects.
+    """
+    env = {
+        **backup_postgres._pg_env(db_url),
+        "LLMOXIE_RESTORE_DESTINATION": location,
+        "LLMOXIE_RESTORE_DUMP_KEY": dump_key,
+    }
+    psql = subprocess.Popen(
+        [
+            backup_postgres.pg_bin("psql", major),
+            "--no-psqlrc",
+            "--no-password",
+            "--quiet",
+            "--set=ON_ERROR_STOP=1",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        env=env,
+    )
+    script = subprocess.Popen(
+        [pg_restore, "--no-owner", "--no-privileges", "--file=-", dump],
+        stdout=subprocess.PIPE,
+    )
+    try:
+        psql.stdin.write(_CLEAR_SQL.encode())
+        shutil.copyfileobj(script.stdout, psql.stdin)
+        if script.wait() == 0:
+            psql.stdin.write(b"\n" + _RECORD_SQL.encode())
+        psql.stdin.close()
+    except BrokenPipeError:
+        pass  # psql stopped on an error, which it has printed
+    finally:
+        script.kill()
+        script.stdout.close()
+    script_exit, psql_exit = script.wait(), psql.wait()
+    if psql_exit != 0:
+        raise RuntimeError(
+            f"psql exited {psql_exit} loading the dump; the database is as it was"
+        )
+    if script_exit != 0:
+        raise RuntimeError(
+            f"pg_restore exited {script_exit}; the database is as it was"
+        )
+
+
 def restore() -> None:
     db_url = _require("DATABASE_URL")
     destination = _require("BACKUP_DESTINATION").rstrip("/") + "/"
@@ -187,22 +335,10 @@ def restore() -> None:
         with fsspec.open(source, "rb", **storage_opts) as src, open(local, "wb") as dst:
             shutil.copyfileobj(src, dst)
 
+        _refuse_large_objects(pg_restore, local)
+
         print(f"Restoring into '{db_name}' (PostgreSQL {major})")
-        result = subprocess.run(
-            [
-                pg_restore,
-                "--clean",
-                "--if-exists",
-                "--no-owner",
-                "--no-privileges",
-                f"--dbname={db_name}",
-                local,
-            ],
-            env=backup_postgres._pg_env(db_url),
-        )
-    if result.returncode != 0:
-        raise RuntimeError(f"pg_restore exited {result.returncode}")
-    _psql(db_url, major, _RECORD_SQL, destination=location, dump_key=dump_key)
+        load(db_url, major, pg_restore, local, location, dump_key)
     print(f"Restore complete; recorded {dump_key} in {RECORD}.")
 
 
