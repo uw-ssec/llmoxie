@@ -214,11 +214,15 @@ backup:
     keepLastN: 7
     # A Job that restores one dump into one database, rendered only while
     # enabled; a new dumpKey or database starts a new Job. In one transaction it
-    # empties the database (every schema, table, view, type and function but
-    # what PostgreSQL and extensions own; the database, its grants and logins
-    # stay), loads the dump and records it: the database then holds the dump
-    # and nothing else, and a failed restore leaves it as it was. A dump that
-    # holds large objects is refused. Scheduled dumps of that database pause
+    # clears the database (every schema but PostgreSQL's own, public and one an
+    # extension is in, and in the last two every table, view, sequence, type
+    # and function but what extensions own; the database, its grants and
+    # logins stay), loads the dump and records it, and a failed restore leaves
+    # it as it was. Another kind of object in public or an extension's schema
+    # (a collation, a text search configuration, an operator on a built-in
+    # function) is left alone: it stays, and a dump that also holds it fails
+    # before changing anything, so such a database is restored by hand. A dump
+    # that holds large objects is refused. Scheduled dumps of that database pause
     # while the restore is enabled.
     # The old data stays until the commit, so the server needs room for about
     # the database's size again plus the WAL of the whole load; on bundled
