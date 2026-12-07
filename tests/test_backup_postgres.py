@@ -366,6 +366,7 @@ class FakeDatabase:
         self.psql_exit = psql_exit
         self.toc = toc
         self.kept_schemas: list[str] = []  # schemas other than public with an extension
+        self.extensions: list[str] = []  # the database's extensions, quoted as needed
         self.use_lists: list[str] = []  # each --use-list pg_restore was given
         # The login's other sessions on the database at each look; 0 after.
         self.other_sessions: list[int] = []
@@ -384,6 +385,8 @@ class FakeDatabase:
         out = ""
         if "to_regclass" in sql:
             out = "t" if self.restores is not None else "f"
+        elif "quote_ident(e.extname)" in sql:
+            out = "\n".join(self.extensions)
         elif "pg_extension" in sql:
             out = "\n".join(self.kept_schemas)
         elif "pg_stat_activity" in sql:
@@ -684,6 +687,54 @@ def test_a_schema_the_clearing_keeps_is_not_created_again(database):
 def test_every_entry_is_restored_when_no_kept_schema_is_in_the_dump(database):
     database.toc = EXTENSION_TOC
     database.kept_schemas = ["other_extensions"]
+    restore_mod.restore()
+    ((argv, _),) = database.pg_restores
+    assert not database.use_lists
+    assert not any(arg.startswith("--use-list") for arg in argv)
+
+
+COMMENTED_TOC = (
+    ";\n; Archive created at 2026-12-03 02:00:00 UTC\n"
+    "2; 3079 16387 EXTENSION - pgcrypto \n"
+    "3481; 0 0 COMMENT - EXTENSION pgcrypto \n"
+    "3; 3079 16388 EXTENSION - uuid-ossp \n"
+    '3482; 0 0 COMMENT - EXTENSION "uuid-ossp" \n'
+    "8; 2615 16424 SCHEMA - pgcrypto litellm\n"
+    "3483; 0 0 COMMENT - SCHEMA pgcrypto litellm\n"
+    "218; 1259 16425 TABLE public items litellm\n"
+    "3484; 0 0 COMMENT public TABLE items litellm\n"
+)
+
+
+def test_the_comment_of_an_extension_already_there_is_left_out(database):
+    # An extension the clearing keeps is an administrator's: commenting on it
+    # again fails ("must be owner of extension") and rolls the load back.
+    database.toc = COMMENTED_TOC
+    database.extensions = ["plpgsql", "pgcrypto"]
+    restore_mod.restore()
+    (listed,) = database.use_lists
+    # Only that comment goes: the extension's own entry, the other extension's
+    # comment, and the comments on a schema of the same name and a table stay.
+    assert listed == COMMENTED_TOC.replace(
+        "3481; 0 0 COMMENT - EXTENSION pgcrypto \n", ""
+    )
+    assert database.restores == [DUMP_KEY]
+
+
+def test_the_comment_of_an_extension_needing_quotes_is_left_out(database):
+    # The server quotes the name as pg_dump writes it in the comment's entry.
+    database.toc = COMMENTED_TOC
+    database.extensions = ['"uuid-ossp"']
+    restore_mod.restore()
+    (listed,) = database.use_lists
+    assert listed == COMMENTED_TOC.replace(
+        '3482; 0 0 COMMENT - EXTENSION "uuid-ossp" \n', ""
+    )
+
+
+def test_the_comment_of_an_extension_the_load_creates_is_kept(database):
+    database.toc = COMMENTED_TOC
+    database.extensions = ["plpgsql", "citext"]
     restore_mod.restore()
     ((argv, _),) = database.pg_restores
     assert not database.use_lists
