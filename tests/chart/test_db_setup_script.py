@@ -182,6 +182,20 @@ def test_running_twice_does_the_same(stub_psql):
     assert stub_psql.calls == calls
 
 
+@pytest.mark.parametrize("create_logins", ["true", "false"])
+def test_connect_is_granted_and_revoked_as_the_owner(create_logins, stub_psql):
+    # An admin that does not inherit the owner's privileges (NOINHERIT, or
+    # createrole_self_grant = 'set') gets only a warning and changes nothing,
+    # leaving the database open to PUBLIC.
+    r = run_setup(CREATE_LOGINS=create_logins)
+    assert r.returncode == 0, r.stderr
+    sql = next(c for c in stub_psql.calls if "REVOKE CONNECT" in c)
+    as_owner = sql[sql.index('SET ROLE :"role";') : sql.index("RESET ROLE;")]
+    assert 'GRANT CONNECT ON DATABASE :"db" TO SESSION_USER;' in as_owner
+    assert 'REVOKE CONNECT ON DATABASE :"db" FROM PUBLIC;' in as_owner
+    assert sql.index("CREATE DATABASE") < sql.index('SET ROLE :"role";')
+
+
 # --- A database that already exists -----------------------------------------------
 
 

@@ -265,12 +265,13 @@ def test_setup_job_name_changes_with_its_spec():
     assert find(render(), "Job", "postgres-setup")["metadata"]["name"] == name
 
 
-# The setup Job's names before a point-in-time recovery reached it (05ad320).
+# The setup Job's names before a point-in-time recovery reached it (05ad320),
+# with the script that changes CONNECT grants as the owner (69b4283).
 # An existing release whose name moves gets a new Job on its next upgrade.
 SETUP_NAME_AT_05AD320 = {
-    "local": "llmoxie-postgres-setup-74e22e96",
-    "production": "llmoxie-postgres-setup-1e839d0a",
-    "external-postgres": "llmoxie-postgres-setup-4ace63fc",
+    "local": "llmoxie-postgres-setup-b959778e",
+    "production": "llmoxie-postgres-setup-db7d7d09",
+    "external-postgres": "llmoxie-postgres-setup-922d0398",
 }
 
 # The migration Job's names under recovery at 05ad320, which this must not move.
