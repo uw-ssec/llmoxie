@@ -516,6 +516,41 @@ def test_a_dump_of_the_database_it_restores_into_passes_the_check(
     assert db.restores == [dump_key.lstrip("/")]
 
 
+ENCODED_DB_URL = f"postgresql://admin:{PASSWORD}@db.example.org:5432/my%20db"
+
+
+def test_a_dump_of_a_percent_encoded_name_is_found_where_the_backup_wrote_it(
+    monkeypatch, fake_fs, restore_env, popen
+):
+    # The backup writes under the URL's path as it is, still encoded.
+    monkeypatch.setenv("DATABASE_URL", ENCODED_DB_URL)
+    monkeypatch.setattr(mod, "server_major", lambda url: 17)
+    monkeypatch.setattr(mod, "ensure_destination", lambda *a: None)
+    mod.backup()
+    (key,) = fake_fs.files
+    dump_key = key.removeprefix("backups/llmoxie/")
+    assert dump_key.startswith("my%20db/")
+    # The restore accepts that key, and connects to the decoded name.
+    monkeypatch.setenv("RESTORE_DUMP_KEY", dump_key)
+    db = use(monkeypatch, FakeDatabase())
+    restore_mod.restore()
+    assert db.restores == [dump_key]
+    ((_, env, _),) = db.loads
+    assert env["PGDATABASE"] == "my db"
+
+
+def test_a_decoded_name_is_not_the_prefix_of_a_percent_encoded_one(
+    monkeypatch, fake_fs, restore_env
+):
+    monkeypatch.setenv("DATABASE_URL", ENCODED_DB_URL)
+    monkeypatch.setenv("RESTORE_DUMP_KEY", "my db/2026-12-03T02-00-00Z.dump")
+    db = use(monkeypatch, FakeDatabase())
+    with pytest.raises(ValueError) as refused:
+        restore_mod.restore()
+    assert "'my%20db/'" in str(refused.value)
+    assert not fake_fs.opened and not db.psql and not db.loads
+
+
 def test_a_failed_pg_restore_fails_the_run(monkeypatch, fake_fs, restore_env):
     fake_fs.files["backups/llmoxie/litellm_db/2026-12-03T02-00-00Z.dump"] = b"PGDMP x"
     monkeypatch.setattr(mod, "server_major", lambda url: 17)

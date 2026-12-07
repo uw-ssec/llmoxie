@@ -361,10 +361,12 @@ def restore() -> None:
     dump_key = dump_key.lstrip("/")
     # A restore replaces the whole database, so a dump of another one would
     # empty the service. Dumps live under <database>/; to restore one into a
-    # database of another name, copy it under that name first.
-    if dump_key.split("/", 1)[0] != db_name or "/" not in dump_key:
+    # database of another name, copy it under that name first. The prefix is
+    # the one backup_postgres.py writes: the URL's name as written, undecoded.
+    prefix = backup_postgres._parse_db_name(db_url)
+    if dump_key.split("/", 1)[0] != prefix or "/" not in dump_key:
         raise ValueError(
-            f"the dump {dump_key} is not under '{db_name}/', so it is not a dump"
+            f"the dump {dump_key} is not under '{prefix}/', so it is not a dump"
             f" of '{db_name}', the database it would replace; nothing was touched"
         )
     storage_opts = backup_postgres._storage_options(destination)
