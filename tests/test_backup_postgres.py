@@ -365,6 +365,8 @@ class FakeDatabase:
         self.pg_restore_exit = pg_restore_exit
         self.psql_exit = psql_exit
         self.toc = toc
+        self.kept_schemas: list[str] = []  # schemas other than public with an extension
+        self.use_lists: list[str] = []  # each --use-list pg_restore was given
         self.pg_restores: list[tuple[list[str], bytes]] = []
         self.loads: list[tuple[list[str], dict, str]] = []
         self.psql: list[tuple[list[str], dict, str]] = []
@@ -380,6 +382,8 @@ class FakeDatabase:
         out = ""
         if "to_regclass" in sql:
             out = "t" if self.restores is not None else "f"
+        elif "pg_extension" in sql:
+            out = "\n".join(self.kept_schemas)
         elif "SELECT" in sql and self.restores:
             if self.older_table and "to_jsonb" not in sql:
                 return subprocess.CompletedProcess(argv, 3, stdout="", stderr="ERROR")
@@ -392,6 +396,9 @@ class FakeDatabase:
         if argv[0].endswith("pg_restore"):
             dump = Path(argv[-1]).read_bytes()
             self.pg_restores.append((argv, dump))
+            for arg in argv:
+                if arg.startswith("--use-list="):
+                    self.use_lists.append(Path(arg.split("=", 1)[1]).read_text())
             return FakeProcess(argv, self.pg_restore_exit, b"-- the dump, as SQL\n")
         assert argv[0].endswith("psql"), argv
         return FakeProcess(argv, self.psql_exit, on_wait=lambda p: self._load(p, kw))
@@ -611,6 +618,35 @@ def test_a_dump_with_large_objects_is_refused_before_the_database_is_touched(
     with pytest.raises(RuntimeError, match="large objects"):
         restore_mod.restore()
     assert not database.loads and not database.pg_restores
+
+
+EXTENSION_TOC = (
+    ";\n; Archive created at 2026-12-03 02:00:00 UTC\n"
+    "8; 2615 16424 SCHEMA - app litellm\n"
+    "7; 2615 16386 SCHEMA - extensions litellm\n"
+    "2; 3079 16387 EXTENSION - pgcrypto \n"
+    "218; 1259 16425 TABLE app items litellm\n"
+)
+
+
+def test_a_schema_the_clearing_keeps_is_not_created_again(database):
+    # The clearing keeps a schema an extension is in, so the dump's CREATE
+    # SCHEMA for it would fail and roll the whole load back.
+    database.toc = EXTENSION_TOC
+    database.kept_schemas = ["extensions"]
+    restore_mod.restore()
+    (listed,) = database.use_lists
+    assert listed == EXTENSION_TOC.replace("7; 2615 16386 SCHEMA - extensions litellm\n", "")
+    assert database.restores == [DUMP_KEY]
+
+
+def test_every_entry_is_restored_when_no_kept_schema_is_in_the_dump(database):
+    database.toc = EXTENSION_TOC
+    database.kept_schemas = ["other_extensions"]
+    restore_mod.restore()
+    ((argv, _),) = database.pg_restores
+    assert not database.use_lists
+    assert not any(arg.startswith("--use-list") for arg in argv)
 
 
 def test_the_record_reaches_psql_through_the_environment(database):

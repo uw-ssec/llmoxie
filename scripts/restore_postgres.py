@@ -33,7 +33,8 @@ writes the dump as SQL (--no-owner --no-privileges), and one psql session,
 logged in as DATABASE_URL's login, runs in one transaction: it removes every
 schema, table, sequence, view, type and function in the database apart from
 PostgreSQL's own and what an extension owns (public itself stays, emptied, as
-does a schema an extension is in), loads the dump, records the restore and
+does a schema an extension is in, whose creation the load leaves out of the
+dump), loads the dump, records the restore and
 commits. So the database then holds what the dump holds and nothing else, and
 a restore that fails part-way, or whose pod is killed, leaves it as it was.
 The session first asks the server to notice a lost client within two
@@ -229,10 +230,11 @@ def last_restore(db_url: str, major: int) -> tuple[str, str, str] | None:
     return destination, dump_key, restored_at
 
 
-def _refuse_large_objects(pg_restore: str, dump: str) -> None:
+def _refuse_large_objects(pg_restore: str, dump: str) -> str:
     """Read the dump's table of contents, which also checks it is a dump, and
     refuse one that holds large objects: pg_restore writes those between a
-    BEGIN and a COMMIT of their own, which would commit the load part-way."""
+    BEGIN and a COMMIT of their own, which would commit the load part-way.
+    Returns the table of contents."""
     result = subprocess.run(
         [pg_restore, "--list", dump], capture_output=True, text=True
     )
@@ -246,10 +248,46 @@ def _refuse_large_objects(pg_restore: str, dump: str) -> None:
             "the dump holds large objects, which this restore does not load;"
             " the database was not touched"
         )
+    return result.stdout
+
+
+# The schemas apart from public that the clearing keeps: those an extension is in.
+_KEPT_SCHEMAS_SQL = """\
+SELECT n.nspname FROM pg_catalog.pg_namespace n
+WHERE n.nspname <> 'public'
+    AND EXISTS (SELECT FROM pg_catalog.pg_extension e WHERE e.extnamespace = n.oid);
+"""
+
+
+def _list_without_kept_schemas(
+    db_url: str, major: int, toc: str, workdir: str
+) -> str | None:
+    """A pg_restore --use-list file that leaves out the dump's CREATE SCHEMA of
+    each schema the clearing keeps, which would fail as already there; None
+    when the dump creates none of them. Should the kept schemas change before
+    the load, it fails on them and rolls back."""
+    kept = _psql(db_url, major, _KEPT_SCHEMAS_SQL).splitlines()
+    pattern = re.compile(
+        r"^\d+; \d+ \d+ SCHEMA - (?:%s) \S*$" % "|".join(map(re.escape, kept))
+    )
+    lines = toc.splitlines(keepends=True)
+    listed = [line for line in lines if not (kept and pattern.match(line.rstrip("\n")))]
+    if len(listed) == len(lines):
+        return None
+    path = os.path.join(workdir, "restore.list")
+    with open(path, "w") as f:
+        f.writelines(listed)
+    return path
 
 
 def load(
-    db_url: str, major: int, pg_restore: str, dump: str, location: str, dump_key: str
+    db_url: str,
+    major: int,
+    pg_restore: str,
+    dump: str,
+    location: str,
+    dump_key: str,
+    use_list: str | None = None,
 ) -> None:
     """Replace the database with the dump and record the restore, all in one
     transaction of one psql session (see the module's docstring).
@@ -276,8 +314,9 @@ def load(
         stdout=subprocess.DEVNULL,
         env=env,
     )
+    selected = [f"--use-list={use_list}"] if use_list else []
     script = subprocess.Popen(
-        [pg_restore, "--no-owner", "--no-privileges", "--file=-", dump],
+        [pg_restore, "--no-owner", "--no-privileges", *selected, "--file=-", dump],
         stdout=subprocess.PIPE,
     )
     try:
@@ -353,10 +392,11 @@ def restore() -> None:
         with fsspec.open(source, "rb", **storage_opts) as src, open(local, "wb") as dst:
             shutil.copyfileobj(src, dst)
 
-        _refuse_large_objects(pg_restore, local)
+        toc = _refuse_large_objects(pg_restore, local)
+        use_list = _list_without_kept_schemas(db_url, major, toc, workdir)
 
         print(f"Restoring into '{db_name}' (PostgreSQL {major})")
-        load(db_url, major, pg_restore, local, location, dump_key)
+        load(db_url, major, pg_restore, local, location, dump_key, use_list)
     print(f"Restore complete; recorded {dump_key} in {RECORD}.")
 
 
