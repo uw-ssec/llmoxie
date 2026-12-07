@@ -37,9 +37,13 @@ logged in as DATABASE_URL's login, runs in one transaction: it removes every
 schema, table, sequence, view, type and function in the database apart from
 PostgreSQL's own and what an extension owns (public itself stays, emptied, as
 does a schema an extension is in, whose creation the load leaves out of the
-dump), loads the dump, records the restore and
+dump; the extensions stay too, an administrator's as well, and the load leaves
+out the dump's comment on each, which only the extension's owner may set),
+loads the dump, records the restore and
 commits. So the database then holds what the dump holds and nothing else, and
 a restore that fails part-way, or whose pod is killed, leaves it as it was.
+An extension the dump has and the database lacks, the load creates, and a
+login that is not a superuser can create only a trusted one.
 The session first asks the server to notice a lost client within two
 minutes, so a pod lost with its node does not keep the locks for hours.
 The database, its owner and grants, and the logins are not touched.
@@ -295,21 +299,32 @@ SELECT n.nspname FROM pg_catalog.pg_namespace n
 WHERE n.nspname <> 'public'
     AND EXISTS (SELECT FROM pg_catalog.pg_extension e WHERE e.extnamespace = n.oid);
 """
+# The extensions already in the database, which the clearing keeps, named as
+# pg_dump names them in a comment's entry (quoted where needed).
+_KEPT_EXTENSIONS_SQL = """\
+SELECT quote_ident(e.extname) FROM pg_catalog.pg_extension e;
+"""
 
 
-def _list_without_kept_schemas(
+def _list_without_kept_objects(
     db_url: str, major: int, toc: str, workdir: str
 ) -> str | None:
     """A pg_restore --use-list file that leaves out the dump's CREATE SCHEMA of
-    each schema the clearing keeps, which would fail as already there; None
-    when the dump creates none of them. Should the kept schemas change before
-    the load, it fails on them and rolls back."""
+    each schema the clearing keeps, which would fail as already there, and its
+    COMMENT ON EXTENSION of each extension already in the database, which fails
+    unless the login owns the extension; None when the dump has none of them.
+    Should the kept objects change before the load, it fails on them and rolls
+    back."""
     kept = _psql(db_url, major, _KEPT_SCHEMAS_SQL).splitlines()
-    pattern = re.compile(
-        r"^\d+; \d+ \d+ SCHEMA - (?:%s) \S*$" % "|".join(map(re.escape, kept))
-    )
+    extensions = _psql(db_url, major, _KEPT_EXTENSIONS_SQL).splitlines()
+    entries = [f"SCHEMA - {re.escape(name)}" for name in kept] + [
+        f"COMMENT - EXTENSION {re.escape(name)}" for name in extensions
+    ]
+    pattern = re.compile(r"^\d+; \d+ \d+ (?:%s) \S*$" % "|".join(entries))
     lines = toc.splitlines(keepends=True)
-    listed = [line for line in lines if not (kept and pattern.match(line.rstrip("\n")))]
+    listed = [
+        line for line in lines if not (entries and pattern.match(line.rstrip("\n")))
+    ]
     if len(listed) == len(lines):
         return None
     path = os.path.join(workdir, "restore.list")
@@ -434,7 +449,7 @@ def restore() -> None:
 
         toc = _refuse_large_objects(pg_restore, local)
         wait_for_other_sessions(db_url, major, db_name)
-        use_list = _list_without_kept_schemas(db_url, major, toc, workdir)
+        use_list = _list_without_kept_objects(db_url, major, toc, workdir)
 
         print(f"Restoring into '{db_name}' (PostgreSQL {major})")
         load(db_url, major, pg_restore, local, location, dump_key, use_list)
