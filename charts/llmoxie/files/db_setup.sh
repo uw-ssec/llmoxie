@@ -162,11 +162,15 @@ WHERE NOT pg_has_role(current_user, :'role', 'SET') \\gexec"
         role="$PGUSER"
         verifier=""
     fi
+    # The ACL is changed as its owner: an admin that does not inherit the
+    # owner's privileges would get only a warning and change nothing.
     sql+="
 SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'role')
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db') \\gexec
-GRANT CONNECT ON DATABASE :\"db\" TO CURRENT_USER;
-REVOKE CONNECT ON DATABASE :\"db\" FROM PUBLIC;"
+SET ROLE :\"role\";
+GRANT CONNECT ON DATABASE :\"db\" TO SESSION_USER;
+REVOKE CONNECT ON DATABASE :\"db\" FROM PUBLIC;
+RESET ROLE;"
     LOGIN_VERIFIER="$verifier" psql -X -q -v ON_ERROR_STOP=1 \
         -v role="$role" -v db="$db" <<<"$sql" ||
         fail "could not set up database ${db} for ${service}"

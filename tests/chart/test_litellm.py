@@ -128,6 +128,18 @@ def test_redis_router_settings():
     assert cfg["router_settings"]["redis_host"] == "os.environ/REDIS_HOST"
 
 
+def test_redis_coordinates_replicas_even_when_down_at_start():
+    # Without the block, a replica that cannot ping Redis as it starts keeps
+    # budgets and rate limits in its own memory until it restarts.
+    for values in ({}, EXTERNAL_REDIS):
+        assert config(render(values))["general_settings"]["coordination_redis"] == {
+            "host": "os.environ/REDIS_HOST",
+            "port": "os.environ/REDIS_PORT",
+            "password": "os.environ/REDIS_PASSWORD",
+        }
+    assert "coordination_redis" not in config(render(NO_REDIS))["general_settings"]
+
+
 def test_no_key_or_password_in_the_config():
     docs = render()
     text = find(docs, "ConfigMap", "litellm-config")["data"]["config.yaml"]
