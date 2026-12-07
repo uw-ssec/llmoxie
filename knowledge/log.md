@@ -1,3 +1,7 @@
+## 2026-12-07
+* **Update**: Updated concept `facts/managed-redis-rollout-and-limits.md`.
+* **Update**: Updated concept `facts/helm-chart-operating-caveats.md`.
+
 ## 2026-12-04
 * **Update**: Updated concept `decisions/helm-chart-litellm-migrations-job.md`.
 * **Update**: Updated concept `facts/helm-chart-operating-caveats.md`.
