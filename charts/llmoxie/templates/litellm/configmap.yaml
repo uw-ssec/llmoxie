@@ -41,6 +41,12 @@ Deployment mounts this file beside the loggers the image carries in
   "redis_host" "os.environ/REDIS_HOST"
   "redis_port" "os.environ/REDIS_PORT"
   "redis_password" "os.environ/REDIS_PASSWORD") -}}
+{{- /* Named, not inferred from REDIS_*: the inferred one is dropped for good
+when Redis does not answer as the replica starts. */ -}}
+{{- $_ := set $general "coordination_redis" (dict
+  "host" "os.environ/REDIS_HOST"
+  "port" "os.environ/REDIS_PORT"
+  "password" "os.environ/REDIS_PASSWORD") -}}
 {{- end -}}
 {{- toYaml $config -}}
 {{- end }}
