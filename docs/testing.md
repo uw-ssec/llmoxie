@@ -37,6 +37,7 @@ touches the console or the stack, also run [the console's tests](#the-console)
 tests/
 ├── data/              # llmoxie.data: the request-log reader and session grouping
 ├── infrastructure/    # Pulumi programs, config, deploy helpers and CLI commands
+├── test_backup_postgres.py
 ├── test_platform_scope.py
 ├── test_release_version.py
 └── test_version.py
@@ -49,6 +50,9 @@ tests/
   Pulumi programs run against Pulumi's mocks, and `conftest.py` stands in for
   the Pulumi CLI lookup, so these tests need neither the Pulumi CLI nor an Azure
   account.
+- `test_backup_postgres.py` tests the backup image's `backup_postgres.py` and
+  `restore_postgres.py` with `fsspec` stubbed, so it needs neither a database
+  nor a store.
 - `test_platform_scope.py` fails if the REST API, Streamlit UI or RAG code that
   moved to `uw-ssec/llmoxie-rag` comes back.
 - `test_release_version.py` tests the CalVer versioning in

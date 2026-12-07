@@ -8,6 +8,7 @@ on:
       - "docker/**"
       - "services/console/**"
       - "scripts/backup_postgres.py"
+      - "scripts/restore_postgres.py"
       - ".github/workflows/build-services.yml"
   release:
     types: [published]

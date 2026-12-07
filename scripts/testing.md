@@ -15,7 +15,10 @@ without the `llmaven/` prefix used below.
 ### PostgreSQL client tools, version 16 or newer
 
 The stack runs PostgreSQL 16, and `pg_dump` refuses to dump a server with a
-newer major version than its own, so the client must be version 16 or newer.
+newer major version than its own, so the client must be version 16 or newer. The
+script also runs `psql`, to read the server's version. Where Debian's
+`/usr/lib/postgresql/` exists, it runs the client of exactly the server's major
+version from there, so install `postgresql-client-16`.
 
 **macOS:**
 
@@ -135,7 +138,7 @@ pixi run -e backup python scripts/backup_postgres.py --config llmoxie-backup-con
 Expected output:
 
 ```
-Backing up 'litellm_db' → az://pg-backups/llmaven/litellm_db/2026-05-08T02-00-00Z.dump
+Backing up 'litellm_db' (PostgreSQL 16, pg_dump) → az://pg-backups/llmaven/litellm_db/2026-05-08T02-00-00Z.dump
 Upload complete.
 Done. Retained 1 backup(s) under az://pg-backups/llmaven/litellm_db/
 ```
