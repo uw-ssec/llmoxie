@@ -367,6 +367,8 @@ class FakeDatabase:
         self.toc = toc
         self.kept_schemas: list[str] = []  # schemas other than public with an extension
         self.use_lists: list[str] = []  # each --use-list pg_restore was given
+        # The login's other sessions on the database at each look; 0 after.
+        self.other_sessions: list[int] = []
         self.pg_restores: list[tuple[list[str], bytes]] = []
         self.loads: list[tuple[list[str], dict, str]] = []
         self.psql: list[tuple[list[str], dict, str]] = []
@@ -384,6 +386,8 @@ class FakeDatabase:
             out = "t" if self.restores is not None else "f"
         elif "pg_extension" in sql:
             out = "\n".join(self.kept_schemas)
+        elif "pg_stat_activity" in sql:
+            out = str(self.other_sessions.pop(0) if self.other_sessions else 0)
         elif "SELECT" in sql and self.restores:
             if self.older_table and "to_jsonb" not in sql:
                 return subprocess.CompletedProcess(argv, 3, stdout="", stderr="ERROR")
@@ -682,6 +686,73 @@ def test_every_entry_is_restored_when_no_kept_schema_is_in_the_dump(database):
     ((argv, _),) = database.pg_restores
     assert not database.use_lists
     assert not any(arg.startswith("--use-list") for arg in argv)
+
+
+# --- Waiting for the service's sessions to close ------------------------------------
+
+
+@pytest.fixture
+def clock(monkeypatch, database) -> list[float]:
+    """A fake clock that only sleeps move; each sleep checks nothing is loaded."""
+    slept: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        assert not database.loads, "slept after the load began"
+        slept.append(seconds)
+
+    monkeypatch.setattr(
+        restore_mod,
+        "time",
+        types.SimpleNamespace(monotonic=lambda: sum(slept), sleep=sleep),
+    )
+    return slept
+
+
+def session_looks(database) -> int:
+    return sum("pg_stat_activity" in sql for _, _, sql in database.psql)
+
+
+def test_with_no_other_session_the_restore_looks_once_and_goes_on(
+    database, clock, capsys
+):
+    restore_mod.restore()
+    assert session_looks(database) == 1
+    assert not clock
+    assert "Waiting" not in capsys.readouterr().out
+    assert database.restores == [DUMP_KEY]
+
+
+def test_the_restore_waits_for_the_logins_other_sessions_to_close(
+    database, clock, capsys
+):
+    # The service's pods are still stopping: their sessions close one by one.
+    database.other_sessions = [2, 1, 0]
+    restore_mod.restore()
+    assert session_looks(database) == 3 and len(clock) == 2
+    out = capsys.readouterr()
+    assert "2 other session(s)" in out.out
+    assert "WARNING" not in out.err
+    assert database.restores == [DUMP_KEY]
+    # The look counts this login's sessions on this database, apart from its own.
+    sql = next(sql for _, _, sql in database.psql if "pg_stat_activity" in sql)
+    for term in ("datname = current_database()", "session_user", "pg_backend_pid()"):
+        assert term in sql
+
+
+def test_sessions_that_stay_past_the_wait_are_warned_of_and_the_restore_goes_on(
+    database, clock, capsys
+):
+    # A connection pooler or a pg_dump under the same login must not make a
+    # restore impossible.
+    database.other_sessions = [1] * 1000
+    restore_mod.restore()
+    # Longer than a pod's termination grace period (60 s), and bounded.
+    assert 60 < sum(clock) <= restore_mod.SESSION_WAIT_SECONDS + max(clock)
+    out = capsys.readouterr()
+    assert "WARNING" in out.err and "1 other session(s)" in out.err
+    assert database.restores == [DUMP_KEY]
+    for text in (out.out, out.err):
+        assert PASSWORD not in text and "://" not in text.replace("s3://", "")
 
 
 def test_the_record_reaches_psql_through_the_environment(database):
