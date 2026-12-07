@@ -232,15 +232,18 @@ backup:
     # an extension its service's login does not own cannot be restored this
     # way (the restore fails before changing anything).
     # LiteLLM's database takes two upgrades. First enable the restore with
-    # litellm.replicas: 0 (the chart refuses it under running replicas; an
-    # upgrade to 0 beforehand lets their connections close first); that
-    # upgrade also removes LiteLLM's migration Job. Once the restore Job has
-    # run, set enabled false and litellm.replicas back: that upgrade creates
-    # the migration Job again, which brings a dump older than the image up to
-    # its schema, and the replicas start only after it. Until that second
-    # upgrade LiteLLM stays stopped and nothing migrates.
+    # litellm.replicas: 0 (the chart refuses it under running replicas); that
+    # upgrade also removes LiteLLM's migration Job. For certainty, scale
+    # LiteLLM to 0 and wait for its pods to be gone before that upgrade: the
+    # restore Job waits up to 90 s for the service's other sessions on the
+    # database to close, then goes on with a warning if some remain. Once the
+    # restore Job has run, set enabled false and litellm.replicas back: that
+    # upgrade creates the migration Job again, which brings a dump older than
+    # the image up to its schema, and the replicas start only after it. Until
+    # that second upgrade LiteLLM stays stopped and nothing migrates.
     # MLflow's database likewise needs mlflow.replicas: 0 with the restore
-    # (refused under a running MLflow), then enabled false and mlflow.replicas
+    # (refused under a running MLflow; scale it to 0 and wait for its pods to
+    # be gone first, as above), then enabled false and mlflow.replicas
     # back to 1 once its Job has run. Another database's restore leaves
     # LiteLLM and its migration Job alone. Each restore is recorded in the
     # database (llmoxie.restores), and a dump that was the last one restored

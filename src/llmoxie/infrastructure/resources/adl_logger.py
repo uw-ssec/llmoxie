@@ -204,7 +204,13 @@ class AdlLogger(CustomLogger):
             region = self._s3.meta.region_name or ""
             if region and region != "us-east-1" and not self._endpoint:
                 kwargs["CreateBucketConfiguration"] = {"LocationConstraint": region}
-            self._s3.create_bucket(**kwargs)
+            try:
+                self._s3.create_bucket(**kwargs)
+            except ClientError as e:
+                # Another request created it first; someone else's still raises.
+                if e.response["Error"]["Code"] != "BucketAlreadyOwnedByYou":
+                    raise
+                return
             logger.info("Bucket '%s' created", self._bucket)
 
     def _put_s3(self, key: str, body: bytes) -> None:
