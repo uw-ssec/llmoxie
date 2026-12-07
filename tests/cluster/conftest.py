@@ -224,6 +224,8 @@ def _require_kubeconfig() -> None:
     # A KUBECONFIG naming no file makes kubectl fall back to localhost:8080,
     # which may be anything.
     paths = [p for p in os.environ.get("KUBECONFIG", "").split(os.pathsep) if p]
+    # With none, kubectl would use ~/.kube/config: a cluster nobody named.
+    assert paths, "KUBECONFIG names no path; set KUBECONFIG to the cluster's kubeconfig"
     missing = [p for p in paths if not Path(p).is_file()]
     assert not missing, f"KUBECONFIG names no file at {missing}; is the cluster up?"
 
