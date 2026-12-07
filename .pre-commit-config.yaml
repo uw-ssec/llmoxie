@@ -44,6 +44,7 @@ repos:
     rev: "v2.4.3"
     hooks:
       - id: codespell
+        args: [--ignore-words-list=aks] # AKS, Azure Kubernetes Service
         exclude: (\.ipynb$|pixi\.lock|tests/data/fixtures/.*\.jsonl$)
 
   - repo: local
