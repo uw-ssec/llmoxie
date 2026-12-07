@@ -261,7 +261,14 @@ arm64 | aarch64)
         litellm_digest="${litellm_image#*@}"
         litellm_image="${litellm_image%@*}"
     fi
-    image_sets+=(--set "litellm.image.repository=${litellm_image%:*},litellm.image.tag=${litellm_image##*:},litellm.image.digest=${litellm_digest}")
+    # The tag is in the last path component only (a registry may have a port).
+    # With none, `latest`, as docker reads it; the chart's image helper needs a
+    # tag, and with a digest the runtime pulls by the digest alone.
+    litellm_repository="$litellm_image" litellm_tag=latest
+    if [[ "${litellm_image##*/}" == *:* ]]; then
+        litellm_repository="${litellm_image%:*}" litellm_tag="${litellm_image##*:}"
+    fi
+    image_sets+=(--set "litellm.image.repository=${litellm_repository},litellm.image.tag=${litellm_tag},litellm.image.digest=${litellm_digest}")
     ;;
 *)
     build_image litellm . docker/dockerfiles/litellm.dockerfile \
