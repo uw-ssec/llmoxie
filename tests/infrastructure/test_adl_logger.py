@@ -204,6 +204,9 @@ class FakeS3:
     def __init__(self, bucket_exists=True):
         self.bucket_exists = bucket_exists
         self.down = False
+        # Set to make another creator win: "BucketAlreadyOwnedByYou" (another
+        # request of ours) or "BucketAlreadyExists" (someone else's bucket).
+        self.created_first_by: str | None = None
         self.objects: dict[str, bytes] = {}
         self.calls: list[tuple[str, dict]] = []
 
@@ -223,6 +226,8 @@ class FakeS3:
     def create_bucket(self, **kwargs):
         self._call("create_bucket", kwargs)
         self.bucket_exists = True
+        if self.created_first_by:
+            raise ClientError(self.created_first_by, "CreateBucket")
 
     def put_object(self, **kwargs):
         self._call("put_object", kwargs)
@@ -509,6 +514,40 @@ def test_s3_creates_the_bucket_only_when_missing(monkeypatch, exists, created):
     assert store.count("create_bucket") == created
     assert all(
         kw == {"Bucket": BUCKET} for name, kw in store.calls if name != "put_object"
+    )
+
+
+def _store_whose_bucket_another_creator_makes(monkeypatch, code):
+    """The bucket is missing when a request is logged, and another creator
+    makes it between this request's check and its create_bucket."""
+    store = FakeS3(bucket_exists=False)
+    store.down = True  # so loading makes no bucket
+    module = load_s3(monkeypatch, store)
+    store.down = False
+    store.created_first_by = code
+    return module
+
+
+def test_s3_a_bucket_another_request_just_created_still_gets_the_log(monkeypatch):
+    # Two requests that find the bucket missing both create it; outside
+    # us-east-1, AWS answers the later one BucketAlreadyOwnedByYou.
+    module = _store_whose_bucket_another_creator_makes(
+        monkeypatch, "BucketAlreadyOwnedByYou"
+    )
+    _log_request(module)
+    assert list(module.uploaded) == ["logs/2026/11/18/chatcmpl-1.json"]
+
+
+def test_s3_a_bucket_someone_else_owns_is_not_written_to(monkeypatch, log_lines):
+    module = _store_whose_bucket_another_creator_makes(
+        monkeypatch, "BucketAlreadyExists"
+    )
+    _log_request(module)
+    assert module.uploaded == {}
+    assert module.s3.count("put_object") == 1  # only the first, refused
+    assert any(
+        "Failed to write to S3" in line and "BucketAlreadyExists" in line
+        for line in log_lines
     )
 
 

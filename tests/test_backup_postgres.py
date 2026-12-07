@@ -365,6 +365,10 @@ class FakeDatabase:
         self.pg_restore_exit = pg_restore_exit
         self.psql_exit = psql_exit
         self.toc = toc
+        self.kept_schemas: list[str] = []  # schemas other than public with an extension
+        self.use_lists: list[str] = []  # each --use-list pg_restore was given
+        # The login's other sessions on the database at each look; 0 after.
+        self.other_sessions: list[int] = []
         self.pg_restores: list[tuple[list[str], bytes]] = []
         self.loads: list[tuple[list[str], dict, str]] = []
         self.psql: list[tuple[list[str], dict, str]] = []
@@ -380,6 +384,10 @@ class FakeDatabase:
         out = ""
         if "to_regclass" in sql:
             out = "t" if self.restores is not None else "f"
+        elif "pg_extension" in sql:
+            out = "\n".join(self.kept_schemas)
+        elif "pg_stat_activity" in sql:
+            out = str(self.other_sessions.pop(0) if self.other_sessions else 0)
         elif "SELECT" in sql and self.restores:
             if self.older_table and "to_jsonb" not in sql:
                 return subprocess.CompletedProcess(argv, 3, stdout="", stderr="ERROR")
@@ -392,6 +400,9 @@ class FakeDatabase:
         if argv[0].endswith("pg_restore"):
             dump = Path(argv[-1]).read_bytes()
             self.pg_restores.append((argv, dump))
+            for arg in argv:
+                if arg.startswith("--use-list="):
+                    self.use_lists.append(Path(arg.split("=", 1)[1]).read_text())
             return FakeProcess(argv, self.pg_restore_exit, b"-- the dump, as SQL\n")
         assert argv[0].endswith("psql"), argv
         return FakeProcess(argv, self.psql_exit, on_wait=lambda p: self._load(p, kw))
@@ -509,6 +520,41 @@ def test_a_dump_of_the_database_it_restores_into_passes_the_check(
     assert db.restores == [dump_key.lstrip("/")]
 
 
+ENCODED_DB_URL = f"postgresql://admin:{PASSWORD}@db.example.org:5432/my%20db"
+
+
+def test_a_dump_of_a_percent_encoded_name_is_found_where_the_backup_wrote_it(
+    monkeypatch, fake_fs, restore_env, popen
+):
+    # The backup writes under the URL's path as it is, still encoded.
+    monkeypatch.setenv("DATABASE_URL", ENCODED_DB_URL)
+    monkeypatch.setattr(mod, "server_major", lambda url: 17)
+    monkeypatch.setattr(mod, "ensure_destination", lambda *a: None)
+    mod.backup()
+    (key,) = fake_fs.files
+    dump_key = key.removeprefix("backups/llmoxie/")
+    assert dump_key.startswith("my%20db/")
+    # The restore accepts that key, and connects to the decoded name.
+    monkeypatch.setenv("RESTORE_DUMP_KEY", dump_key)
+    db = use(monkeypatch, FakeDatabase())
+    restore_mod.restore()
+    assert db.restores == [dump_key]
+    ((_, env, _),) = db.loads
+    assert env["PGDATABASE"] == "my db"
+
+
+def test_a_decoded_name_is_not_the_prefix_of_a_percent_encoded_one(
+    monkeypatch, fake_fs, restore_env
+):
+    monkeypatch.setenv("DATABASE_URL", ENCODED_DB_URL)
+    monkeypatch.setenv("RESTORE_DUMP_KEY", "my db/2026-12-03T02-00-00Z.dump")
+    db = use(monkeypatch, FakeDatabase())
+    with pytest.raises(ValueError) as refused:
+        restore_mod.restore()
+    assert "'my%20db/'" in str(refused.value)
+    assert not fake_fs.opened and not db.psql and not db.loads
+
+
 def test_a_failed_pg_restore_fails_the_run(monkeypatch, fake_fs, restore_env):
     fake_fs.files["backups/llmoxie/litellm_db/2026-12-03T02-00-00Z.dump"] = b"PGDMP x"
     monkeypatch.setattr(mod, "server_major", lambda url: 17)
@@ -611,6 +657,104 @@ def test_a_dump_with_large_objects_is_refused_before_the_database_is_touched(
     with pytest.raises(RuntimeError, match="large objects"):
         restore_mod.restore()
     assert not database.loads and not database.pg_restores
+
+
+EXTENSION_TOC = (
+    ";\n; Archive created at 2026-12-03 02:00:00 UTC\n"
+    "8; 2615 16424 SCHEMA - app litellm\n"
+    "7; 2615 16386 SCHEMA - extensions litellm\n"
+    "2; 3079 16387 EXTENSION - pgcrypto \n"
+    "218; 1259 16425 TABLE app items litellm\n"
+)
+
+
+def test_a_schema_the_clearing_keeps_is_not_created_again(database):
+    # The clearing keeps a schema an extension is in, so the dump's CREATE
+    # SCHEMA for it would fail and roll the whole load back.
+    database.toc = EXTENSION_TOC
+    database.kept_schemas = ["extensions"]
+    restore_mod.restore()
+    (listed,) = database.use_lists
+    assert listed == EXTENSION_TOC.replace(
+        "7; 2615 16386 SCHEMA - extensions litellm\n", ""
+    )
+    assert database.restores == [DUMP_KEY]
+
+
+def test_every_entry_is_restored_when_no_kept_schema_is_in_the_dump(database):
+    database.toc = EXTENSION_TOC
+    database.kept_schemas = ["other_extensions"]
+    restore_mod.restore()
+    ((argv, _),) = database.pg_restores
+    assert not database.use_lists
+    assert not any(arg.startswith("--use-list") for arg in argv)
+
+
+# --- Waiting for the service's sessions to close ------------------------------------
+
+
+@pytest.fixture
+def clock(monkeypatch, database) -> list[float]:
+    """A fake clock that only sleeps move; each sleep checks nothing is loaded."""
+    slept: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        assert not database.loads, "slept after the load began"
+        slept.append(seconds)
+
+    monkeypatch.setattr(
+        restore_mod,
+        "time",
+        types.SimpleNamespace(monotonic=lambda: sum(slept), sleep=sleep),
+    )
+    return slept
+
+
+def session_looks(database) -> int:
+    return sum("pg_stat_activity" in sql for _, _, sql in database.psql)
+
+
+def test_with_no_other_session_the_restore_looks_once_and_goes_on(
+    database, clock, capsys
+):
+    restore_mod.restore()
+    assert session_looks(database) == 1
+    assert not clock
+    assert "Waiting" not in capsys.readouterr().out
+    assert database.restores == [DUMP_KEY]
+
+
+def test_the_restore_waits_for_the_logins_other_sessions_to_close(
+    database, clock, capsys
+):
+    # The service's pods are still stopping: their sessions close one by one.
+    database.other_sessions = [2, 1, 0]
+    restore_mod.restore()
+    assert session_looks(database) == 3 and len(clock) == 2
+    out = capsys.readouterr()
+    assert "2 other session(s)" in out.out
+    assert "WARNING" not in out.err
+    assert database.restores == [DUMP_KEY]
+    # The look counts this login's sessions on this database, apart from its own.
+    sql = next(sql for _, _, sql in database.psql if "pg_stat_activity" in sql)
+    for term in ("datname = current_database()", "session_user", "pg_backend_pid()"):
+        assert term in sql
+
+
+def test_sessions_that_stay_past_the_wait_are_warned_of_and_the_restore_goes_on(
+    database, clock, capsys
+):
+    # A connection pooler or a pg_dump under the same login must not make a
+    # restore impossible.
+    database.other_sessions = [1] * 1000
+    restore_mod.restore()
+    # Longer than a pod's termination grace period (60 s), and bounded.
+    assert 60 < sum(clock) <= restore_mod.SESSION_WAIT_SECONDS + max(clock)
+    out = capsys.readouterr()
+    assert "WARNING" in out.err and "1 other session(s)" in out.err
+    assert database.restores == [DUMP_KEY]
+    for text in (out.out, out.err):
+        assert PASSWORD not in text and "://" not in text.replace("s3://", "")
 
 
 def test_the_record_reaches_psql_through_the_environment(database):
