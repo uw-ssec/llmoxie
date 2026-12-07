@@ -675,7 +675,9 @@ def test_a_schema_the_clearing_keeps_is_not_created_again(database):
     database.kept_schemas = ["extensions"]
     restore_mod.restore()
     (listed,) = database.use_lists
-    assert listed == EXTENSION_TOC.replace("7; 2615 16386 SCHEMA - extensions litellm\n", "")
+    assert listed == EXTENSION_TOC.replace(
+        "7; 2615 16386 SCHEMA - extensions litellm\n", ""
+    )
     assert database.restores == [DUMP_KEY]
 
 
