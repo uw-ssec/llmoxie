@@ -228,9 +228,11 @@ backup:
     # locks on the database (a dump in flight, a psql, monitoring). Discard a
     # dump of that database that was already running when the restore started,
     # and let the next scheduled one run. A dump newer than the image's
-    # migrations is not supported. On a site's own server, a database holding
-    # an extension its service's login does not own cannot be restored this
-    # way (the restore fails before changing anything).
+    # migrations is not supported. An extension the database already has
+    # stays as it is, an administrator's too. On a site's own server, a dump
+    # holding an extension the database lacks needs one its service's login
+    # may create (a trusted one), or the restore fails before changing
+    # anything.
     # LiteLLM's database takes two upgrades. First enable the restore with
     # litellm.replicas: 0 (the chart refuses it under running replicas); that
     # upgrade also removes LiteLLM's migration Job. For certainty, scale
