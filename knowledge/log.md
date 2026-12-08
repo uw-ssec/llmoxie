@@ -1,6 +1,48 @@
+## 2026-12-07
+* **Update**: Updated concept `facts/managed-redis-rollout-and-limits.md`.
+* **Update**: Updated concept `facts/helm-chart-operating-caveats.md`.
+
 ## 2026-12-04
+* **Update**: Updated concept `decisions/helm-chart-litellm-migrations-job.md`.
+* **Update**: Updated concept `facts/helm-chart-operating-caveats.md`.
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `facts/litellm-restore-drill-results.md` (The pg_dump drill follows the restore steps recorded here).
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-barman-cloud-plugin.md` (The continuous-backup caveats are recorded there).
+* **Update**: Linked `facts/helm-chart-operating-caveats.md` to `decisions/helm-chart-litellm-migrations-job.md` (The migration Job's own caveats are recorded there).
+* **Update**: Linked `decisions/helm-chart-barman-cloud-plugin.md` to `facts/litellm-restore-drill-results.md` (The point-in-time drill restores from the plugin's archive).
+* **Update**: Linked `decisions/helm-chart-barman-cloud-plugin.md` to `requirements/backups-outside-the-cluster.md` (The plugin archives to the off-cluster destination this requirement sets).
+* **Update**: Linked `decisions/helm-chart-litellm-migrations-job.md` to `decisions/litellm-image-digest-pin-and-one-way-upgrade.md` (The Job runs the one-way Prisma migrations, and its name follows the pinned image digest).
+* **Update**: Linked `decisions/helm-chart-litellm-migrations-job.md` to `decisions/helm-chart-design-2026-12-03.md` (Built in stage 1 of the chart this design describes).
+* **Creation**: Documented concept `facts/helm-chart-operating-caveats.md` (Operating the Helm chart: restoring a pg_dump, rotating a database login, and what is fixed at install).
+* **Creation**: Documented concept `decisions/helm-chart-barman-cloud-plugin.md` (The Helm chart backs up bundled PostgreSQL through CloudNativePG's Barman Cloud plugin).
+* **Creation**: Documented concept `decisions/helm-chart-litellm-migrations-job.md` (The Helm chart runs LiteLLM's migrations in a plain Job named by a hash of its pod, never in a Helm hook).
+* **Update**: Updated concept `facts/litellm-restore-drill-results.md`.
+* **Update**: Updated concept `facts/k3d-local-stack-traps.md`.
 * **Update**: Updated concept `architecture/backup-storage-isolated-stack.md`.
 * **Update**: Updated concept `architecture/litellm-config-and-logger-mounted-as-secrets.md`.
+* **Update**: Updated concept `decisions/litellm-keys-in-site-secret-store.md`.
+* **Update**: Updated concept `decisions/helm-chart-design-2026-12-03.md`.
+* **Update**: Updated concept `requirements/backups-outside-the-cluster.md`.
+* **Update**: Updated concept `decisions/rustfs-bundled-object-store.md`.
+* **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `facts/k3d-local-stack-traps.md` (The local k3d stack replaces docker-compose under decision 8).
+* **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `facts/litellm-restore-drill-results.md` (The November drill proved the pg_dump restore that decision 9 widens to all five databases).
+* **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `requirements/backups-outside-the-cluster.md` (Carries the backup location rule forward; decision 9 sets what a restore brings back).
+* **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `decisions/litellm-keys-in-site-secret-store.md` (Carries the November key custody decision forward, with the no-salt-key exception for the AKS install).
+* **Update**: Linked `decisions/helm-chart-design-2026-12-03.md` to `decisions/rustfs-bundled-object-store.md` (Carries the November RustFS decision forward and adds Azure Blob as a second protocol (decision 7)).
+* **Creation**: Documented concept `decisions/helm-chart-design-2026-12-03.md` (The maintainer's ten decisions for the llmoxie Helm chart, 2026-12-03).
+* **Update**: Linked `facts/k3d-local-stack-traps.md` to `requirements/backups-outside-the-cluster.md` (The second local cluster exists because backups must live outside the main one).
+* **Update**: Linked `facts/litellm-restore-drill-results.md` to `requirements/backups-outside-the-cluster.md` (The restore reads the dump from the off-cluster backup destination).
+* **Update**: Linked `facts/litellm-restore-drill-results.md` to `requirements/litellm-master-and-salt-key.md` (The drill shows what the master key being the encryption key means for a restore).
+* **Update**: Linked `requirements/backups-outside-the-cluster.md` to `decisions/rustfs-bundled-object-store.md` (The bundled RustFS holds application data only; backups use a separate store).
+* **Update**: Linked `requirements/backups-outside-the-cluster.md` to `architecture/backup-storage-isolated-stack.md` (The same rule on Azure, where backup storage is a separate Pulumi stack).
+* **Update**: Linked `decisions/litellm-keys-in-site-secret-store.md` to `requirements/backups-outside-the-cluster.md` (Keys are kept apart from the backup destination).
+* **Update**: Linked `decisions/litellm-keys-in-site-secret-store.md` to `requirements/litellm-master-and-salt-key.md` (New installs start with a salt key; the existing-database hazard still applies to the Azure move).
+* **Update**: Linked `decisions/litellm-keys-in-site-secret-store.md` to `facts/litellm-restore-drill-results.md` (The drill verified that a restore needs only the old salt key).
+* **Update**: Linked `decisions/rustfs-bundled-object-store.md` to `decisions/minio-replaced-by-azurite.md` (Both pick the object store behind MLflow artifacts; Azurite remains for the Azure and docker-compose path).
+* **Creation**: Documented concept `facts/k3d-local-stack-traps.md` (Three traps in the local k3d stack: first-boot failure, image garbage collection, and slow cross-cluster DNS).
+* **Creation**: Documented concept `facts/litellm-restore-drill-results.md` (A litellm_db restore brings back virtual keys under any keys, but stored models need the old salt key).
+* **Creation**: Documented concept `requirements/backups-outside-the-cluster.md` (Database backups live outside the cluster they protect).
+* **Creation**: Documented concept `decisions/litellm-keys-in-site-secret-store.md` (The chart takes the LiteLLM master and salt keys from the site's secret store and generates them only on request).
+* **Creation**: Documented concept `decisions/rustfs-bundled-object-store.md` (RustFS is the Helm chart's bundled object store, and S3 is the storage protocol).
 * **Update**: Updated concept `requirements/traefik-sidecar-allowlist-and-client-ip.md`.
 * **Update**: Updated concept `bugs/litellm-redirects-to-internal-host-behind-edge.md`.
 * **Update**: Updated concept `decisions/knowledge-hub-on-azure.md`.
