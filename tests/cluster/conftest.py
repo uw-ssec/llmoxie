@@ -364,6 +364,23 @@ def litellm_url(kube: Kube, litellm: str, fullname: str) -> Iterator[str]:
 
 
 @pytest.fixture(scope="session")
+def mlflow(kube: Kube, values: dict, fullname: str) -> str:
+    """The MLflow Deployment, as `deployment/<name>`, once its rollout is done."""
+    if not values["mlflow"]["enabled"]:
+        pytest.skip("mlflow.enabled is false in this release")
+    workload = f"deployment/{fullname}-mlflow"
+    # Helm's --wait can return before the Deployment is ready.
+    kube.run("rollout", "status", workload, "--timeout=600s")
+    return workload
+
+
+@pytest.fixture(scope="session")
+def mlflow_url(kube: Kube, mlflow: str, fullname: str) -> Iterator[str]:
+    with kube.port_forward(f"{fullname}-mlflow", 8080) as url:
+        yield url
+
+
+@pytest.fixture(scope="session")
 def master_key(kube: Kube, values: dict, fullname: str) -> str:
     keys = values["litellm"]["keys"]["existingSecret"] or f"{fullname}-litellm-keys"
     return kube.secret(keys, "master-key")

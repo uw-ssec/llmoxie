@@ -18,6 +18,10 @@ Deployment mounts this file beside the loggers the image carries in
 {{- $settings := dict
   "callbacks" (list "adl_logger.proxy_handler_instance" "spend_logger.proxy_handler_instance")
   "request_timeout" $litellm.requestTimeout -}}
+{{- if .Values.mlflow.enabled -}}
+{{- $_ := set $settings "success_callback" (list "mlflow") -}}
+{{- $_ := set $settings "failure_callback" (list "mlflow") -}}
+{{- end -}}
 {{- $redis := .Values.redis -}}
 {{- /* A clustered Redis needs the rate limiter's keys in one hash slot. */ -}}
 {{- if and (eq (toString $redis.mode) "external") $redis.external.hashTagGrouping -}}

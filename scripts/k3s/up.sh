@@ -277,6 +277,8 @@ arm64 | aarch64)
     image_sets+=(--set "litellm.image.repository=$(cluster_repository litellm),litellm.image.tag=${built_tag}")
     ;;
 esac
+build_image mlflow docker docker/dockerfiles/mlflow.dockerfile
+image_sets+=(--set "mlflow.image.repository=$(cluster_repository mlflow),mlflow.image.tag=${built_tag}")
 build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py
 image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${built_tag}")
 

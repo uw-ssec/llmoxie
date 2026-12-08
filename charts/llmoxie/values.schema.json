@@ -170,6 +170,36 @@
         }
       }
     },
+    "mlflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "experimentName": {
+          "type": "string"
+        },
+        "extraAllowedHosts": {
+          "type": "object",
+          "description": "Site-extended: <id> to a host pattern",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "resources": {
+          "$ref": "#/$defs/resources"
+        }
+      }
+    },
     "postgres": {
       "type": "object",
       "additionalProperties": false,

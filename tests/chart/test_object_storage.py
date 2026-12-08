@@ -3,16 +3,22 @@ Azure storage account, and the helpers every consumer uses to reach it."""
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import pytest
+import yaml
 
 from .helm import (
     AZURE_STORAGE,
+    CHART,
     LOCAL,
     PRODUCTION,
     S3_STORAGE,
     env_of,
     find,
     merge,
+    pod_specs,
     render,
     render_error,
 )
@@ -20,6 +26,36 @@ from .helm import (
 RUSTFS_DIGEST = (
     "sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c"
 )
+STORE_URL = "http://llmoxie-object-storage:9000"
+
+# A template that renders the storage helpers into a ConfigMap, so a test can
+# read what a later consumer's container would get.
+PROBE = """\
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: probe
+data:
+  protocol: {{ include "llmoxie.objectStorage.protocol" . | quote }}
+  env: {{ include "llmoxie.objectStorage.env" . | quote }}
+  ensureInit: {{ include "llmoxie.objectStorage.ensureInit" (list $ .Values.objectStorage.buckets.mlflow .Values.mlflow.image) | quote }}
+"""
+
+
+@pytest.fixture
+def probe(tmp_path: Path):
+    """Render the helpers: (protocol, env by name, the ensureInit container)."""
+    chart = tmp_path / "llmoxie"
+    shutil.copytree(CHART, chart)
+    (chart / "templates" / "zz-probe.yaml").write_text(PROBE)
+
+    def run(values: dict | None = None, **kw) -> tuple[str, dict, dict]:
+        data = find(render(values, chart=chart, **kw), "ConfigMap", "probe")["data"]
+        env = env_of({"env": yaml.safe_load(data["env"])})
+        [init] = yaml.safe_load(data["ensureInit"])
+        return data["protocol"], env, init
+
+    return run
 
 
 def store(docs: list[dict]) -> dict:
@@ -130,6 +166,59 @@ def test_s3_mode_renders_no_store(values):
         assert (kind, "llmoxie-object-storage") not in names
 
 
+def test_aws_s3_leaves_the_endpoint_unset(probe):
+    protocol, env, init = probe(S3_STORAGE)
+    assert protocol == "s3"
+    assert "AWS_ENDPOINT_URL" not in env
+    assert "AWS_ENDPOINT_URL" not in env_of(init)
+    for name, spec in pod_specs(render(S3_STORAGE)):
+        for c in [*spec.get("initContainers", []), *spec["containers"]]:
+            assert "AWS_ENDPOINT_URL" not in env_of(c), (name, c["name"])
+
+
+def test_site_s3_store(probe):
+    protocol, env, _ = probe(
+        merge(
+            S3_STORAGE,
+            {
+                "objectStorage": {
+                    "s3": {"endpoint": "https://s3.site.example", "region": "site-1"}
+                }
+            },
+        )
+    )
+    assert protocol == "s3"
+    assert env == {
+        "AWS_ACCESS_KEY_ID": secret_ref("site-object-storage", "access-key"),
+        "AWS_SECRET_ACCESS_KEY": secret_ref("site-object-storage", "secret-key"),
+        "AWS_DEFAULT_REGION": "site-1",
+        "AWS_ENDPOINT_URL": "https://s3.site.example",
+    }
+
+
+def test_bundled_store_is_s3_against_its_own_service(probe):
+    protocol, env, _ = probe()
+    assert protocol == "s3"
+    assert env["AWS_ENDPOINT_URL"] == STORE_URL
+    assert env["AWS_ACCESS_KEY_ID"] == secret_ref(
+        "llmoxie-object-storage", "access-key"
+    )
+    assert env["AWS_SECRET_ACCESS_KEY"] == secret_ref(
+        "llmoxie-object-storage", "secret-key"
+    )
+    assert env["AWS_DEFAULT_REGION"]
+
+
+def test_azure_blob_store(probe):
+    protocol, env, _ = probe(AZURE_STORAGE)
+    assert protocol == "azureBlob"
+    assert env == {
+        "AZURE_STORAGE_CONNECTION_STRING": secret_ref(
+            "site-object-storage", "connection-string"
+        )
+    }
+
+
 def test_azure_blob_needs_the_account_name():
     values = merge(AZURE_STORAGE, {"objectStorage": {"azureBlob": {"accountName": ""}}})
     assert "objectStorage.azureBlob.accountName" in render_error(values)
@@ -141,6 +230,34 @@ def test_object_storage_mode_must_be_named():
 
 
 # --- The init container that makes a consumer's bucket -----------------------------
+
+
+@pytest.mark.parametrize(
+    "values,protocol",
+    [({}, "s3"), (S3_STORAGE, "s3"), (AZURE_STORAGE, "azureBlob")],
+    ids=["bundled", "s3", "azure"],
+)
+def test_ensure_init_creates_the_bucket_in_the_consumers_image(probe, values, protocol):
+    _, env, init = probe(values)
+    assert init["image"] == "ghcr.io/uw-ssec/llmoxie-mlflow:main"
+    assert init["command"] == ["python", "/opt/llmoxie/ensure_bucket.py"]
+    init_env = env_of(init)
+    assert init_env["STORAGE_PROTOCOL"] == protocol
+    assert init_env["BUCKET"] == "mlflow"
+    assert env.items() <= init_env.items()
+    assert {"name": "scripts", "mountPath": "/opt/llmoxie", "readOnly": True} in init[
+        "volumeMounts"
+    ]
+
+
+def test_ensure_init_meets_the_workload_rules_on_its_own(probe):
+    _, _, init = probe()
+    assert init["resources"]["requests"] and init["resources"]["limits"]
+    sc = init["securityContext"]
+    assert sc["allowPrivilegeEscalation"] is False
+    assert sc["capabilities"]["drop"] == ["ALL"]
+    assert sc["runAsNonRoot"] is True
+    assert sc["readOnlyRootFilesystem"] is True
 
 
 def test_the_scripts_configmap_holds_ensure_bucket():

@@ -45,6 +45,22 @@ litellm:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi }
 
+mlflow:
+  enabled: true
+  # 1, or 0 to stop MLflow while its database is restored; never more than one.
+  replicas: 1
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-mlflow
+    tag: main
+    digest: ""
+    pullPolicy: IfNotPresent
+  experimentName: Default
+  # <id>: <host pattern>
+  extraAllowedHosts: {}
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
 postgres:
   # Uninstalling the release, or changing mode, leaves the bundled Cluster and
   # its volumes in place: kubectl delete cluster <fullname>-postgres removes them.
