@@ -67,3 +67,53 @@ def test_workflow_builds_litellm_for_amd64_only():
         s for s in job["steps"] if str(s.get("name", "")).startswith("Build and push")
     )
     assert build["with"]["platforms"] == "${{ matrix.service.platforms }}"
+
+
+LOGGERS = (
+    "src/llmoxie/infrastructure/resources/adl_logger.py",
+    "src/llmoxie/infrastructure/resources/spend_logger.py",
+)
+
+
+def test_image_carries_both_loggers_beside_the_config():
+    # LiteLLM loads callback modules only from its config file's directory, so
+    # the chart mounts config.yaml in /app/llmoxie/.
+    assert (
+        f"COPY {' '.join(LOGGERS)} /app/llmoxie/" in DOCKERFILE.read_text().splitlines()
+    )
+
+
+def test_litellm_builds_from_the_repository_root():
+    import yaml
+
+    workflow = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "build-services.yml").read_text()
+    )
+    services = {
+        s["name"]: s
+        for s in workflow["jobs"]["build-images"]["strategy"]["matrix"]["service"]
+    }
+    assert services["litellm"]["context"] == "."
+    # PyYAML reads the bare `on:` key as True.
+    paths = workflow[True]["push"]["paths"]
+    for path in LOGGERS:
+        assert path in paths
+
+    compose = yaml.safe_load((REPO_ROOT / "docker" / "docker-compose.yml").read_text())
+    build = compose["services"]["litellm"]["build"]
+    assert build == {
+        "context": "..",
+        "dockerfile": "docker/dockerfiles/litellm.dockerfile",
+    }
+
+
+def test_dockerignore_keeps_the_build_inputs():
+    ignored = [
+        line.strip()
+        for line in (REPO_ROOT / ".dockerignore").read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    for pattern in (".git", ".pixi", "node_modules", "site", ".kube", "**/__pycache__"):
+        assert pattern in ignored
+    for kept in (*LOGGERS, "scripts/backup_postgres.py", "docker", "src"):
+        assert not any(kept == p or kept.startswith(p + "/") for p in ignored)

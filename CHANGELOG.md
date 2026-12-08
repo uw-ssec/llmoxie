@@ -99,6 +99,17 @@ upgrading.
   `llmoxie version` reports the release (for example `2026.12.0`) instead of a
   fixed `0.1.0`. Builds between tags report `YYYY.M.MICRO.devN`
   ([#213](https://github.com/uw-ssec/llmoxie/issues/213)).
+- The LiteLLM image now carries the request and spend loggers (`adl_logger.py`,
+  `spend_logger.py`) at `/app/llmoxie/` and is built from the repository root
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)). The Container Apps
+  program still mounts its own copy beside its config.
+- The request logger also writes to S3 when `LLMOXIE_LOG_BUCKET` is set, with
+  its own `LLMOXIE_LOG_ENDPOINT_URL`, `LLMOXIE_LOG_REGION`,
+  `LLMOXIE_LOG_ACCESS_KEY_ID` and `LLMOXIE_LOG_SECRET_ACCESS_KEY`; with only
+  `AZURE_STORAGE_CONNECTION_STRING` set it writes to Azure Blob as before
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)).
+- The MLflow image adds `boto3`, so the server can keep artifacts in an S3 store
+  ([#236](https://github.com/uw-ssec/llmoxie/issues/236)).
 
 ## v2026.11.3
 
