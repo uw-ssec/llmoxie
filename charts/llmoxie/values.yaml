@@ -15,6 +15,36 @@ secrets:
   # render, the LiteLLM salt key included, so keep this off there.
   generate: false
 
+litellm:
+  image:
+    repository: ghcr.io/uw-ssec/llmoxie-litellm
+    tag: main
+    # Pin it. When a tag moves under an empty digest, the migration Job's name
+    # stays the same and no migration runs; if the new image ships a migration
+    # the database lacks, its replicas wait for it indefinitely.
+    digest: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  # A Secret with keys `master-key` and `salt-key`. The salt key never changes.
+  keys:
+    existingSecret: ""
+    noSaltKey: false
+  # <id>: { modelName: <defaults to id>, params: {...}, modelInfo: {...} }
+  # params land in a ConfigMap: put a provider key in a Secret named under
+  # envFromSecrets and refer to it as os.environ/<VAR>, never as a literal.
+  models: {}
+  # <id>: { secretName: <name> }, loaded as environment variables
+  envFromSecrets: {}
+  requestTimeout: 600
+  logLevel: INFO
+  database:
+    # Across all replicas, each holding maxConnections / replicas. A rollout's
+    # surge pod and the migration Job are not counted, so they can exceed it.
+    maxConnections: 40
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi }
+
 postgres:
   # Uninstalling the release, or changing mode, leaves the bundled Cluster and
   # its volumes in place: kubectl delete cluster <fullname>-postgres removes them.

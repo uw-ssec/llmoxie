@@ -13,6 +13,7 @@ import yaml
 from .helm import (
     CHART,
     EXTERNAL_REDIS,
+    NO_REDIS,
     PRODUCTION,
     LOCAL,
     env_of,
@@ -190,6 +191,12 @@ def test_external_needs_a_host():
 
 
 # --- No Redis ----------------------------------------------------------------------
+
+
+def test_disabled_renders_nothing(probe):
+    docs = render(NO_REDIS)
+    assert not [d for d in docs if "redis" in d["metadata"]["name"]]
+    assert probe(NO_REDIS) == {}
 
 
 def test_redis_mode_must_be_named():

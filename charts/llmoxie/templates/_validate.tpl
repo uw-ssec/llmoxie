@@ -31,6 +31,10 @@ once, from validate.yaml.
 {{- if and (eq (toString .Values.redis.mode) "external") (not .Values.redis.external.host) }}
 {{- fail "redis.mode=external needs redis.external.host, the site's Redis server" }}
 {{- end }}
+{{- /* Without Redis each replica keeps its own rate-limit and budget counters. */}}
+{{- if and (eq (toString .Values.redis.mode) "disabled") (gt (int .Values.litellm.replicas) 1) }}
+{{- fail (printf "litellm.replicas is %v, and more than one LiteLLM replica needs Redis to share rate limits and budgets: set redis.mode to bundled or external, or litellm.replicas to 1" .Values.litellm.replicas) }}
+{{- end }}
 {{- /* Database names go into URLs, which the chart cannot percent-encode. */}}
 {{- range $service := fromYamlArray (include "llmoxie.postgres.services" .) }}
 {{- $db := index $.Values.postgres.databases $service | default "" }}

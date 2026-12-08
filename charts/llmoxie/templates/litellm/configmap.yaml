@@ -1,0 +1,61 @@
+{{- /*
+LiteLLM's config file, rendered from values. It holds no key or password:
+every credential is an `os.environ/<VAR>` reference to the Deployment's env.
+LiteLLM loads callback modules only from the config file's directory, so the
+Deployment mounts this file beside the loggers the image carries in
+/app/llmoxie/.
+*/ -}}
+{{- define "llmoxie.litellm.config" -}}
+{{- $litellm := .Values.litellm -}}
+{{- $models := list -}}
+{{- range $id, $model := $litellm.models -}}
+{{- $entry := dict "model_name" (default $id $model.modelName) "litellm_params" (default dict $model.params) -}}
+{{- with $model.modelInfo -}}
+{{- $_ := set $entry "model_info" . -}}
+{{- end -}}
+{{- $models = append $models $entry -}}
+{{- end -}}
+{{- $settings := dict
+  "callbacks" (list "adl_logger.proxy_handler_instance" "spend_logger.proxy_handler_instance")
+  "request_timeout" $litellm.requestTimeout -}}
+{{- $redis := .Values.redis -}}
+{{- /* A clustered Redis needs the rate limiter's keys in one hash slot. */ -}}
+{{- if and (eq (toString $redis.mode) "external") $redis.external.hashTagGrouping -}}
+{{- $_ := set $settings "force_redis_hash_tag_grouping" true -}}
+{{- end -}}
+{{- /* maxConnections is shared by every replica; zero replicas hold none. */ -}}
+{{- $replicas := int $litellm.replicas -}}
+{{- $pool := int $litellm.database.maxConnections -}}
+{{- if gt $replicas 0 -}}
+{{- $pool = max 1 (div $pool $replicas) -}}
+{{- end -}}
+{{- $general := dict
+  "master_key" "os.environ/LITELLM_MASTER_KEY"
+  "database_url" "os.environ/DATABASE_URL"
+  "store_model_in_db" true
+  "store_prompts_in_spend_logs" true
+  "database_connection_pool_limit" $pool -}}
+{{- $config := dict "model_list" $models "litellm_settings" $settings "general_settings" $general -}}
+{{- if ne (toString $redis.mode) "disabled" -}}
+{{- $_ := set $config "router_settings" (dict
+  "redis_host" "os.environ/REDIS_HOST"
+  "redis_port" "os.environ/REDIS_PORT"
+  "redis_password" "os.environ/REDIS_PASSWORD") -}}
+{{- /* Named, not inferred from REDIS_*: the inferred one is dropped for good
+when Redis does not answer as the replica starts. */ -}}
+{{- $_ := set $general "coordination_redis" (dict
+  "host" "os.environ/REDIS_HOST"
+  "port" "os.environ/REDIS_PORT"
+  "password" "os.environ/REDIS_PASSWORD") -}}
+{{- end -}}
+{{- toYaml $config -}}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "llmoxie.fullname" . }}-litellm-config
+  labels:
+    {{- include "llmoxie.labels" (list $ "litellm") | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "llmoxie.litellm.config" . | nindent 4 }}
