@@ -1,1 +1,10 @@
 # The local and CI stack with every battery bundled (scripts/k3s/up.sh bundled).
+# Not for a site: the chart generates every key.
+
+secrets:
+  generate: true
+
+postgres:
+  bundled:
+    instances: 1
+    storage: { size: 2Gi }

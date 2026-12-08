@@ -184,6 +184,25 @@ if [[ "$current_block" != "$server_block" ]]; then
     kubectl --namespace kube-system rollout status deployment coredns --timeout=180s
 fi
 
+# --- 5. Prerequisites ------------------------------------------------------------
+
+# Install a chart at its pinned version unless that version is already deployed.
+prerequisite() {
+    local release="$1" chart="$2" repo="$3" version="$4" namespace="$5"
+    shift 5
+    if helm list --namespace "$namespace" --filter "^${release}\$" --deployed --output json |
+        grep -q "\"chart\":\"${chart}-${version}\""; then
+        return 0
+    fi
+    helm upgrade --install "$release" "$chart" \
+        --repo "$repo" --version "$version" \
+        --namespace "$namespace" --create-namespace \
+        --wait --timeout 10m "$@"
+}
+
+prerequisite cnpg cloudnative-pg https://cloudnative-pg.github.io/charts \
+    "$CNPG_CHART_VERSION" cnpg-system
+
 # --- 6. The namespace's configuration ----------------------------------------
 
 kubectl create namespace "$NAMESPACE" --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
@@ -202,6 +221,38 @@ case "$configuration" in
 bundled) offsite_bundled ;;
 esac
 
+# --- 8. Images ---------------------------------------------------------------------
+
+# Build an image from this repository, tag it with a hash of its inputs, and
+# push it unless the registry already holds that tag. Sets built_tag to the tag.
+# It runs in this shell, not in $(...), so `set -e` stops the script when a
+# build or push fails.
+#   build_image <name> <context> <dockerfile> [other inputs...]   (paths from the root)
+build_image() {
+    local name="$1" context="$2" tag input pushed
+    shift 2
+    tag="$(cd "$root" && for input in "$@"; do
+        printf '%s\0' "$input"
+        cat "$input" || exit 1
+    done | shasum -a 256 | cut -c1-12)"
+    built_tag="$tag"
+    pushed="localhost:${registry_port}/llmoxie-local/${name}:${tag}"
+    if curl --silent --fail --output /dev/null \
+        --header 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+        "http://localhost:${registry_port}/v2/llmoxie-local/${name}/manifests/${tag}"; then
+        return 0
+    fi
+    docker build --tag "$pushed" --file "${root}/$1" "${root}/${context}" >&2
+    docker push "$pushed" >&2
+}
+
+# The image reference as the clusters see it.
+cluster_repository() { echo "${REGISTRY}:5000/llmoxie-local/$1"; }
+
+image_sets=()
+build_image backup . docker/dockerfiles/backup.dockerfile scripts/backup_postgres.py scripts/restore_postgres.py
+image_sets+=(--set "backup.image.repository=$(cluster_repository backup),backup.image.tag=${built_tag}")
+
 # --- 9. The release --------------------------------------------------------------
 
 if [[ -n "${LLMOXIE_PRE_INSTALL_MANIFEST:-}" ]]; then
@@ -215,6 +266,7 @@ helm upgrade --install llmoxie "${root}/charts/llmoxie" \
     --namespace "$NAMESPACE" --create-namespace \
     --values "$values_file" \
     ${extra_values[@]+"${extra_values[@]}"} \
+    "${image_sets[@]}" \
     --wait --timeout 15m
 
 kubectl --namespace "$NAMESPACE" get pods

@@ -78,6 +78,98 @@
     },
     "fullnameOverride": {
       "type": "string"
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generate": {
+          "type": "boolean"
+        }
+      }
+    },
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["bundled", "external"]
+        },
+        "databases": {
+          "type": "object",
+          "description": "Site-extended: <service> to its database name",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "logins": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "litellm": {
+              "$ref": "#/$defs/existingSecret"
+            },
+            "mlflow": {
+              "$ref": "#/$defs/existingSecret"
+            }
+          }
+        },
+        "setupJob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "bundled": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instances": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "imageName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "storage": {
+              "$ref": "#/$defs/storage"
+            },
+            "resources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "caBundle": {
+              "type": "boolean"
+            },
+            "sharedLogin": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/image"
+        }
+      }
     }
   }
 }
