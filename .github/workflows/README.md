@@ -60,9 +60,11 @@ end-to-end suite on every push and pull request.
   nodes share the runner's limit), runs `install-k3d`, starts the local stack
   with every battery bundled (`k3s-up`, values
   `charts/llmoxie/ci/bundled-values.yaml`), and runs the Helm chart's cluster
-  suite (`k3s-test`). On failure it prints the pods, events, the PostgreSQL
-  Clusters and Backups, and every pod's logs; it always deletes the stack
-  (`k3s-delete`).
+  suite (`k3s-test`). It then runs the two restore drills, `k3s-drill-pitr` and
+  `k3s-drill-pgdump`, each of which deletes and rebuilds the `llmoxie` cluster
+  from the backups in `llmoxie-offsite`. On failure it prints the pods, events,
+  the PostgreSQL Clusters and Backups, and every pod's logs; it always deletes
+  the stack (`k3s-delete`).
 
 #### 5. `k3s-site` - k3s site
 

@@ -94,9 +94,10 @@ Run `pixi task list -e llmoxie` to see them all:
   by `up`
 - `clean`: `docker-compose down -v` — **deletes the stack's volumes**; ask first
 - `install-k3d`, `chart-lint`, `k3s-up` / `k3s-up-site` / `k3s-stop`,
-  `k3s-test`, `k3s-delete`: the Helm chart and its k3d local stack (the `k8s`
-  feature, whose `KUBECONFIG` points helm and kubectl at
-  `.kube/llmoxie-k3s.yaml`). `k3s-delete` **deletes both clusters and their
+  `k3s-test`, `k3s-drill-pitr` / `k3s-drill-pgdump`, `k3s-delete`: the Helm
+  chart and its k3d local stack (the `k8s` feature, whose `KUBECONFIG` points
+  helm and kubectl at `.kube/llmoxie-k3s.yaml`). The drills delete and rebuild
+  the `llmoxie` cluster, and `k3s-delete` **deletes both clusters and their
   data**; ask first
 - `install-pulumi`: install the Pulumi CLI into the environment. The CLI's own
   `pixi run -e llmoxie llmoxie infra install-pulumi` installs it under

@@ -70,7 +70,7 @@ on cloud and HPC systems:
 │   └── infrastructure_backup/   # Pulumi program for the backup stack
 ├── tests/                       # pytest suite: data/, infrastructure/ (with golden fixtures), version and platform-scope guards
 │   ├── chart/                   # Helm chart render tests (helm template) and the chart's scripts against stubs
-│   ├── cluster/                 # The chart on a live cluster; skipped unless LLMOXIE_CLUSTER_TESTS=1
+│   ├── cluster/                 # The chart on a live cluster, and drills/; skipped unless LLMOXIE_CLUSTER_TESTS=1
 │   └── test_backup_postgres.py  # The backup and restore scripts, fsspec stubbed
 ├── tools/release_version.py     # CalVer version helper for publish.yml
 ├── pixi.toml / pixi.lock        # Environments, tasks, and lock file (don't hand-edit the lock)
@@ -133,8 +133,9 @@ Six workflows live in `.github/workflows/`; its `README.md` describes each.
   (`pytest tests/`, the full suite, in the `llmoxie` environment), `pre-commit`
   (`pre-commit-all`), `console-e2e` (builds and starts the Docker stack, then
   runs the console's end-to-end suite), `k3s-bundled` and `k3s-site` (install
-  the Helm chart on the k3d local stack and run `tests/cluster/`), and
-  `summary`, which fails the run unless all five succeeded.
+  the Helm chart on the k3d local stack and run `tests/cluster/`; the bundled
+  job then runs both restore drills), and `summary`, which fails the run unless
+  all five succeeded.
 - `docs.yml` builds the docs site (`pixi run -e docs docs-build`, strict) on PRs
   to `main`, pushes to `main`, and manual runs; Read the Docs publishes it.
 - `build-services.yml` builds and pushes the service images (see Deployment).

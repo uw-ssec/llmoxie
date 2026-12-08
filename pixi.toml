@@ -153,6 +153,15 @@ k3s-up-site = { cmd = "bash scripts/k3s/up.sh site", depends-on = [
     "install-k3d",
 ], description = "Create or start the local k3d stack and install the chart on the site's own PostgreSQL, Redis and Azure Blob" }
 k3s-test = { cmd = "pytest tests/cluster -v", env = { LLMOXIE_CLUSTER_TESTS = "1" }, description = "Run the cluster suite against the release KUBECONFIG names" }
+# The restore drills (tests/cluster/drills). WARNING: each deletes the cluster
+# llmoxie and all its data, rebuilds it, restores into it and leaves it running;
+# llmoxie-offsite, which holds the backups, is never touched.
+k3s-drill-pitr = { cmd = "pytest tests/cluster/drills/test_pitr_drill.py -v", env = { LLMOXIE_CLUSTER_TESTS = "1", LLMOXIE_CLUSTER_DRILLS = "1" }, depends-on = [
+    "install-k3d",
+], description = "Drill a point-in-time restore: rebuild the llmoxie cluster and recover PostgreSQL from the continuous backup" }
+k3s-drill-pgdump = { cmd = "pytest tests/cluster/drills/test_pgdump_drill.py -v", env = { LLMOXIE_CLUSTER_TESTS = "1", LLMOXIE_CLUSTER_DRILLS = "1" }, depends-on = [
+    "install-k3d",
+], description = "Drill a pg_dump restore: rebuild the llmoxie cluster and restore litellm_db from its dump" }
 k3s-stop = { cmd = "k3d cluster stop llmoxie llmoxie-offsite && docker stop k3d-llmoxie-registry", description = "Stop the local k3d stack and keep its data" }
 # Delete the local stack (WARNING: This deletes both clusters and all their data)
 k3s-delete = { cmd = "k3d cluster delete llmoxie llmoxie-offsite && (k3d registry delete k3d-llmoxie-registry || true) && (docker network rm llmoxie-local || true)", description = "Delete the local k3d stack and its data" }
