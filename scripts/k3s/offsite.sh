@@ -4,10 +4,24 @@
 # OFFSITE_HOST, offsite_kubeconfig and values_file.
 #
 #   offsite_bundled  the backup store: RustFS on NodePort 30900
+#   offsite_site     what a site runs itself: PostgreSQL 16 with TLS on 30432,
+#                    Azure Blob (Azurite) on 31000 and Valkey on 30379
 #
 # Every password is generated once, kept only in Secrets, and reaches a
 # command through stdin (printf is a builtin), never a command line or a log.
 # shellcheck shell=bash
+
+# The off-site NodePorts the Secrets name; each matches its manifest in offsite/.
+SITE_POSTGRES_PORT=30432
+AZURITE_PORT=31000
+# Azurite's one account and its key: published development constants, the
+# same in every Azurite (https://learn.microsoft.com/azure/storage/common/storage-use-azurite),
+# so not a secret.
+AZURITE_ACCOUNT="devstoreaccount1"
+AZURITE_KEY="Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
+# The private CA and the server certificate of the site's PostgreSQL. .kube/ is
+# never committed.
+pg_tls_dir="${root}/.kube/offsite-pg"
 
 offsite_kubectl() { KUBECONFIG="$offsite_kubeconfig" kubectl --namespace "$OFFSITE_NAMESPACE" "$@"; }
 main_kubectl() { kubectl --namespace "$NAMESPACE" "$@"; }
@@ -55,6 +69,19 @@ data:"
     printf '%s\n' "$manifest" | "$kubectl_fn" apply --filename - >/dev/null
 }
 
+# Create off-site Secret <name> unless it exists, with a random password (32
+# hex digits, URL-safe as the chart needs) for each <key>.
+generate_offsite_secret() {
+    local name="$1" key value pairs=()
+    shift
+    offsite_kubectl get secret "$name" >/dev/null 2>&1 && return 0
+    for key in "$@"; do
+        value="$(openssl rand -hex 16)" || return 1
+        pairs+=("$key" "$value")
+    done
+    apply_secret offsite_kubectl "$name" "${pairs[@]}"
+}
+
 offsite_namespace() {
     kubectl create namespace "$OFFSITE_NAMESPACE" --dry-run=client --output yaml |
         KUBECONFIG="$offsite_kubeconfig" kubectl apply --filename - >/dev/null
@@ -94,4 +121,92 @@ EOF
     access_key="$(offsite_secret_key backup-store-keys access-key)"
     secret_key="$(offsite_secret_key backup-store-keys secret-key)"
     apply_secret main_kubectl llmoxie-backup-destination access-key "$access_key" secret-key "$secret_key"
+}
+
+# --- site: PostgreSQL, Azure Blob and Redis ---------------------------------------
+
+# True when the server certificate exists, is signed by the CA, matches its
+# key, names the host, and is good for 30 more days.
+pg_certificate_valid() {
+    local dir="$pg_tls_dir"
+    [[ -f "${dir}/ca.crt" && -f "${dir}/server.crt" && -f "${dir}/server.key" ]] &&
+        openssl verify -CAfile "${dir}/ca.crt" "${dir}/server.crt" >/dev/null 2>&1 &&
+        openssl x509 -in "${dir}/server.crt" -noout -checkend 2592000 >/dev/null &&
+        openssl x509 -in "${dir}/server.crt" -noout -checkhost "$OFFSITE_HOST" >/dev/null &&
+        [[ "$(openssl x509 -in "${dir}/server.crt" -noout -pubkey)" == "$(openssl pkey -in "${dir}/server.key" -pubout)" ]]
+}
+
+# Make the private CA (when it is missing or within 30 days of expiry) and a
+# server certificate for OFFSITE_HOST (when it is not valid), under .kube/.
+ensure_pg_certificate() {
+    local dir="$pg_tls_dir"
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    if ! [[ -f "${dir}/ca.crt" && -f "${dir}/ca.key" ]] ||
+        ! openssl x509 -in "${dir}/ca.crt" -noout -checkend 2592000 >/dev/null; then
+        (umask 077 && openssl req -x509 -new -noenc -newkey rsa:2048 -days 825 \
+            -subj "/CN=llmoxie local site CA" \
+            -addext "basicConstraints=critical,CA:TRUE" \
+            -addext "keyUsage=critical,keyCertSign,cRLSign" \
+            -keyout "${dir}/ca.key" -out "${dir}/ca.crt" 2>/dev/null)
+        rm -f "${dir}/server.crt"
+        echo "made a private CA in ${dir}"
+    fi
+    pg_certificate_valid && return 0
+    (umask 077 && openssl req -new -noenc -newkey rsa:2048 -subj "/CN=${OFFSITE_HOST}" \
+        -keyout "${dir}/server.key" -out "${dir}/server.csr" 2>/dev/null)
+    printf '%s\n' "basicConstraints=critical,CA:FALSE" \
+        "keyUsage=critical,digitalSignature,keyEncipherment" \
+        "extendedKeyUsage=serverAuth" "subjectAltName=DNS:${OFFSITE_HOST}" \
+        "authorityKeyIdentifier=keyid" >"${dir}/server.ext"
+    (umask 077 && openssl x509 -req -days 365 -in "${dir}/server.csr" \
+        -CA "${dir}/ca.crt" -CAkey "${dir}/ca.key" -CAcreateserial \
+        -extfile "${dir}/server.ext" -out "${dir}/server.crt" 2>/dev/null)
+    rm -f "${dir}/server.csr" "${dir}/server.ext"
+    if ! pg_certificate_valid; then
+        echo "the new server certificate in ${dir} does not verify" >&2
+        return 1
+    fi
+    echo "made a server certificate for ${OFFSITE_HOST} in ${dir}"
+}
+
+offsite_site() {
+    local ca cert key current admin_password redis_password connection_string
+    offsite_namespace
+    ensure_pg_certificate
+    # Read apart from their use, so a failed read stops the script.
+    ca="$(<"${pg_tls_dir}/ca.crt")"
+    cert="$(<"${pg_tls_dir}/server.crt")"
+    key="$(<"${pg_tls_dir}/server.key")"
+
+    # PostgreSQL. A new certificate reaches a running server only on a restart.
+    generate_offsite_secret postgres-keys superuser-password admin-password
+    current="$(offsite_kubectl get secret postgres-tls --output 'jsonpath={.data.tls\.crt}' 2>/dev/null |
+        base64 --decode || true)"
+    apply_secret offsite_kubectl postgres-tls tls.crt "${cert}"$'\n' tls.key "${key}"$'\n'
+    offsite_kubectl apply --filename "${here}/offsite/postgres.yaml"
+    if [[ -n "$current" && "$current" != "$cert" ]]; then
+        offsite_kubectl rollout restart statefulset postgres
+    fi
+
+    # Azure Blob and Redis.
+    offsite_kubectl apply --filename "${here}/offsite/azurite.yaml"
+    generate_offsite_secret redis-keys redis-password
+    offsite_kubectl apply --filename "${here}/offsite/redis.yaml"
+
+    offsite_kubectl rollout status statefulset postgres --timeout=300s
+    offsite_kubectl rollout status statefulset azurite --timeout=300s
+    offsite_kubectl rollout status deployment redis --timeout=300s
+
+    # The Secrets a site would bring, in the release's namespace.
+    admin_password="$(offsite_secret_key postgres-keys admin-password)"
+    apply_secret main_kubectl site-postgres \
+        host "$OFFSITE_HOST" port "$SITE_POSTGRES_PORT" \
+        username siteadmin password "$admin_password" \
+        sslmode verify-full ca.crt "${ca}"$'\n'
+    connection_string="DefaultEndpointsProtocol=http;AccountName=${AZURITE_ACCOUNT};AccountKey=${AZURITE_KEY};BlobEndpoint=http://${OFFSITE_HOST}:${AZURITE_PORT}/${AZURITE_ACCOUNT};"
+    apply_secret main_kubectl site-storage connection-string "$connection_string"
+    apply_secret main_kubectl site-backup connection-string "$connection_string"
+    redis_password="$(offsite_secret_key redis-keys redis-password)"
+    apply_secret main_kubectl site-redis redis-password "$redis_password"
 }

@@ -132,9 +132,9 @@ Six workflows live in `.github/workflows/`; its `README.md` describes each.
   manual runs, on Blacksmith Ubuntu runners. Its jobs: `test-linux`
   (`pytest tests/`, the full suite, in the `llmoxie` environment), `pre-commit`
   (`pre-commit-all`), `console-e2e` (builds and starts the Docker stack, then
-  runs the console's end-to-end suite), `k3s-bundled` (install the Helm chart on
-  the k3d local stack and run `tests/cluster/`), and `summary`, which fails the
-  run unless all four succeeded.
+  runs the console's end-to-end suite), `k3s-bundled` and `k3s-site` (install
+  the Helm chart on the k3d local stack and run `tests/cluster/`), and
+  `summary`, which fails the run unless all five succeeded.
 - `docs.yml` builds the docs site (`pixi run -e docs docs-build`, strict) on PRs
   to `main`, pushes to `main`, and manual runs; Read the Docs publishes it.
 - `build-services.yml` builds and pushes the service images (see Deployment).
