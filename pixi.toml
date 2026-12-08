@@ -30,6 +30,7 @@ llmoxie = { features = [
     "pre-commit",
     "gh-cli",
     "okf",
+    "k8s",
 ], solve-group = "llmoxie", no-default-feature = true }
 # Deprecated: the pre-rebrand name, kept for one release so `-e llmaven` keeps
 # working. Same features and solve-group as llmoxie, so it resolves identically.
@@ -40,6 +41,7 @@ llmaven = { features = [
     "pre-commit",
     "gh-cli",
     "okf",
+    "k8s",
 ], solve-group = "llmoxie", no-default-feature = true }
 infra = { features = [
     "infra",
@@ -124,6 +126,35 @@ console-test = { cmd = "docker-compose --profile test run --rm --build console-t
 clean = { cmd = "docker-compose down -v", cwd = "docker" }
 
 # === End Docker related dependencies and tasks ===
+
+# === Kubernetes: the llmoxie Helm chart and its local k3d stack ===
+
+[feature.k8s.dependencies]
+kubernetes-helm = "4.3.*"
+kubernetes-client = "1.37.*"
+
+[feature.k8s.activation.env]
+# helm and kubectl only ever see the local k3d cluster, never ~/.kube/config.
+KUBECONFIG = "$PIXI_PROJECT_ROOT/.kube/llmoxie-k3s.yaml"
+
+[feature.k8s.tasks]
+# conda-forge's `k3d` is an unrelated Jupyter library, so the CLI is downloaded.
+install-k3d = { cmd = "bash scripts/k3s/install_k3d.sh", description = "Install the pinned k3d CLI into the environment" }
+# Lint with each CI values file, then render each with the API versions the
+# render tests pass (helm lint takes none, so it cannot see the CRDs and reports
+# a refusal only at INFO); a refusal fails the render. Not part of verify or CI.
+chart-lint = { cmd = "helm lint charts/llmoxie --strict --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml && helm template llmoxie charts/llmoxie -n llmoxie --kube-version 1.35.0 -f charts/llmoxie/ci/bundled-values.yaml > /dev/null", description = "Lint and render the llmoxie Helm chart with each CI values file" }
+# The local stack (scripts/k3s/up.sh): clusters llmoxie and llmoxie-offsite,
+# the registry k3d-llmoxie-registry and the Docker network llmoxie-local.
+k3s-up = { cmd = "bash scripts/k3s/up.sh", depends-on = [
+    "install-k3d",
+], description = "Create or start the local k3d stack and install the chart (bundled, or pass site)" }
+k3s-test = { cmd = "pytest tests/cluster -v", env = { LLMOXIE_CLUSTER_TESTS = "1" }, description = "Run the cluster suite against the release KUBECONFIG names" }
+k3s-stop = { cmd = "k3d cluster stop llmoxie llmoxie-offsite && docker stop k3d-llmoxie-registry", description = "Stop the local k3d stack and keep its data" }
+# Delete the local stack (WARNING: This deletes both clusters and all their data)
+k3s-delete = { cmd = "k3d cluster delete llmoxie llmoxie-offsite && (k3d registry delete k3d-llmoxie-registry || true) && (docker network rm llmoxie-local || true)", description = "Delete the local k3d stack and its data" }
+
+# === End Kubernetes ===
 
 [feature.pre-commit.dependencies]
 pre-commit = ">=3.4.0,<4"

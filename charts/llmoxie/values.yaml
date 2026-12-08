@@ -1,0 +1,8 @@
+# Values for the llmoxie chart. values.schema.json rejects any key not here.
+#
+# Each battery has a `mode`: bundled (this release runs it), external, s3 or
+# azureBlob (the site runs it), or disabled. Every secret is read from a
+# Kubernetes Secret, and every `existingSecret` names one the site already has.
+
+nameOverride: ""
+fullnameOverride: ""
