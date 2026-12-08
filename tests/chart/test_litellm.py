@@ -10,9 +10,13 @@ import yaml
 
 from .helm import (
     AZURE_STORAGE,
+    BACKUP_S3,
+    EXTERNAL_PG,
     EXTERNAL_REDIS,
+    LOCAL,
     NO_REDIS,
     PRODUCTION,
+    RECOVERY,
     S3_STORAGE,
     env_of,
     find,
@@ -497,3 +501,122 @@ def test_migration_job_waits_for_the_database_and_holds_no_key():
     assert env["DATABASE_URL"] == env_of(litellm(render()))["DATABASE_URL"]
     assert spec["restartPolicy"] == "Never"
     assert spec["containers"][0]["securityContext"]["readOnlyRootFilesystem"] is True
+
+
+# --- A restored database gets a migration run -----------------------------------------
+
+# The names the migration Job had before restores and recovery reached it
+# (942d497). An existing release whose name moves gets a new Job on its next
+# upgrade: change these only with a change that means to run the migrations.
+NAME_AT_942D497 = {
+    "local": "llmoxie-litellm-migrations-9ee04c98",
+    "production": "llmoxie-litellm-migrations-e81ddd94",
+    "external-postgres": "llmoxie-litellm-migrations-f9fd305f",
+}
+
+
+def litellm_restore(database: str = "litellm", replicas: int = 0) -> dict:
+    """A restore requested as the runbook's first upgrade does it, with MLflow
+    stopped for a restore of its database."""
+    return merge(
+        BACKUP_S3,
+        {
+            "litellm": {"replicas": replicas},
+            "mlflow": {"replicas": 0 if database == "mlflow" else 1},
+            "backup": {
+                "pgDump": {
+                    "restore": {
+                        "enabled": True,
+                        "database": database,
+                        "dumpKey": f"{database}_db/2026-12-01T02-00-00Z.dump",
+                    }
+                }
+            },
+        },
+    )
+
+
+def migration_jobs(docs) -> list[dict]:
+    return [
+        d
+        for d in docs
+        if d["kind"] == "Job"
+        and d["metadata"]["name"].startswith("llmoxie-litellm-migrations-")
+    ]
+
+
+def test_without_restore_or_recovery_the_migration_job_name_has_not_moved():
+    for label, values, base in (
+        ("local", None, LOCAL),
+        ("production", None, PRODUCTION),
+        ("external-postgres", EXTERNAL_PG, LOCAL),
+    ):
+        name = migrations_job(render(values, base=base))["metadata"]["name"]
+        assert name == NAME_AT_942D497[label], label
+    # Recovery values that are set but off move nothing either.
+    off = merge(RECOVERY, {"postgres": {"bundled": {"recovery": {"enabled": False}}}})
+    assert migrations_job(render(off))["metadata"]["name"] == NAME_AT_942D497["local"]
+    # Nor does a restore that is configured but not requested.
+    idle = merge(
+        litellm_restore(replicas=2),
+        {"backup": {"pgDump": {"restore": {"enabled": False}}}},
+    )
+    assert migrations_job(render(idle))["metadata"]["name"] == NAME_AT_942D497["local"]
+
+
+def test_no_migration_job_while_litellms_database_is_restored():
+    # The upgrade that requests the restore removes the completed Job, so the
+    # upgrade that turns the restore off creates it again and it migrates the
+    # restored database before any replica leaves its ledger wait.
+    docs = render(litellm_restore())
+    assert not migration_jobs(docs)
+    assert any(
+        d["kind"] == "Job"
+        and d["metadata"]["name"].startswith("llmoxie-pgdump-restore-")
+        for d in docs
+    )
+
+
+def test_a_restore_of_another_database_leaves_the_migration_job_alone():
+    name = migrations_job(render(BACKUP_S3))["metadata"]["name"]
+    assert name == NAME_AT_942D497["local"]
+    docs = render(litellm_restore("mlflow", replicas=2))
+    assert [j["metadata"]["name"] for j in migration_jobs(docs)] == [name]
+
+
+def test_restoring_litellms_database_under_running_replicas_is_refused():
+    err = render_error(litellm_restore(replicas=2))
+    assert "backup.pgDump.restore.database" in err and "litellm.replicas" in err
+    # Neither another database's restore nor an ordinary install is refused.
+    render(litellm_restore("mlflow", replicas=2))
+    render(BACKUP_S3)
+
+
+def test_recovery_gives_the_migration_job_a_new_name():
+    def name(values):
+        return migrations_job(render(values))["metadata"]["name"]
+
+    recovered = name(RECOVERY)
+    assert recovered != NAME_AT_942D497["local"]
+    assert recovered == name(RECOVERY)  # nothing random
+    for change in (
+        {"targetTime": "2026-12-01T11:00:00Z"},
+        {"targetTime": ""},
+        {"sourceServerName": "llmoxie-postgres-r1"},
+    ):
+        other = merge(RECOVERY, {"postgres": {"bundled": {"recovery": change}}})
+        if "sourceServerName" in change:
+            other = merge(
+                other, {"backup": {"continuous": {"serverName": "llmoxie-postgres-r2"}}}
+            )
+        assert name(other) != recovered, change
+    # The identity rides on the pod template, where a person can read it.
+    pod = migrations_job(render(RECOVERY))["spec"]["template"]["metadata"]
+    assert pod["annotations"] == {
+        "llmoxie/recovery": "llmoxie-postgres@2026-12-01T10:30:00Z"
+    }
+    # Recovery is the bundled Cluster's; a site's own server ignores it.
+    external = merge(
+        merge(RECOVERY, EXTERNAL_PG), {"backup": {"continuous": {"serverName": ""}}}
+    )
+    assert name(external) == NAME_AT_942D497["external-postgres"]

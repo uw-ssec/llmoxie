@@ -14,7 +14,9 @@ import yaml
 from .helm import (
     CHART,
     EXTERNAL_PG,
+    LOCAL,
     PRODUCTION,
+    RECOVERY,
     env_of,
     find,
     merge,
@@ -261,6 +263,89 @@ def test_setup_job_name_changes_with_its_spec():
     other = {"postgres": {"databases": {"mlflow": "tracking"}}}
     assert find(render(other), "Job", "postgres-setup")["metadata"]["name"] != name
     assert find(render(), "Job", "postgres-setup")["metadata"]["name"] == name
+
+
+# The setup Job's names before a point-in-time recovery reached it (05ad320),
+# with the script that changes CONNECT grants as the owner (69b4283).
+# An existing release whose name moves gets a new Job on its next upgrade.
+SETUP_NAME_AT_05AD320 = {
+    "local": "llmoxie-postgres-setup-b959778e",
+    "production": "llmoxie-postgres-setup-db7d7d09",
+    "external-postgres": "llmoxie-postgres-setup-922d0398",
+}
+
+# The migration Job's names under recovery at 05ad320, which this must not move.
+MIGRATIONS_UNDER_RECOVERY_AT_05AD320 = {
+    "recovery": "llmoxie-litellm-migrations-affddab1",
+    "other-time": "llmoxie-litellm-migrations-e5ff9f2c",
+    "end": "llmoxie-litellm-migrations-c18f6d80",
+    "other-source": "llmoxie-litellm-migrations-72ee90cd",
+}
+
+
+def recovery_variants() -> dict[str, dict]:
+    variants = {"recovery": RECOVERY}
+    for label, change in (
+        ("other-time", {"targetTime": "2026-12-01T11:00:00Z"}),
+        ("end", {"targetTime": ""}),
+        ("other-source", {"sourceServerName": "llmoxie-postgres-r1"}),
+    ):
+        values = merge(RECOVERY, {"postgres": {"bundled": {"recovery": change}}})
+        if label == "other-source":
+            values = merge(
+                values,
+                {"backup": {"continuous": {"serverName": "llmoxie-postgres-r2"}}},
+            )
+        variants[label] = values
+    return variants
+
+
+def job_names(docs: list[dict]) -> tuple[str, str]:
+    """The setup Job's name and the migration Job's."""
+    return (
+        find(docs, "Job", "postgres-setup")["metadata"]["name"],
+        find(docs, "Job", "litellm-migrations")["metadata"]["name"],
+    )
+
+
+def test_without_recovery_the_setup_job_name_has_not_moved():
+    for label, values, base in (
+        ("local", None, LOCAL),
+        ("production", None, PRODUCTION),
+        ("external-postgres", EXTERNAL_PG, LOCAL),
+    ):
+        job = find(render(values, base=base), "Job", "postgres-setup")
+        assert job["metadata"]["name"] == SETUP_NAME_AT_05AD320[label], label
+        assert "annotations" not in job["spec"]["template"]["metadata"], label
+    # Recovery values that are set but off move nothing either.
+    off = merge(RECOVERY, {"postgres": {"bundled": {"recovery": {"enabled": False}}}})
+    assert job_names(render(off))[0] == SETUP_NAME_AT_05AD320["local"]
+    # Recovery is the bundled Cluster's; a site's own server ignores it.
+    external = merge(
+        merge(RECOVERY, EXTERNAL_PG), {"backup": {"continuous": {"serverName": ""}}}
+    )
+    assert job_names(render(external))[0] == SETUP_NAME_AT_05AD320["external-postgres"]
+
+
+def test_recovery_gives_the_setup_job_a_new_name():
+    # A recovered server may predate a login, its password or a database, so
+    # the setup Job runs against it, as the migration Job does.
+    names = {label: job_names(render(v)) for label, v in recovery_variants().items()}
+    setup = {label: pair[0] for label, pair in names.items()}
+    assert SETUP_NAME_AT_05AD320["local"] not in setup.values()
+    assert len(set(setup.values())) == len(setup), setup  # each target its own
+    assert job_names(render(RECOVERY))[0] == setup["recovery"]  # nothing random
+    # The migration Job's names are what they were.
+    migrations = {label: pair[1] for label, pair in names.items()}
+    assert migrations == MIGRATIONS_UNDER_RECOVERY_AT_05AD320
+    # Both pods carry one identity, where a person can read it.
+    docs = render(RECOVERY)
+    setup_pod = find(docs, "Job", "postgres-setup")["spec"]["template"]["metadata"]
+    migrations_pod = find(docs, "Job", "litellm-migrations")["spec"]["template"]
+    assert setup_pod["annotations"] == migrations_pod["metadata"]["annotations"]
+    assert setup_pod["annotations"] == {
+        "llmoxie/recovery": "llmoxie-postgres@2026-12-01T10:30:00Z"
+    }
 
 
 def test_setup_job_runs_as_a_fixed_non_root_user():

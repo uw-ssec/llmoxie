@@ -253,6 +253,21 @@
             },
             "resources": {
               "$ref": "#/$defs/resources"
+            },
+            "recovery": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "sourceServerName": {
+                  "type": "string"
+                },
+                "targetTime": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -399,8 +414,111 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "image": {
           "$ref": "#/$defs/image"
+        },
+        "destination": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol": {
+              "enum": ["", "s3", "azureBlob"]
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "The name of a Secret that already exists; empty: none"
+            },
+            "s3": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "endpoint": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "bucket": {
+                  "type": "string"
+                }
+              }
+            },
+            "azureBlob": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "container": {
+                  "type": "string"
+                },
+                "accountName": {
+                  "type": "string"
+                },
+                "endpointSuffix": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "continuous": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "retention": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*[dwm]$"
+            },
+            "schedule": {
+              "type": "string"
+            },
+            "serverName": {
+              "type": "string"
+            },
+            "sidecarResources": {
+              "$ref": "#/$defs/resources"
+            }
+          }
+        },
+        "pgDump": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": ["boolean", "null"]
+            },
+            "schedule": {
+              "type": "string"
+            },
+            "keepLastN": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "restore": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "database": {
+                  "type": "string"
+                },
+                "dumpKey": {
+                  "type": "string"
+                },
+                "force": {
+                  "type": "boolean"
+                },
+                "workspaceSize": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
         }
       }
     }
